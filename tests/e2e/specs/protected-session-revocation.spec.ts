@@ -196,6 +196,7 @@ test.describe('protected pad session revocation', () => {
 	 */
 	test('a background job takes what a disable leaves, and not a later session', async () => {
 		test.skip(E2E.etherpadApi === null, needsEtherpadApi)
+		test.skip(!E2E.throwawayStack, 'It runs whatever jobs the instance has waiting.')
 		// Nightly runs keep the jobs' real delays (E2E.realJobWait).
 		test.setTimeout((E2E.realJobWait ? 15 : 7) * 60_000)
 

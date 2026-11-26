@@ -193,14 +193,15 @@ under the account's Etherpad author and the revoke's cutoff, so a deleted
 account's sessions go too. A pass lists the author's sessions, then deletes
 the live ones issued by the cutoff, the latest to expire first. A pass that
 deleted some is followed by another a minute later. The job ends when a pass
-finds none left, as from the cutoff and the five-minute allowance on it
-always does, or when Etherpad does not know the author. A pass that fails or
-deletes nothing is retried after 1, 5 and 15 minutes, counted from the first
-again after one that deletes some; then the job gives up, says so in the
-log, and the rest expires.
+finds none left, or Etherpad does not know the author; from the cutoff and
+the five-minute allowance on none can be live, and it ends without asking.
+A pass that fails or deletes nothing is retried after 1, 5 and 15 minutes,
+counted from the first again after one that deletes some; then the job gives
+up, says so in the log, and the rest expires.
 
 Entries Etherpad lists and cannot describe go to no job: whether one is live
-cannot be told. They are counted as left to expire.
+cannot be told. The request counts them as left to expire, and the pass that
+ends the job says how many it found.
 
 ### A delete
 

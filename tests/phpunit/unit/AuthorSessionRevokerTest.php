@@ -72,21 +72,57 @@ class AuthorSessionRevokerTest extends TestCase {
 		self::assertSame(['s.last', 's.early'], $deleted);
 	}
 
-	/**
-	 * None of them left ends the job: a later login's sessions are not its
-	 * to wait for, and from the cutoff and the clock-skew allowance on,
-	 * every session it was after has expired.
-	 */
+	/** None of them left ends the job: a later login's sessions are not its to wait for. */
 	public function testEndsWithNoneOfThemLeft(): void {
 		$client = $this->createMock(EtherpadClient::class);
 		$client->method('listSessionsOfAuthor')->willReturn([
 			's.later' => ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => self::CUTOFF + 1],
-			's.bythen' => ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => self::CUTOFF],
+			's.expired' => ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => FixedClock::NOW - 3600],
 		]);
 		$client->expects(self::never())->method('deleteSession');
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects(self::never())->method('warning');
 
+		self::assertSame(['deleted' => 0, 'failed' => false, 'ended' => true], $this->revoker($client, $logger)->revokeRest(self::AUTHOR, self::CUTOFF));
+	}
+
+	/**
+	 * From the cutoff and the clock-skew allowance on, every session the
+	 * job was after has expired, and Etherpad is not asked; a second
+	 * before, the last of them is still taken.
+	 */
+	public function testEndsWithoutAskingOnceEverySessionItWasAfterHasExpired(): void {
+		$client = $this->createMock(EtherpadClient::class);
+		$client->expects(self::never())->method('listSessionsOfAuthor');
 		$pastIt = new FixedClock(self::CUTOFF + EtherpadClient::CLOCK_SKEW_ALLOWANCE_SECONDS);
 		self::assertSame(['deleted' => 0, 'failed' => false, 'ended' => true], $this->revoker($client, clock: $pastIt)->revokeRest(self::AUTHOR, self::CUTOFF));
+
+		$client = $this->createMock(EtherpadClient::class);
+		$client->method('listSessionsOfAuthor')->willReturn([
+			's.bythen' => ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => self::CUTOFF],
+		]);
+		$client->expects(self::once())->method('deleteSession')->with('s.bythen');
+		$justBefore = new FixedClock(self::CUTOFF + EtherpadClient::CLOCK_SKEW_ALLOWANCE_SECONDS - 1);
+		self::assertSame(['deleted' => 1, 'failed' => false, 'ended' => false], $this->revoker($client, clock: $justBefore)->revokeRest(self::AUTHOR, self::CUTOFF));
+	}
+
+	/**
+	 * Entries Etherpad lists and cannot describe stay, as whether one is
+	 * live cannot be told; the pass that ends the job says how many.
+	 */
+	public function testSaysWhatItCannotTellAsItEnds(): void {
+		$client = $this->createMock(EtherpadClient::class);
+		$client->method('listSessionsOfAuthor')->willReturnCallback(static function (string $authorId, ?int $timeout = null, ?int &$unreadable = null): array {
+			$unreadable = 2;
+			return [];
+		});
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects(self::once())->method('warning')->with(
+			'Left Etherpad session entries of an account that Etherpad cannot describe; they will expire on their own.',
+			['app' => 'etherpad_nextcloud', 'authorId' => self::AUTHOR, 'leftToExpire' => 2],
+		);
+
+		self::assertSame(['deleted' => 0, 'failed' => false, 'ended' => true], $this->revoker($client, $logger)->revokeRest(self::AUTHOR, self::CUTOFF));
 	}
 
 	/** An author Etherpad does not know holds no session. */
