@@ -94,7 +94,9 @@ class PadSessionRevoker {
 			// Never opened a protected pad, so nothing was ever issued.
 			return 0;
 		}
-		$context = ['uid' => $uid];
+		// Both: the job's lines name the author alone, and a deleted
+		// account's uid no longer leads to it.
+		$context = ['uid' => $uid, 'authorId' => $authorId];
 
 		// The same check every delete gets: reading the cached author is a
 		// database round trip, and may have taken the budget.
@@ -112,6 +114,11 @@ class PadSessionRevoker {
 		try {
 			$sessions = $this->etherpadClient->listSessionsOfAuthor($authorId, $timeout, $unreadable);
 		} catch (\Throwable $e) {
+			if (EtherpadErrorClassifier::isAuthorUnknown($e)) {
+				// An author Etherpad does not know, one kept across a reset of
+				// it, holds no session.
+				return 0;
+			}
 			$this->apiErrorLog->reportIfKeyRejected($e);
 			$this->logger->warning($this->authorSessions->queue($authorId, $issuedUntil, false)
 				? 'Could not list the Etherpad sessions to revoke; a background job takes them.'

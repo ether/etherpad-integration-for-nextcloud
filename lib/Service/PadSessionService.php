@@ -51,9 +51,11 @@ class PadSessionService {
 
 	/**
 	 * How long a session an authenticated open mints stays valid. Chosen,
-	 * not derived: revocation fires only on a logout, an account's deletion
-	 * and a delete of the pad's file, so for most sessions this is the
-	 * bound.
+	 * not derived: revocation fires only on a logout, an account deleted or
+	 * disabled and a delete of the pad's file, so for most sessions this is
+	 * the bound. An account's revoke takes the sessions valid until this
+	 * long from its start (AuthorSessionRevoker::cutoff()): one issued for
+	 * longer would outlast it.
 	 */
 	public const SESSION_TTL_SECONDS = 21600;
 

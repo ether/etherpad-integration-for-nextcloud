@@ -16,8 +16,9 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Etherpad sessions deleted one call at a time within a budget: a
- * background run's (ExpiredSessionCollector, GroupSessionRevoker), or a
- * logout's and a delete's few seconds in a request (PadSessionRevoker).
+ * background run's (ExpiredSessionCollector, GroupSessionRevoker,
+ * AuthorSessionRevoker), or the few seconds in a request of a logout, of
+ * an account deleted or disabled, and of a delete (PadSessionRevoker).
  */
 class SessionDeletes {
 	public function __construct(

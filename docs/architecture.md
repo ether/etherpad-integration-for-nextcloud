@@ -473,7 +473,10 @@ times stand for that machine, the ratios for any:
 A listing past 4 MiB, or one that keeps timing out while Etherpad answers
 otherwise, parks the collector for a day. The group's revocation job reads
 its listing whole; the account's stops at 4 MiB too, and gives up after its
-retries.
+retries. In an Etherpad outage, every logout, deleted or disabled account
+that has opened a protected pad queues an account's job, one per revoke as
+its cutoff differs, and each lists four times, up to 15 s each, before it
+gives up.
 
 On the stack above, one run of the sweep took 1,000 rows of files deleted
 past the trash in about five seconds, with `listPads` and `deleteGroup`

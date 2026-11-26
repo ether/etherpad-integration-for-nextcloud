@@ -15,6 +15,7 @@ use OCA\EtherpadNextcloud\Exception\EtherpadRefusedException;
 use OCA\EtherpadNextcloud\Service\AuthorSessionRevoker;
 use OCA\EtherpadNextcloud\Service\EtherpadClient;
 use OCA\EtherpadNextcloud\Service\ManagedPadLifecycle;
+use OCA\EtherpadNextcloud\Service\PadSessionService;
 use OCA\EtherpadNextcloud\Service\SessionDeletes;
 use OCA\EtherpadNextcloud\Tests\Support\BuildsErrorMappers;
 use OCA\EtherpadNextcloud\Tests\Support\FixedClock;
@@ -141,6 +142,47 @@ class AuthorSessionRevokerTest extends TestCase {
 			'Left Etherpad session entries of an account that Etherpad cannot describe; they will expire on their own.',
 			['app' => 'etherpad_nextcloud', 'authorId' => self::AUTHOR, 'leftToExpire' => 2],
 		]], $warned);
+	}
+
+	/**
+	 * A listing of nothing but entries Etherpad cannot describe says so and
+	 * ends the job: there is nothing else for it to take.
+	 */
+	public function testAListingOfOnlyEntriesItCannotTellSaysSoAndEnds(): void {
+		$client = $this->createMock(EtherpadClient::class);
+		$client->method('listSessionsOfAuthor')->willReturnCallback(static function (string $authorId, ?int $timeout = null, ?int &$unreadable = null): array {
+			$unreadable = 2;
+			return [];
+		});
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects(self::once())->method('warning')->with(
+			'Left Etherpad session entries of an account that Etherpad cannot describe; they will expire on their own.',
+			['app' => 'etherpad_nextcloud', 'authorId' => self::AUTHOR, 'leftToExpire' => 2],
+		);
+
+		self::assertSame(['deleted' => 0, 'failed' => false, 'ended' => true, 'listed' => false], $this->revoker($client, $logger)->revokeRest(self::AUTHOR, self::CUTOFF, false));
+	}
+
+	/**
+	 * A cutoff later than a revoke beginning now sets - written by a server
+	 * whose clock runs ahead, or by no revoke - ends the job without a
+	 * call, and says so: taking it would take a later login's sessions.
+	 * The latest a revoke now sets is still taken.
+	 */
+	public function testACutoffLaterThanThisClockAllowsEndsTheJob(): void {
+		$latest = FixedClock::NOW + PadSessionService::SESSION_TTL_SECONDS;
+		$client = $this->createMock(EtherpadClient::class);
+		$client->expects(self::never())->method('listSessionsOfAuthor');
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects(self::once())->method('warning')->with(
+			'Ended the revocation of an account\'s Etherpad sessions: its cutoff is later than this server\'s clock allows; the rest expires on its own.',
+			['app' => 'etherpad_nextcloud', 'authorId' => self::AUTHOR],
+		);
+		self::assertSame(['deleted' => 0, 'failed' => false, 'ended' => true, 'listed' => false], $this->revoker($client, $logger)->revokeRest(self::AUTHOR, $latest + 1, false));
+
+		$client = $this->createMock(EtherpadClient::class);
+		$client->expects(self::once())->method('listSessionsOfAuthor')->willReturn([]);
+		self::assertSame(['deleted' => 0, 'failed' => false, 'ended' => true, 'listed' => false], $this->revoker($client)->revokeRest(self::AUTHOR, $latest, false));
 	}
 
 	/** An author Etherpad does not know holds no session. */

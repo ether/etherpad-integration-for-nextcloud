@@ -90,15 +90,17 @@ class AuthorSessionRevoker {
 	 * the latest to expire first, within a run's budget and MAX_PER_RUN.
 	 * Never throws.
 	 *
-	 * Entries Etherpad lists and cannot describe stay, as whether one is
-	 * live cannot be told. They are said at the revoke's first listing:
-	 * here, unless $listed says it was made already.
+	 * Entries Etherpad lists and cannot describe stay, as in the request
+	 * (PadSessionRevoker::revokeAll()). They are said at the revoke's first
+	 * listing: here, unless $listed says it was made already.
 	 *
-	 * `ended` says none of them is left: none can be live from
+	 * `ended` says the job is over: none of the sessions can be live from
 	 * SessionDeletes::expiredAt($issuedUntil) on, which takes no call, the
-	 * listing holds none, or Etherpad does not know the author. `failed`
-	 * says the listing or a delete failed. `listed` says the revoke has
-	 * listed them by now.
+	 * listing holds none, or Etherpad does not know the author. A cutoff
+	 * later than cutoff() ends it too, with a warning: no revoke beginning
+	 * now sets one, and taking it would take a later login's sessions.
+	 * `failed` says the listing or a delete failed. `listed` says, of a
+	 * pass that did not end, whether the revoke has listed them by now.
 	 *
 	 * @return array{deleted:int,failed:bool,ended:bool,listed:bool}
 	 */
@@ -106,8 +108,12 @@ class AuthorSessionRevoker {
 		if (SessionDeletes::expiredAt($issuedUntil) <= $this->timeFactory->getTime()) {
 			return self::ENDED;
 		}
-		$budget = new RunBudget($this->timeFactory, RunBudget::DEFAULT_SECONDS);
 		$context = ['app' => 'etherpad_nextcloud', 'authorId' => $authorId];
+		if ($issuedUntil > $this->cutoff()) {
+			$this->logger->warning('Ended the revocation of an account\'s Etherpad sessions: its cutoff is later than this server\'s clock allows; the rest expires on its own.', $context);
+			return self::ENDED;
+		}
+		$budget = new RunBudget($this->timeFactory, RunBudget::DEFAULT_SECONDS);
 		try {
 			$sessions = $this->etherpadClient->listSessionsOfAuthor($authorId, $budget->callTimeout(), $unreadable, EtherpadClient::SESSION_LISTING_MAX_BYTES);
 		} catch (\Throwable $e) {

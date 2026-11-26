@@ -183,9 +183,9 @@ the request leaves goes to the job; without the account's cookie in the
 request, the oldest sessions go first. Those its files are shared with keep
 theirs: where Nextcloud hides the shares of a disabled account
 (`hide_disabled_user_shares` of `files_sharing`), their sessions run until
-they expire, as after a share revoked. An account that a backend blocks on its own side, in LDAP or at a
-SAML provider, raises no event in Nextcloud and keeps its sessions until they
-expire.
+they expire, as after a share revoked. An account that a backend blocks on
+its own side, in LDAP or at a SAML provider, raises no event in Nextcloud
+and keeps its sessions until they expire.
 
 ### The account's job
 
@@ -335,7 +335,8 @@ several Nextcloud servers whose clocks are apart, a session issued just
 before the revoke by one running ahead is valid past the cutoff, and stays;
 one issued just after it by one running behind is not, and the job takes it
 from a login that came later. Either window is as wide as the clocks are
-apart.
+apart. A job run on a server whose clock is behind by more than the time
+since the revoke ends at once with a warning, and the rest expires.
 
 **Two Nextclouds pointed at one Etherpad share an author.** The mapper is
 `nc:<uid>`, which Etherpad stores globally, so a logout, a deleted or a

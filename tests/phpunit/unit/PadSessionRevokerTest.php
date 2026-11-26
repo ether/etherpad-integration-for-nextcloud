@@ -149,22 +149,40 @@ class PadSessionRevokerTest extends TestCase {
 
 	/**
 	 * Only the sessions issued by the second the revoke begins: a later
-	 * login's, in another browser while the logout runs, keeps its own and
-	 * is not left behind either. Nothing left, no job.
+	 * login's, in another browser while the logout runs - the listing
+	 * takes a second here -, keeps its own and is not left behind either.
+	 * Nothing left, no job.
 	 */
 	public function testASessionIssuedAfterTheRevokeBeganStays(): void {
+		$clock = new FixedClock();
 		$client = $this->createMock(EtherpadClient::class);
-		$client->method('listSessionsOfAuthor')->willReturn([
-			's.later' => ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => FixedClock::NOW + PadSessionService::SESSION_TTL_SECONDS + 1],
-			's.bythen' => ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => FixedClock::NOW + PadSessionService::SESSION_TTL_SECONDS],
-		]);
+		$client->method('listSessionsOfAuthor')->willReturnCallback(static function () use ($clock): array {
+			$clock->advance(1);
+			return [
+				's.later' => ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => FixedClock::NOW + PadSessionService::SESSION_TTL_SECONDS + 1],
+				's.bythen' => ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => FixedClock::NOW + PadSessionService::SESSION_TTL_SECONDS],
+			];
+		});
 		$client->expects(self::once())->method('deleteSession')->with('s.bythen');
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects(self::never())->method('warning');
 		$logger->expects(self::once())->method('info')->with('Revoked Etherpad sessions.', self::callback(static fn (array $context): bool => $context['count'] === 1 && $context['leftToExpire'] === 0));
 		$queued = [];
 
-		self::assertSame(1, $this->revoker($client, logger: $logger, queued: $queued)->revokeAll('alice'));
+		self::assertSame(1, $this->revoker($client, logger: $logger, queued: $queued, clock: $clock)->revokeAll('alice'));
+		self::assertSame([], $queued);
+	}
+
+	/** An author Etherpad does not know, one kept across a reset of it, holds nothing: no line, no job. */
+	public function testAnAuthorEtherpadDoesNotKnowHoldsNothing(): void {
+		$client = $this->createMock(EtherpadClient::class);
+		$client->method('listSessionsOfAuthor')->willThrowException(new EtherpadRefusedException('Etherpad API error (listSessionsOfAuthor): authorID does not exist'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects(self::never())->method('warning');
+		$logger->expects(self::never())->method('error');
+		$queued = [];
+
+		self::assertSame(0, $this->revoker($client, logger: $logger, queued: $queued)->revokeAll('alice'));
 		self::assertSame([], $queued);
 	}
 
@@ -476,14 +494,23 @@ class PadSessionRevokerTest extends TestCase {
 				return self::AUTHOR;
 			}
 		);
-		$logger = $this->createMock(LoggerInterface::class);
-		$logger->expects(self::once())->method('warning')->with('No time left to revoke Etherpad sessions; a background job takes them.', ['app' => 'etherpad_nextcloud', 'uid' => 'alice']);
-		$queued = [];
+		foreach ([true, false] as $queues) {
+			$lines = [];
+			$logger = $this->createMock(LoggerInterface::class);
+			$logger->method('warning')->willReturnCallback(static function (string $message, array $context) use (&$lines): void {
+				$lines[] = [$message, $context['uid'] ?? null, $context['authorId']];
+			});
+			$queued = [];
 
-		$revoker = new PadSessionRevoker($client, $sessions, $logger, $clock, $this->createMock(GroupSessionRevoker::class), $this->deletes($client, $logger), $this->apiErrorLog(), $this->authorSessions($client, $logger, $queued, $clock));
+			$revoker = new PadSessionRevoker($client, $sessions, $logger, $clock, $this->createMock(GroupSessionRevoker::class), $this->deletes($client, $logger), $this->apiErrorLog(), $this->authorSessions($client, $logger, $queued, $clock, $queues));
 
-		self::assertSame(0, $revoker->revokeAll('alice'));
-		self::assertSame([self::JOB_UNLISTED], $queued);
+			self::assertSame(0, $revoker->revokeAll('alice'));
+			self::assertSame($queues ? [self::JOB_UNLISTED] : [], $queued);
+			self::assertSame($queues ? [['No time left to revoke Etherpad sessions; a background job takes them.', 'alice', self::AUTHOR]] : [
+				['Could not queue the revocation of an account\'s remaining Etherpad sessions; they will expire on their own.', null, self::AUTHOR],
+				['No time left to revoke Etherpad sessions; they will expire on their own.', 'alice', self::AUTHOR],
+			], $lines);
+		}
 	}
 
 	/**
@@ -1342,8 +1369,10 @@ class PadSessionRevokerTest extends TestCase {
 		?GroupSessionRevoker $groupSessions = null,
 		?array &$queued = null,
 		bool $queues = true,
+		?FixedClock $clock = null,
 	): PadSessionRevoker {
 		$groupsQueued = [];
+		$clock ??= new FixedClock();
 		$sessions = $this->createMock(PadSessionService::class);
 		$sessions->method('cachedAuthorId')->willReturn($author);
 		$sessions->method('carriedSessionIds')->willReturn($carriedIds);
@@ -1353,11 +1382,11 @@ class PadSessionRevokerTest extends TestCase {
 			$client,
 			$sessions,
 			$logger,
-			new FixedClock(),
+			$clock,
 			$groupSessions ?? $this->queueRecorder($groupsQueued),
 			$this->deletes($client, $logger),
 			$this->apiErrorLog($logger),
-			$this->authorSessions($client, $logger, $queued, queues: $queues),
+			$this->authorSessions($client, $logger, $queued, $clock, $queues),
 		);
 	}
 
