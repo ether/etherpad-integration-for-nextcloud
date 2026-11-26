@@ -74,16 +74,17 @@ class PadSessionRevoker {
 	 * the case where the copy you can see is not the only one.
 	 *
 	 * Every one issued by the second this begins, and none later
-	 * (AuthorSessionRevoker), but for those this browser carries
-	 * (toRevoke()).
+	 * (AuthorSessionRevoker); those this browser carries go past the
+	 * cutoff too (toRevoke()).
 	 *
 	 * Best effort, and bounded: it runs beside something someone asked for,
 	 * so it may neither fail nor hang on an unreachable pad server. A user
 	 * who opened pads all morning holds a live session per open, each a
 	 * call of its own. What does not fit in the budget, and what Etherpad
 	 * refuses or does not answer for, goes to a background job
-	 * (AuthorSessionRevoker); with none queued, it expires on its own. The
-	 * budget starts before the listing, which is a call too.
+	 * (AuthorSessionRevoker), but for a carried one past the cutoff, which
+	 * no job takes; with none queued, it expires on its own. The budget
+	 * starts before the listing, which is a call too.
 	 *
 	 * @return int how many were removed
 	 */
@@ -132,16 +133,21 @@ class PadSessionRevoker {
 		}
 
 		$tally = self::emptyTally();
-		$this->deleteLive($this->live($this->toRevoke($sessions, $issuedUntil)), $budget, $context, $tally);
+		[$pastCutoff, $issued] = $this->toRevoke($sessions, $issuedUntil);
+		// All live, being past the cutoff; what is left of them goes to no job.
+		$this->deleteLive($pastCutoff, $budget, $context, $tally);
+		$expiring = $tally['left'];
+		$this->deleteLive($this->live($issued), $budget, $context, $tally);
+		$toTheJob = $tally['left'] - $expiring;
 		// Ids the index lists that Etherpad cannot describe go to no job:
 		// whether one is live cannot be told, and one with no record at all
 		// deleteSession answers as not existing. They belong in the number
 		// that says this revoke did not finish, not dropped, and the job is
 		// told they are said.
-		$queued = $tally['left'] > 0 && $this->authorSessions->queue($authorId, $issuedUntil, true);
+		$queued = $toTheJob > 0 && $this->authorSessions->queue($authorId, $issuedUntil, true);
 		$unreadable ??= 0;
 		return $this->report($tally, $context, $queued
-			? ['leftToTheJob' => $tally['left'], 'leftToExpire' => $unreadable]
+			? ['leftToTheJob' => $toTheJob, 'leftToExpire' => $expiring + $unreadable]
 			: ['leftToExpire' => $tally['left'] + $unreadable], $queued);
 	}
 
@@ -364,29 +370,33 @@ class PadSessionRevoker {
 	}
 
 	/**
-	 * The sessions this revoke takes: the ones this browser is carrying,
-	 * first, then the others issued by $issuedUntil
-	 * (AuthorSessionRevoker::issuedBy()).
+	 * The sessions this revoke takes, in two parts: those this browser is
+	 * carrying past $issuedUntil, which no job takes, then those issued by
+	 * it (AuthorSessionRevoker::issuedBy()), the carried ones first.
 	 *
-	 * The carried ones whatever their `validUntil`: the cookie held them
-	 * before this began, so they were issued before it, though a server
-	 * whose clock runs ahead gave them a later one. First, as the listing
-	 * arrives roughly in the order the sessions were made, and the ceiling
-	 * would spend itself on the oldest and leave the newest - the one in
-	 * the cookie of the person who just logged out.
+	 * The carried ones go past the cutoff too: the cookie held them before
+	 * this began, so they were issued before it, though a server whose
+	 * clock runs ahead gave them a later `validUntil`. First, as the
+	 * listing arrives roughly in the order the sessions were made, and the
+	 * ceiling would spend itself on the oldest and leave the newest - the
+	 * one in the cookie of the person who just logged out.
 	 *
 	 * @param array<string,array{groupID:string,validUntil:int}> $sessions
-	 * @return array<string,array{groupID:string,validUntil:int}>
+	 * @return array{0: array<string,array{groupID:string,validUntil:int}>, 1: array<string,array{groupID:string,validUntil:int}>}
 	 */
 	private function toRevoke(array $sessions, int $issuedUntil): array {
+		$issued = AuthorSessionRevoker::issuedBy($sessions, $issuedUntil);
+		$pastCutoff = [];
 		$carried = [];
 		foreach ($this->padSessionService->carriedSessionIds() as $sessionId) {
-			if (isset($sessions[$sessionId])) {
-				$carried[$sessionId] = $sessions[$sessionId];
+			if (isset($issued[$sessionId])) {
+				$carried[$sessionId] = $issued[$sessionId];
+			} elseif (isset($sessions[$sessionId])) {
+				$pastCutoff[$sessionId] = $sessions[$sessionId];
 			}
 		}
 
-		return $carried + AuthorSessionRevoker::issuedBy($sessions, $issuedUntil);
+		return [$pastCutoff, $carried + $issued];
 	}
 
 }

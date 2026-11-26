@@ -164,11 +164,12 @@ class AuthorSessionRevokerTest extends TestCase {
 	}
 
 	/**
-	 * A cutoff later than a revoke beginning now sets - written by no
-	 * revoke, as Nextcloud runs a queued job only once this server's clock
-	 * has reached the time it was queued at - ends the job without a call,
-	 * and says so: taking it would take a later login's sessions. The
-	 * latest a revoke now sets is still taken.
+	 * A cutoff later than a revoke beginning now sets - a broken argument,
+	 * or a run by hand on a server whose clock runs behind, as Nextcloud's
+	 * cron hands a queued job out only once this server's clock has
+	 * reached the time it was queued at - ends the job without a call, and
+	 * says so: taking it would take a later login's sessions. The latest a
+	 * revoke now sets is still taken.
 	 */
 	public function testACutoffLaterThanThisClockAllowsEndsTheJob(): void {
 		$latest = FixedClock::NOW + PadSessionService::SESSION_TTL_SECONDS;

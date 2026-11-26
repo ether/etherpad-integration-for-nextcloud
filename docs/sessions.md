@@ -289,7 +289,7 @@ protected groups, and that job queues each group's own.
 | Who | Deletes | Time |
 |---|---|---|
 | A logout, an account deleted or disabled | 25, enough for every id a cookie can hold | 2 s, each call given what is left of it |
-| A pass of `RevokeAuthorSessionsJob` | 250, from one listing read whole, 15 s | 20 s |
+| A pass of `RevokeAuthorSessionsJob` | 250, from one listing read whole within 15 s | 20 s |
 | A delete's request | 100, over all the groups it takes | 2 s |
 | A pass of `RevokeGroupSessionsJob` | 250 | 20 s |
 | A run of the collector | 250, from one listing of at most 4 MiB and 15 s | 20 s |
@@ -335,9 +335,9 @@ several Nextcloud servers whose clocks are apart, a session issued just
 before the revoke by one running ahead is valid past the cutoff, and stays;
 one issued just after it by one running behind is not, and the job takes it
 from a login that came later. Either window is as wide as the clocks are
-apart. The sessions the browser that logs out carries go whatever their
-`validUntil`, but only in the request: the job knows no cookie, and takes
-one of them the request leaves only if it is valid until the cutoff.
+apart. The sessions the browser that logs out carries go past the cutoff
+too, but only in the request: the job knows no cookie, so one past the
+cutoff that the request leaves expires on its own.
 
 **Two Nextclouds pointed at one Etherpad share an author.** The mapper is
 `nc:<uid>`, which Etherpad stores globally, so a logout, a deleted or a
