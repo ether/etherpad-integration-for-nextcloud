@@ -29,11 +29,21 @@ class AuthorSessionRevokerTest extends TestCase {
 	private const AUTHOR = 'a.author';
 	private const CUTOFF = FixedClock::NOW + 3600;
 
+	/** Under the author and the cutoff, and whether the revoke has listed the sessions. */
 	public function testQueuesTheJobUnderTheAuthorAndTheCutoff(): void {
+		$queued = [];
 		$jobList = $this->createMock(IJobList::class);
-		$jobList->expects(self::once())->method('add')->with(RevokeAuthorSessionsJob::class, ['authorId' => self::AUTHOR, 'issuedUntil' => self::CUTOFF]);
+		$jobList->method('add')->willReturnCallback(static function (string $job, mixed $argument) use (&$queued): void {
+			$queued[] = [$job, $argument];
+		});
+		$revoker = $this->revoker($this->createMock(EtherpadClient::class), jobList: $jobList);
 
-		self::assertTrue($this->revoker($this->createMock(EtherpadClient::class), jobList: $jobList)->queue(self::AUTHOR, self::CUTOFF));
+		self::assertTrue($revoker->queue(self::AUTHOR, self::CUTOFF, false));
+		self::assertTrue($revoker->queue(self::AUTHOR, self::CUTOFF, true));
+		self::assertSame([
+			[RevokeAuthorSessionsJob::class, ['authorId' => self::AUTHOR, 'issuedUntil' => self::CUTOFF]],
+			[RevokeAuthorSessionsJob::class, ['authorId' => self::AUTHOR, 'issuedUntil' => self::CUTOFF, 'listed' => true]],
+		], $queued);
 	}
 
 	public function testAJobThatCannotBeQueuedSaysSo(): void {
@@ -45,7 +55,7 @@ class AuthorSessionRevokerTest extends TestCase {
 			self::callback(static fn (array $context): bool => $context['app'] === 'etherpad_nextcloud' && $context['authorId'] === self::AUTHOR && isset($context['error'])),
 		);
 
-		self::assertFalse($this->revoker($this->createMock(EtherpadClient::class), $logger, $jobList)->queue(self::AUTHOR, self::CUTOFF));
+		self::assertFalse($this->revoker($this->createMock(EtherpadClient::class), $logger, $jobList)->queue(self::AUTHOR, self::CUTOFF, false));
 	}
 
 	/**
@@ -68,7 +78,7 @@ class AuthorSessionRevokerTest extends TestCase {
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects(self::once())->method('info')->with('Revoked remaining Etherpad sessions of an account.', ['app' => 'etherpad_nextcloud', 'authorId' => self::AUTHOR, 'count' => 2, 'remaining' => 0]);
 
-		self::assertSame(['deleted' => 2, 'failed' => false, 'ended' => false], $this->revoker($client, $logger)->revokeRest(self::AUTHOR, self::CUTOFF));
+		self::assertSame(['deleted' => 2, 'failed' => false, 'ended' => false, 'listed' => true], $this->revoker($client, $logger)->revokeRest(self::AUTHOR, self::CUTOFF, false));
 		self::assertSame(['s.last', 's.early'], $deleted);
 	}
 
@@ -83,7 +93,7 @@ class AuthorSessionRevokerTest extends TestCase {
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects(self::never())->method('warning');
 
-		self::assertSame(['deleted' => 0, 'failed' => false, 'ended' => true], $this->revoker($client, $logger)->revokeRest(self::AUTHOR, self::CUTOFF));
+		self::assertSame(['deleted' => 0, 'failed' => false, 'ended' => true, 'listed' => false], $this->revoker($client, $logger)->revokeRest(self::AUTHOR, self::CUTOFF, false));
 	}
 
 	/**
@@ -95,7 +105,7 @@ class AuthorSessionRevokerTest extends TestCase {
 		$client = $this->createMock(EtherpadClient::class);
 		$client->expects(self::never())->method('listSessionsOfAuthor');
 		$pastIt = new FixedClock(self::CUTOFF + EtherpadClient::CLOCK_SKEW_ALLOWANCE_SECONDS);
-		self::assertSame(['deleted' => 0, 'failed' => false, 'ended' => true], $this->revoker($client, clock: $pastIt)->revokeRest(self::AUTHOR, self::CUTOFF));
+		self::assertSame(['deleted' => 0, 'failed' => false, 'ended' => true, 'listed' => false], $this->revoker($client, clock: $pastIt)->revokeRest(self::AUTHOR, self::CUTOFF, false));
 
 		$client = $this->createMock(EtherpadClient::class);
 		$client->method('listSessionsOfAuthor')->willReturn([
@@ -103,26 +113,34 @@ class AuthorSessionRevokerTest extends TestCase {
 		]);
 		$client->expects(self::once())->method('deleteSession')->with('s.bythen');
 		$justBefore = new FixedClock(self::CUTOFF + EtherpadClient::CLOCK_SKEW_ALLOWANCE_SECONDS - 1);
-		self::assertSame(['deleted' => 1, 'failed' => false, 'ended' => false], $this->revoker($client, clock: $justBefore)->revokeRest(self::AUTHOR, self::CUTOFF));
+		self::assertSame(['deleted' => 1, 'failed' => false, 'ended' => false, 'listed' => true], $this->revoker($client, clock: $justBefore)->revokeRest(self::AUTHOR, self::CUTOFF, false));
 	}
 
 	/**
 	 * Entries Etherpad lists and cannot describe stay, as whether one is
-	 * live cannot be told; the pass that ends the job says how many.
+	 * live cannot be told. The revoke's first listing says how many, the
+	 * job's when the request made none, while it takes the others; a later
+	 * listing says nothing more.
 	 */
-	public function testSaysWhatItCannotTellAsItEnds(): void {
+	public function testSaysWhatItCannotTellAtTheRevokesFirstListing(): void {
 		$client = $this->createMock(EtherpadClient::class);
 		$client->method('listSessionsOfAuthor')->willReturnCallback(static function (string $authorId, ?int $timeout = null, ?int &$unreadable = null): array {
 			$unreadable = 2;
-			return [];
+			return ['s.live' => ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => FixedClock::NOW + 60]];
 		});
+		$warned = [];
 		$logger = $this->createMock(LoggerInterface::class);
-		$logger->expects(self::once())->method('warning')->with(
+		$logger->method('warning')->willReturnCallback(static function (string $message, array $context) use (&$warned): void {
+			$warned[] = [$message, $context];
+		});
+
+		foreach ([false, true] as $listed) {
+			self::assertSame(['deleted' => 1, 'failed' => false, 'ended' => false, 'listed' => true], $this->revoker($client, $logger)->revokeRest(self::AUTHOR, self::CUTOFF, $listed));
+		}
+		self::assertSame([[
 			'Left Etherpad session entries of an account that Etherpad cannot describe; they will expire on their own.',
 			['app' => 'etherpad_nextcloud', 'authorId' => self::AUTHOR, 'leftToExpire' => 2],
-		);
-
-		self::assertSame(['deleted' => 0, 'failed' => false, 'ended' => true], $this->revoker($client, $logger)->revokeRest(self::AUTHOR, self::CUTOFF));
+		]], $warned);
 	}
 
 	/** An author Etherpad does not know holds no session. */
@@ -132,7 +150,7 @@ class AuthorSessionRevokerTest extends TestCase {
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects(self::never())->method('warning');
 
-		self::assertSame(['deleted' => 0, 'failed' => false, 'ended' => true], $this->revoker($client, $logger)->revokeRest(self::AUTHOR, self::CUTOFF));
+		self::assertSame(['deleted' => 0, 'failed' => false, 'ended' => true, 'listed' => false], $this->revoker($client, $logger)->revokeRest(self::AUTHOR, self::CUTOFF, false));
 	}
 
 	public function testAFailedListingAsksForTheBackoff(): void {
@@ -144,7 +162,15 @@ class AuthorSessionRevokerTest extends TestCase {
 			self::callback(static fn (array $context): bool => $context['app'] === 'etherpad_nextcloud' && $context['authorId'] === self::AUTHOR && isset($context['error'])),
 		);
 
-		self::assertSame(['deleted' => 0, 'failed' => true, 'ended' => false], $this->revoker($client, $logger)->revokeRest(self::AUTHOR, self::CUTOFF));
+		self::assertSame(['deleted' => 0, 'failed' => true, 'ended' => false, 'listed' => false], $this->revoker($client, $logger)->revokeRest(self::AUTHOR, self::CUTOFF, false));
+	}
+
+	/** A failed listing keeps what the revoke has listed before. */
+	public function testAFailedListingKeepsAnEarlierOne(): void {
+		$client = $this->createMock(EtherpadClient::class);
+		$client->method('listSessionsOfAuthor')->willThrowException(new EtherpadClientException('Connection timed out'));
+
+		self::assertSame(['deleted' => 0, 'failed' => true, 'ended' => false, 'listed' => true], $this->revoker($client)->revokeRest(self::AUTHOR, self::CUTOFF, true));
 	}
 
 	/** A key Etherpad rejects is said as that too. */
@@ -155,7 +181,7 @@ class AuthorSessionRevokerTest extends TestCase {
 		$logger->expects(self::once())->method('error')->with(self::stringStartsWith('Etherpad rejected this Nextcloud\'s API key'));
 		$logger->expects(self::once())->method('warning')->with('Could not list the Etherpad sessions of an account to revoke.');
 
-		self::assertSame(['deleted' => 0, 'failed' => true, 'ended' => false], $this->revoker($client, $logger)->revokeRest(self::AUTHOR, self::CUTOFF));
+		self::assertSame(['deleted' => 0, 'failed' => true, 'ended' => false, 'listed' => false], $this->revoker($client, $logger)->revokeRest(self::AUTHOR, self::CUTOFF, false));
 	}
 
 	/**
@@ -181,7 +207,7 @@ class AuthorSessionRevokerTest extends TestCase {
 		$logger->expects(self::once())->method('info')->with('Revoked remaining Etherpad sessions of an account.', self::callback(static fn (array $context): bool => $context['count'] === 1 && $context['remaining'] === 1));
 		$logger->expects(self::once())->method('warning')->with('Could not revoke an Etherpad session of an account.', self::callback(static fn (array $context): bool => $context['authorId'] === self::AUTHOR));
 
-		self::assertSame(['deleted' => 1, 'failed' => true, 'ended' => false], $this->revoker($client, $logger)->revokeRest(self::AUTHOR, self::CUTOFF));
+		self::assertSame(['deleted' => 1, 'failed' => true, 'ended' => false, 'listed' => true], $this->revoker($client, $logger)->revokeRest(self::AUTHOR, self::CUTOFF, false));
 	}
 
 	/** Sessions gone already are no progress, and no line: the next pass finds none and ends. */
@@ -194,7 +220,7 @@ class AuthorSessionRevokerTest extends TestCase {
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects(self::never())->method('info');
 
-		self::assertSame(['deleted' => 0, 'failed' => false, 'ended' => false], $this->revoker($client, $logger)->revokeRest(self::AUTHOR, self::CUTOFF));
+		self::assertSame(['deleted' => 0, 'failed' => false, 'ended' => false, 'listed' => true], $this->revoker($client, $logger)->revokeRest(self::AUTHOR, self::CUTOFF, false));
 	}
 
 	/** A pass ends at 250 deletes; the next goes on. */
@@ -209,7 +235,7 @@ class AuthorSessionRevokerTest extends TestCase {
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects(self::once())->method('info')->with(self::anything(), self::callback(static fn (array $context): bool => $context['count'] === 250 && $context['remaining'] === 10));
 
-		self::assertSame(['deleted' => 250, 'failed' => false, 'ended' => false], $this->revoker($client, $logger)->revokeRest(self::AUTHOR, self::CUTOFF));
+		self::assertSame(['deleted' => 250, 'failed' => false, 'ended' => false, 'listed' => true], $this->revoker($client, $logger)->revokeRest(self::AUTHOR, self::CUTOFF, false));
 	}
 
 	private function revoker(EtherpadClient $client, ?LoggerInterface $logger = null, ?IJobList $jobList = null, ?FixedClock $clock = null): AuthorSessionRevoker {

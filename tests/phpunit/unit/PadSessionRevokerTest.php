@@ -36,7 +36,10 @@ class PadSessionRevokerTest extends TestCase {
 	private const AUTHOR = 'a.author';
 
 	/** The job a revoke beginning at FixedClock::NOW queues: its author, and every session issued by then. */
-	private const JOB = [RevokeAuthorSessionsJob::class, ['authorId' => self::AUTHOR, 'issuedUntil' => FixedClock::NOW + PadSessionService::SESSION_TTL_SECONDS]];
+	private const JOB_UNLISTED = [RevokeAuthorSessionsJob::class, ['authorId' => self::AUTHOR, 'issuedUntil' => FixedClock::NOW + PadSessionService::SESSION_TTL_SECONDS]];
+
+	/** As JOB_UNLISTED, after a listing, whose entries Etherpad cannot describe the request has said. */
+	private const JOB = [RevokeAuthorSessionsJob::class, ['authorId' => self::AUTHOR, 'issuedUntil' => FixedClock::NOW + PadSessionService::SESSION_TTL_SECONDS, 'listed' => true]];
 
 	public function testRemovesEverySessionOfTheUser(): void {
 		$client = $this->createMock(EtherpadClient::class);
@@ -188,7 +191,7 @@ class PadSessionRevokerTest extends TestCase {
 				['Could not queue the revocation of an account\'s remaining Etherpad sessions; they will expire on their own.', 'etherpad_nextcloud', self::AUTHOR, true],
 				['Could not list the Etherpad sessions to revoke; they will expire on their own.', 'etherpad_nextcloud', 'alice', true],
 			], $lines);
-			self::assertSame($queues ? [self::JOB] : [], $queued);
+			self::assertSame($queues ? [self::JOB_UNLISTED] : [], $queued);
 		}
 	}
 
@@ -480,7 +483,7 @@ class PadSessionRevokerTest extends TestCase {
 		$revoker = new PadSessionRevoker($client, $sessions, $logger, $clock, $this->createMock(GroupSessionRevoker::class), $this->deletes($client, $logger), $this->apiErrorLog(), $this->authorSessions($client, $logger, $queued, $clock));
 
 		self::assertSame(0, $revoker->revokeAll('alice'));
-		self::assertSame([self::JOB], $queued);
+		self::assertSame([self::JOB_UNLISTED], $queued);
 	}
 
 	/**

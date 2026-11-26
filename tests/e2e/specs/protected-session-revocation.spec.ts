@@ -2,6 +2,7 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  * Copyright (c) 2026 Jacob Bühler
  */
+import { createHash } from 'node:crypto'
 import { type BrowserContext } from '@playwright/test'
 import { test, expect } from '../fixtures/browser-noise'
 import {
@@ -21,7 +22,7 @@ import {
 } from '../fixtures/dav'
 import { createAccount, deleteAccount, disableAccount, enableAccount } from '../fixtures/admin-api'
 import { revocationJobsFallDue } from '../fixtures/background-jobs'
-import { authorIdForUid, groupIdOfPadUrl, liveSessionCount } from '../fixtures/etherpad'
+import { authorIdForUid, etherpadApiPost, groupIdOfPadUrl, liveSessionCount } from '../fixtures/etherpad'
 import { E2E, needsEtherpadApi } from '../fixtures/env'
 import { loginAs, logout } from '../fixtures/auth'
 
@@ -188,6 +189,16 @@ test.describe('protected pad session revocation', () => {
 		}
 	})
 
+	/** The account's live sessions in the group, each by a digest of its id: the id is the credential. */
+	const liveSessionRefs = async (groupId: string, authorId: string): Promise<string[]> => {
+		const sessions = await etherpadApiPost<Record<string, { authorID: string, validUntil: number } | null>>('listSessionsOfGroup', { groupID: groupId })
+		const now = Math.floor(Date.now() / 1000)
+		return Object.entries(sessions ?? {})
+			.filter(([, info]) => info !== null && info.authorID === authorId && info.validUntil > now)
+			.map(([id]) => createHash('sha256').update(id).digest('hex').slice(0, 12))
+			.sort()
+	}
+
 	/**
 	 * More sessions than a request takes, 25 at most: a background job
 	 * takes the rest. It takes those issued by the second the disable's
@@ -217,12 +228,15 @@ test.describe('protected pad session revocation', () => {
 			const authorId = await authorIdForUid(account.uid)
 
 			await disableAccount(account.uid)
-			expect(await liveSessionCount(groupId, authorId), 'the request should have left the job some').toBeGreaterThan(0)
+			const left = await liveSessionRefs(groupId, authorId)
+			expect(left.length, 'the request should have left the job some').toBeGreaterThan(0)
 
 			// Past the second the revoke began: a session issued in it is the revoke's.
 			await new Promise((resolve) => setTimeout(resolve, 1_100))
 			await enableAccount(account.uid)
 			await open()
+			const later = (await liveSessionRefs(groupId, authorId)).filter((ref) => !left.includes(ref))
+			expect(later, 'the open after the disable should have issued a session').toHaveLength(1)
 
 			await expect.poll(async () => {
 				revocationJobsFallDue()
@@ -232,9 +246,9 @@ test.describe('protected pad session revocation', () => {
 					expect(cron.status, 'cron.php should answer').toBe(200)
 					expect((await cron.json() as { status?: string }).status, 'cron.php should run without an error').toBe('success')
 				}
-				return liveSessionCount(groupId, authorId)
+				return (await liveSessionRefs(groupId, authorId)).length
 			}, { message: 'the job should take the sessions the disable left', timeout: (E2E.realJobWait ? 12 : 5) * 60_000, intervals: [1_000] }).toBeLessThanOrEqual(1)
-			expect(await liveSessionCount(groupId, authorId), 'the session of the open after the disable should stay').toBe(1)
+			expect(await liveSessionRefs(groupId, authorId), 'the session of the open after the disable should stay').toEqual(later)
 		} finally {
 			await deleteAccount(account.uid)
 		}

@@ -100,7 +100,7 @@ class PadSessionRevoker {
 		// database round trip, and may have taken the budget.
 		$timeout = $budget->nextCallTimeout();
 		if ($timeout === null) {
-			$this->logger->warning($this->authorSessions->queue($authorId, $issuedUntil)
+			$this->logger->warning($this->authorSessions->queue($authorId, $issuedUntil, false)
 				? 'No time left to revoke Etherpad sessions; a background job takes them.'
 				: 'No time left to revoke Etherpad sessions; they will expire on their own.', [
 					'app' => 'etherpad_nextcloud',
@@ -113,7 +113,7 @@ class PadSessionRevoker {
 			$sessions = $this->etherpadClient->listSessionsOfAuthor($authorId, $timeout, $unreadable);
 		} catch (\Throwable $e) {
 			$this->apiErrorLog->reportIfKeyRejected($e);
-			$this->logger->warning($this->authorSessions->queue($authorId, $issuedUntil)
+			$this->logger->warning($this->authorSessions->queue($authorId, $issuedUntil, false)
 				? 'Could not list the Etherpad sessions to revoke; a background job takes them.'
 				: 'Could not list the Etherpad sessions to revoke; they will expire on their own.', [
 					'app' => 'etherpad_nextcloud',
@@ -125,11 +125,12 @@ class PadSessionRevoker {
 
 		$tally = self::emptyTally();
 		$this->deleteLive($this->live(AuthorSessionRevoker::issuedBy($this->carriedFirst($sessions), $issuedUntil)), $budget, $context, $tally);
-		$queued = $tally['left'] > 0 && $this->authorSessions->queue($authorId, $issuedUntil);
 		// Ids the index lists that Etherpad cannot describe go to no job:
 		// whether one is live cannot be told, and one with no record at all
 		// deleteSession answers as not existing. They belong in the number
-		// that says this revoke did not finish, not dropped.
+		// that says this revoke did not finish, not dropped, and the job is
+		// told they are said.
+		$queued = $tally['left'] > 0 && $this->authorSessions->queue($authorId, $issuedUntil, true);
 		$unreadable ??= 0;
 		return $this->report($tally, $context, $queued
 			? ['leftToTheJob' => $tally['left'], 'leftToExpire' => $unreadable]

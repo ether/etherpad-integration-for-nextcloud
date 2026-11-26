@@ -31,7 +31,7 @@ class AuthorSessionRevoker {
 	private const MAX_PER_RUN = 250;
 
 	/** None of the sessions is left: the job is over. */
-	private const ENDED = ['deleted' => 0, 'failed' => false, 'ended' => true];
+	private const ENDED = ['deleted' => 0, 'failed' => false, 'ended' => true, 'listed' => false];
 
 	public function __construct(
 		private EtherpadClient $etherpadClient,
@@ -46,7 +46,9 @@ class AuthorSessionRevoker {
 	/**
 	 * The cutoff of a revoke that begins now: every session issued to an
 	 * account so far is valid until it at the latest, as each is issued for
-	 * PadSessionService::SESSION_TTL_SECONDS by Nextcloud's clock.
+	 * PadSessionService::SESSION_TTL_SECONDS - by this server's clock, which
+	 * holds for another server only as far as their clocks agree. No revoke
+	 * has a later one.
 	 */
 	public function cutoff(): int {
 		return $this->timeFactory->getTime() + PadSessionService::SESSION_TTL_SECONDS;
@@ -65,12 +67,13 @@ class AuthorSessionRevoker {
 
 	/**
 	 * Queue the job for the rest of the sessions issued to $authorId up to
-	 * $issuedUntil. False when it could not be queued, which it says. Never
-	 * fails what called it.
+	 * $issuedUntil; $listed says the revoke has listed them and said what it
+	 * could not read (revokeRest()). False when it could not be queued,
+	 * which it says. Never fails what called it.
 	 */
-	public function queue(string $authorId, int $issuedUntil): bool {
+	public function queue(string $authorId, int $issuedUntil, bool $listed): bool {
 		try {
-			$this->jobList->add(RevokeAuthorSessionsJob::class, ['authorId' => $authorId, 'issuedUntil' => $issuedUntil]);
+			$this->jobList->add(RevokeAuthorSessionsJob::class, ['authorId' => $authorId, 'issuedUntil' => $issuedUntil] + ($listed ? ['listed' => true] : []));
 			return true;
 		} catch (\Throwable $e) {
 			$this->logger->warning('Could not queue the revocation of an account\'s remaining Etherpad sessions; they will expire on their own.', [
@@ -87,14 +90,19 @@ class AuthorSessionRevoker {
 	 * the latest to expire first, within a run's budget and MAX_PER_RUN.
 	 * Never throws.
 	 *
+	 * Entries Etherpad lists and cannot describe stay, as whether one is
+	 * live cannot be told. They are said at the revoke's first listing:
+	 * here, unless $listed says it was made already.
+	 *
 	 * `ended` says none of them is left: none can be live from
 	 * SessionDeletes::expiredAt($issuedUntil) on, which takes no call, the
 	 * listing holds none, or Etherpad does not know the author. `failed`
-	 * says the listing or a delete failed.
+	 * says the listing or a delete failed. `listed` says the revoke has
+	 * listed them by now.
 	 *
-	 * @return array{deleted:int,failed:bool,ended:bool}
+	 * @return array{deleted:int,failed:bool,ended:bool,listed:bool}
 	 */
-	public function revokeRest(string $authorId, int $issuedUntil): array {
+	public function revokeRest(string $authorId, int $issuedUntil, bool $listed): array {
 		if (SessionDeletes::expiredAt($issuedUntil) <= $this->timeFactory->getTime()) {
 			return self::ENDED;
 		}
@@ -108,16 +116,14 @@ class AuthorSessionRevoker {
 			}
 			$this->apiErrorLog->reportIfKeyRejected($e);
 			$this->logger->warning('Could not list the Etherpad sessions of an account to revoke.', [...$context, ...SafeError::context($e)]);
-			return ['deleted' => 0, 'failed' => true, 'ended' => false];
+			return ['deleted' => 0, 'failed' => true, 'ended' => false, 'listed' => $listed];
+		}
+		if (!$listed && ($unreadable ?? 0) > 0) {
+			$this->logger->warning('Left Etherpad session entries of an account that Etherpad cannot describe; they will expire on their own.', [...$context, 'leftToExpire' => $unreadable]);
 		}
 
 		$live = SessionDeletes::latestFirst(self::issuedBy(SessionDeletes::live($sessions, $this->timeFactory->getTime()), $issuedUntil));
 		if ($live === []) {
-			// Entries Etherpad cannot describe, which no pass takes: whether
-			// one is live cannot be told. Said once, as the job ends.
-			if (($unreadable ?? 0) > 0) {
-				$this->logger->warning('Left Etherpad session entries of an account that Etherpad cannot describe; they will expire on their own.', [...$context, 'leftToExpire' => $unreadable]);
-			}
 			return self::ENDED;
 		}
 		$run = $this->deletes->within($budget, $live, self::MAX_PER_RUN, ['authorId' => $authorId], 'Could not revoke an Etherpad session of an account.');
@@ -128,6 +134,6 @@ class AuthorSessionRevoker {
 				'remaining' => count($live) - $run['handled'],
 			]);
 		}
-		return ['deleted' => $run['deleted'], 'failed' => $run['refused'], 'ended' => false];
+		return ['deleted' => $run['deleted'], 'failed' => $run['refused'], 'ended' => false, 'listed' => true];
 	}
 }

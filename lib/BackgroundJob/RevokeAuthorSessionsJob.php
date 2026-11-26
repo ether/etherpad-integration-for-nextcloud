@@ -34,16 +34,19 @@ class RevokeAuthorSessionsJob extends ResumingJob {
 
 	protected function pass(array $argument): ?array {
 		$authorId = $argument['authorId'] ?? null;
-		$issuedUntil = (int)($argument['issuedUntil'] ?? null);
-		if (!is_string($authorId) || $authorId === '' || $issuedUntil <= 0) {
+		// A whole number, and none later than a revoke beginning now sets: a
+		// cutoff read wrongly - "1e20" as a number, say - would take a later
+		// login's sessions.
+		$issuedUntil = filter_var($argument['issuedUntil'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => $this->revoker->cutoff()]]);
+		if (!is_string($authorId) || $authorId === '' || $issuedUntil === false) {
 			return null;
 		}
-		$pass = $this->revoker->revokeRest($authorId, $issuedUntil);
+		$pass = $this->revoker->revokeRest($authorId, $issuedUntil, ($argument['listed'] ?? null) === true);
 		if ($pass['ended']) {
 			return null;
 		}
 		return [
-			'next' => ['authorId' => $authorId, 'issuedUntil' => $issuedUntil],
+			'next' => ['authorId' => $authorId, 'issuedUntil' => $issuedUntil] + ($pass['listed'] ? ['listed' => true] : []),
 			'progress' => $pass['deleted'] > 0,
 			'failed' => $pass['failed'],
 			'context' => ['authorId' => $authorId],

@@ -152,7 +152,8 @@ each session of an account is issued for six hours by Nextcloud's clock, so
 those valid until six hours from then at the latest
 (`AuthorSessionRevoker::cutoff()`). A login in another browser after a
 logout, or an account enabled again, keeps its new sessions; an open in the
-same second loses its own, and the next open makes another.
+same second loses its own, and the next open makes another. That holds for
+sessions issued by servers whose clocks agree ("Known gaps").
 
 A session counts as expired only five minutes after its `validUntil`, an
 allowance for clock skew: Etherpad judges `validUntil` by its own clock, so a
@@ -161,9 +162,10 @@ leave exactly the access a logout removes.
 
 If the pad server cannot be reached the listing fails, nothing is removed,
 and the logout carries on regardless, since a logout may not fail because
-Etherpad is down; the job takes it all. On a shared machine that leaves live
-sessions behind until the job gets through, and a cookie still naming them; a
-listener has no response, so the cookie is never cleared either.
+Etherpad is down; the job, if one can be queued, takes what it gets to before
+it gives up. On a shared machine that leaves live sessions behind until then,
+and a cookie still naming them; a listener has no response, so the cookie is
+never cleared either.
 
 Deleting an account revokes its sessions the same way, as the delete starts
 (`RevokeSessionsOnAccountDeleteOrDisableListener`): Nextcloud removes the
@@ -200,8 +202,8 @@ counted from the first again after one that deletes some; then the job gives
 up, says so in the log, and the rest expires.
 
 Entries Etherpad lists and cannot describe go to no job: whether one is live
-cannot be told. The request counts them as left to expire, and the pass that
-ends the job says how many it found.
+cannot be told. The revoke's first listing counts them as left to expire: the
+request's, or the job's when the request made none.
 
 ### A delete
 
@@ -329,8 +331,11 @@ login's does. A delete's revocation catches them, through the job's passes
 above.
 
 **The cutoff goes by the clock of the server the revoke runs on.** With
-several Nextcloud servers, one whose clock runs ahead issues sessions valid
-past the cutoff, which then stay: a gap as wide as the clocks are apart.
+several Nextcloud servers whose clocks are apart, a session issued just
+before the revoke by one running ahead is valid past the cutoff, and stays;
+one issued just after it by one running behind is not, and the job takes it
+from a login that came later. Either window is as wide as the clocks are
+apart.
 
 **Two Nextclouds pointed at one Etherpad share an author.** The mapper is
 `nc:<uid>`, which Etherpad stores globally, so a logout, a deleted or a

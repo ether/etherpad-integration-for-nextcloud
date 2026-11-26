@@ -24,7 +24,7 @@ class RevokeAuthorSessionsJobTest extends TestCase {
 		$jobList = $this->createMock(IJobList::class);
 		$jobList->expects($this->never())->method('scheduleAfter');
 
-		$this->start(['deleted' => 0, 'failed' => false, 'ended' => true], $jobList, self::ARGUMENT);
+		$this->start(['deleted' => 0, 'failed' => false, 'ended' => true, 'listed' => false], $jobList, self::ARGUMENT);
 	}
 
 	/** Also after a pass that deleted them all: its next pass is the look for an open that made one since. */
@@ -32,18 +32,18 @@ class RevokeAuthorSessionsJobTest extends TestCase {
 		$jobList = $this->createMock(IJobList::class);
 		$jobList->expects($this->once())->method('scheduleAfter')->with(RevokeAuthorSessionsJob::class, self::NOW + 60, self::ARGUMENT);
 
-		$this->start(['deleted' => 3, 'failed' => false, 'ended' => false], $jobList, self::ARGUMENT + ['attempt' => 2]);
+		$this->start(['deleted' => 3, 'failed' => false, 'ended' => false, 'listed' => false], $jobList, self::ARGUMENT + ['attempt' => 2]);
 	}
 
-	/** @return iterable<string, array{array{deleted:int,failed:bool,ended:bool}, int, int, int}> */
+	/** @return iterable<string, array{array{deleted:int,failed:bool,ended:bool,listed:bool}, int, int, int}> */
 	public static function backoff(): iterable {
-		yield 'a failure, the first' => [['deleted' => 0, 'failed' => true, 'ended' => false], 0, 60, 1];
-		yield 'no progress, the second' => [['deleted' => 0, 'failed' => false, 'ended' => false], 1, 300, 2];
-		yield 'a failure, the third' => [['deleted' => 0, 'failed' => true, 'ended' => false], 2, 900, 3];
-		yield 'a failure after progress starts it over' => [['deleted' => 1, 'failed' => true, 'ended' => false], 2, 60, 1];
+		yield 'a failure, the first' => [['deleted' => 0, 'failed' => true, 'ended' => false, 'listed' => false], 0, 60, 1];
+		yield 'no progress, the second' => [['deleted' => 0, 'failed' => false, 'ended' => false, 'listed' => false], 1, 300, 2];
+		yield 'a failure, the third' => [['deleted' => 0, 'failed' => true, 'ended' => false, 'listed' => false], 2, 900, 3];
+		yield 'a failure after progress starts it over' => [['deleted' => 1, 'failed' => true, 'ended' => false, 'listed' => false], 2, 60, 1];
 	}
 
-	/** @param array{deleted:int,failed:bool,ended:bool} $pass */
+	/** @param array{deleted:int,failed:bool,ended:bool,listed:bool} $pass */
 	#[\PHPUnit\Framework\Attributes\DataProvider('backoff')]
 	public function testBacksOffWithoutProgress(array $pass, int $attempt, int $delay, int $next): void {
 		$jobList = $this->createMock(IJobList::class);
@@ -58,15 +58,38 @@ class RevokeAuthorSessionsJobTest extends TestCase {
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('warning')->with('Gave up revoking an account\'s Etherpad sessions after three retries without progress; the rest expires on its own.', ['app' => 'etherpad_nextcloud', 'authorId' => 'a.author']);
 
-		$this->start(['deleted' => 0, 'failed' => true, 'ended' => false], $jobList, self::ARGUMENT + ['attempt' => 3], $logger);
+		$this->start(['deleted' => 0, 'failed' => true, 'ended' => false, 'listed' => false], $jobList, self::ARGUMENT + ['attempt' => 3], $logger);
 	}
 
 	/** Stored as text, the cutoff still names its second. */
 	public function testACutoffAsTextCounts(): void {
-		$revoker = $this->createMock(AuthorSessionRevoker::class);
-		$revoker->expects($this->once())->method('revokeRest')->with('a.author', 1_021_600)->willReturn(['deleted' => 0, 'failed' => false, 'ended' => true]);
+		$revoker = $this->revokerAt();
+		$revoker->expects($this->once())->method('revokeRest')->with('a.author', 1_021_600, false)->willReturn(['deleted' => 0, 'failed' => false, 'ended' => true, 'listed' => false]);
 
 		$this->pass($revoker, $this->createMock(IJobList::class), ['authorId' => 'a.author', 'issuedUntil' => '1021600']);
+	}
+
+	/**
+	 * Whether the revoke has listed the sessions goes to the pass, and once
+	 * a pass has, to every pass after it; only `true` says so.
+	 */
+	public function testAListingMadeIsCarriedOn(): void {
+		$revoker = $this->revokerAt();
+		$revoker->expects($this->exactly(3))->method('revokeRest')->willReturnCallback(static fn (string $authorId, int $issuedUntil, bool $listed): array => ['deleted' => 1, 'failed' => false, 'ended' => false, 'listed' => $listed || $issuedUntil === 1_021_000]);
+		$scheduled = [];
+		$jobList = $this->createMock(IJobList::class);
+		$jobList->method('scheduleAfter')->willReturnCallback(static function (string $job, int $at, array $argument) use (&$scheduled): void {
+			$scheduled[] = $argument;
+		});
+
+		$this->pass($revoker, $jobList, ['authorId' => 'a.author', 'issuedUntil' => 1_021_600, 'listed' => true]);
+		$this->pass($revoker, $jobList, ['authorId' => 'a.author', 'issuedUntil' => 1_021_000]);
+		$this->pass($revoker, $jobList, ['authorId' => 'a.author', 'issuedUntil' => 1_021_600, 'listed' => 'yes']);
+		self::assertSame([
+			['authorId' => 'a.author', 'issuedUntil' => 1_021_600, 'listed' => true],
+			['authorId' => 'a.author', 'issuedUntil' => 1_021_000, 'listed' => true],
+			['authorId' => 'a.author', 'issuedUntil' => 1_021_600],
+		], $scheduled);
 	}
 
 	/** @return iterable<string, array{mixed}> */
@@ -76,12 +99,18 @@ class RevokeAuthorSessionsJobTest extends TestCase {
 		yield 'an empty author' => [['authorId' => '', 'issuedUntil' => 1_021_600]];
 		yield 'an author not text' => [['authorId' => ['a.author'], 'issuedUntil' => 1_021_600]];
 		yield 'no cutoff' => [['authorId' => 'a.author']];
+		yield 'a cutoff of none' => [['authorId' => 'a.author', 'issuedUntil' => 0]];
+		// Past any a revoke could have set now: it would take a later login's sessions.
+		yield 'a cutoff past any revoke\'s' => [['authorId' => 'a.author', 'issuedUntil' => 1_021_601]];
+		yield 'a cutoff in an exponent' => [['authorId' => 'a.author', 'issuedUntil' => '1e20']];
+		yield 'a cutoff with a fraction' => [['authorId' => 'a.author', 'issuedUntil' => '1021600.5']];
+		yield 'a cutoff not a number' => [['authorId' => 'a.author', 'issuedUntil' => ['1021600']]];
 	}
 
 	/** @param mixed $argument */
 	#[\PHPUnit\Framework\Attributes\DataProvider('notArguments')]
 	public function testAnArgumentNamingNoAuthorOrCutoffDoesNothing($argument): void {
-		$revoker = $this->createMock(AuthorSessionRevoker::class);
+		$revoker = $this->revokerAt();
 		$revoker->expects($this->never())->method('revokeRest');
 		$jobList = $this->createMock(IJobList::class);
 		$jobList->expects($this->never())->method('scheduleAfter');
@@ -90,13 +119,20 @@ class RevokeAuthorSessionsJobTest extends TestCase {
 	}
 
 	/**
-	 * @param array{deleted:int,failed:bool,ended:bool} $pass
+	 * @param array{deleted:int,failed:bool,ended:bool,listed:bool} $pass
 	 * @param array<string,int|string> $argument
 	 */
 	private function start(array $pass, IJobList $jobList, array $argument, ?LoggerInterface $logger = null): void {
-		$revoker = $this->createMock(AuthorSessionRevoker::class);
-		$revoker->expects($this->once())->method('revokeRest')->with('a.author', 1_021_600)->willReturn($pass);
+		$revoker = $this->revokerAt();
+		$revoker->expects($this->once())->method('revokeRest')->with('a.author', 1_021_600, false)->willReturn($pass);
 		$this->pass($revoker, $jobList, $argument, $logger);
+	}
+
+	/** A revoker whose revoke beginning now has the cutoff of ARGUMENT. */
+	private function revokerAt(): AuthorSessionRevoker&\PHPUnit\Framework\MockObject\MockObject {
+		$revoker = $this->createMock(AuthorSessionRevoker::class);
+		$revoker->method('cutoff')->willReturn(self::ARGUMENT['issuedUntil']);
+		return $revoker;
 	}
 
 	/** @param mixed $argument */
