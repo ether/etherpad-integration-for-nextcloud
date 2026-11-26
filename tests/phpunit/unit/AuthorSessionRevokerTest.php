@@ -1,0 +1,190 @@
+<?php
+
+declare(strict_types=1);
+/**
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ * Copyright (c) 2026 Jacob Bühler
+ */
+
+namespace OCA\EtherpadNextcloud\Tests\Unit;
+
+use OCA\EtherpadNextcloud\BackgroundJob\RevokeAuthorSessionsJob;
+use OCA\EtherpadNextcloud\Exception\EtherpadClientException;
+use OCA\EtherpadNextcloud\Exception\EtherpadKeyRejectedException;
+use OCA\EtherpadNextcloud\Exception\EtherpadRefusedException;
+use OCA\EtherpadNextcloud\Service\AuthorSessionRevoker;
+use OCA\EtherpadNextcloud\Service\EtherpadClient;
+use OCA\EtherpadNextcloud\Service\ManagedPadLifecycle;
+use OCA\EtherpadNextcloud\Service\SessionDeletes;
+use OCA\EtherpadNextcloud\Tests\Support\BuildsErrorMappers;
+use OCA\EtherpadNextcloud\Tests\Support\FixedClock;
+use OCP\BackgroundJob\IJobList;
+use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
+
+/** The rest of an account's sessions: those issued by the cutoff, and no others. */
+class AuthorSessionRevokerTest extends TestCase {
+	use BuildsErrorMappers;
+
+	private const AUTHOR = 'a.author';
+	private const CUTOFF = FixedClock::NOW + 3600;
+
+	public function testQueuesTheJobUnderTheAuthorAndTheCutoff(): void {
+		$jobList = $this->createMock(IJobList::class);
+		$jobList->expects(self::once())->method('add')->with(RevokeAuthorSessionsJob::class, ['authorId' => self::AUTHOR, 'issuedUntil' => self::CUTOFF]);
+
+		self::assertTrue($this->revoker($this->createMock(EtherpadClient::class), jobList: $jobList)->queue(self::AUTHOR, self::CUTOFF));
+	}
+
+	public function testAJobThatCannotBeQueuedSaysSo(): void {
+		$jobList = $this->createMock(IJobList::class);
+		$jobList->method('add')->willThrowException(new \RuntimeException('database went away'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects(self::once())->method('warning')->with(
+			'Could not queue the revocation of an account\'s remaining Etherpad sessions; they will expire on their own.',
+			self::callback(static fn (array $context): bool => $context['app'] === 'etherpad_nextcloud' && $context['authorId'] === self::AUTHOR && isset($context['error'])),
+		);
+
+		self::assertFalse($this->revoker($this->createMock(EtherpadClient::class), $logger, $jobList)->queue(self::AUTHOR, self::CUTOFF));
+	}
+
+	/**
+	 * The live sessions issued by the cutoff, the latest to expire first;
+	 * one issued later, a new login's, stays, and an expired one is the
+	 * sweep's. The listing is bounded like the sweep's.
+	 */
+	public function testTakesTheLiveSessionsIssuedByTheCutoff(): void {
+		$client = $this->createMock(EtherpadClient::class);
+		$client->expects(self::once())->method('listSessionsOfAuthor')->with(self::AUTHOR, EtherpadClient::REQUEST_TIMEOUT_SECONDS, null, EtherpadClient::SESSION_LISTING_MAX_BYTES)->willReturn([
+			's.early' => ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => FixedClock::NOW + 60],
+			's.later' => ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => self::CUTOFF + 1],
+			's.expired' => ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => FixedClock::NOW - 3600],
+			's.last' => ['groupID' => 'g.BBBBBBBBBBBBBBBB', 'validUntil' => self::CUTOFF],
+		]);
+		$deleted = [];
+		$client->method('deleteSession')->willReturnCallback(static function (string $id) use (&$deleted): void {
+			$deleted[] = $id;
+		});
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects(self::once())->method('info')->with('Revoked remaining Etherpad sessions of an account.', ['app' => 'etherpad_nextcloud', 'authorId' => self::AUTHOR, 'count' => 2, 'remaining' => 0]);
+
+		self::assertSame(['deleted' => 2, 'failed' => false, 'ended' => false], $this->revoker($client, $logger)->revokeRest(self::AUTHOR, self::CUTOFF));
+		self::assertSame(['s.last', 's.early'], $deleted);
+	}
+
+	/**
+	 * None of them left ends the job: a later login's sessions are not its
+	 * to wait for, and from the cutoff and the clock-skew allowance on,
+	 * every session it was after has expired.
+	 */
+	public function testEndsWithNoneOfThemLeft(): void {
+		$client = $this->createMock(EtherpadClient::class);
+		$client->method('listSessionsOfAuthor')->willReturn([
+			's.later' => ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => self::CUTOFF + 1],
+			's.bythen' => ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => self::CUTOFF],
+		]);
+		$client->expects(self::never())->method('deleteSession');
+
+		$pastIt = new FixedClock(self::CUTOFF + EtherpadClient::CLOCK_SKEW_ALLOWANCE_SECONDS);
+		self::assertSame(['deleted' => 0, 'failed' => false, 'ended' => true], $this->revoker($client, clock: $pastIt)->revokeRest(self::AUTHOR, self::CUTOFF));
+	}
+
+	/** An author Etherpad does not know holds no session. */
+	public function testEndsForAnAuthorEtherpadDoesNotKnow(): void {
+		$client = $this->createMock(EtherpadClient::class);
+		$client->method('listSessionsOfAuthor')->willThrowException(new EtherpadRefusedException('Etherpad API error (listSessionsOfAuthor): authorID does not exist'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects(self::never())->method('warning');
+
+		self::assertSame(['deleted' => 0, 'failed' => false, 'ended' => true], $this->revoker($client, $logger)->revokeRest(self::AUTHOR, self::CUTOFF));
+	}
+
+	public function testAFailedListingAsksForTheBackoff(): void {
+		$client = $this->createMock(EtherpadClient::class);
+		$client->method('listSessionsOfAuthor')->willThrowException(new EtherpadClientException('Connection timed out'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects(self::once())->method('warning')->with(
+			'Could not list the Etherpad sessions of an account to revoke.',
+			self::callback(static fn (array $context): bool => $context['app'] === 'etherpad_nextcloud' && $context['authorId'] === self::AUTHOR && isset($context['error'])),
+		);
+
+		self::assertSame(['deleted' => 0, 'failed' => true, 'ended' => false], $this->revoker($client, $logger)->revokeRest(self::AUTHOR, self::CUTOFF));
+	}
+
+	/** A key Etherpad rejects is said as that too. */
+	public function testARejectedKeyIsSaidBesideTheListingThatFailed(): void {
+		$client = $this->createMock(EtherpadClient::class);
+		$client->method('listSessionsOfAuthor')->willThrowException(new EtherpadKeyRejectedException('Etherpad API request failed: listSessionsOfAuthor'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects(self::once())->method('error')->with(self::stringStartsWith('Etherpad rejected this Nextcloud\'s API key'));
+		$logger->expects(self::once())->method('warning')->with('Could not list the Etherpad sessions of an account to revoke.');
+
+		self::assertSame(['deleted' => 0, 'failed' => true, 'ended' => false], $this->revoker($client, $logger)->revokeRest(self::AUTHOR, self::CUTOFF));
+	}
+
+	/**
+	 * A refused delete asks for the backoff; what was deleted still counts,
+	 * and what is left is what is still there.
+	 */
+	public function testARefusedDeleteAsksForTheBackoff(): void {
+		$client = $this->createMock(EtherpadClient::class);
+		$client->method('listSessionsOfAuthor')->willReturn([
+			's.refused' => ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => FixedClock::NOW + 120],
+			's.gone' => ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => FixedClock::NOW + 90],
+			's.ok' => ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => FixedClock::NOW + 60],
+		]);
+		$client->method('deleteSession')->willReturnCallback(static function (string $id): void {
+			if ($id === 's.refused') {
+				throw new EtherpadRefusedException('Etherpad API error (deleteSession): internal error');
+			}
+			if ($id === 's.gone') {
+				throw new EtherpadRefusedException('Etherpad API error (deleteSession): sessionID does not exist');
+			}
+		});
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects(self::once())->method('info')->with('Revoked remaining Etherpad sessions of an account.', self::callback(static fn (array $context): bool => $context['count'] === 1 && $context['remaining'] === 1));
+		$logger->expects(self::once())->method('warning')->with('Could not revoke an Etherpad session of an account.', self::callback(static fn (array $context): bool => $context['authorId'] === self::AUTHOR));
+
+		self::assertSame(['deleted' => 1, 'failed' => true, 'ended' => false], $this->revoker($client, $logger)->revokeRest(self::AUTHOR, self::CUTOFF));
+	}
+
+	/** Sessions gone already are no progress, and no line: the next pass finds none and ends. */
+	public function testAPassThatFoundThemGoneSaysNothing(): void {
+		$client = $this->createMock(EtherpadClient::class);
+		$client->method('listSessionsOfAuthor')->willReturn([
+			's.gone' => ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => FixedClock::NOW + 60],
+		]);
+		$client->method('deleteSession')->willThrowException(new EtherpadRefusedException('Etherpad API error (deleteSession): sessionID does not exist'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects(self::never())->method('info');
+
+		self::assertSame(['deleted' => 0, 'failed' => false, 'ended' => false], $this->revoker($client, $logger)->revokeRest(self::AUTHOR, self::CUTOFF));
+	}
+
+	/** A pass ends at 250 deletes; the next goes on. */
+	public function testAPassTakesAtMost250(): void {
+		$sessions = [];
+		for ($i = 0; $i < 260; $i++) {
+			$sessions['s.' . $i] = ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => FixedClock::NOW + 60];
+		}
+		$client = $this->createMock(EtherpadClient::class);
+		$client->method('listSessionsOfAuthor')->willReturn($sessions);
+		$client->expects(self::exactly(250))->method('deleteSession');
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects(self::once())->method('info')->with(self::anything(), self::callback(static fn (array $context): bool => $context['count'] === 250 && $context['remaining'] === 10));
+
+		self::assertSame(['deleted' => 250, 'failed' => false, 'ended' => false], $this->revoker($client, $logger)->revokeRest(self::AUTHOR, self::CUTOFF));
+	}
+
+	private function revoker(EtherpadClient $client, ?LoggerInterface $logger = null, ?IJobList $jobList = null, ?FixedClock $clock = null): AuthorSessionRevoker {
+		$logger ??= $this->createMock(LoggerInterface::class);
+		return new AuthorSessionRevoker(
+			$client,
+			new SessionDeletes($client, new ManagedPadLifecycle($client, $logger), $logger),
+			$jobList ?? $this->createMock(IJobList::class),
+			$logger,
+			$clock ?? new FixedClock(),
+			$this->apiErrorLog($logger),
+		);
+	}
+}

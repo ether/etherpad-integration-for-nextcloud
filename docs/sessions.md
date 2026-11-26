@@ -23,9 +23,9 @@ happens to the pad itself when its file goes is in
 
 | What happens | Whose sessions end | When |
 |---|---|---|
-| A logout | Every session of that user, in other browsers too. | In the request; what is left expires. |
-| An account deleted | Its own, like a logout, and those of everyone its pads were shared with. | Its own in the request, as the delete starts; the others by a background job. |
-| An account disabled in Nextcloud | Its own, like a logout. | In the request; what is left expires. |
+| A logout | Every session of that user, in other browsers too, issued by then. | In the request; the rest by a background job. |
+| An account deleted | Its own, like a logout, and those of everyone its pads were shared with. | Its own in the request, as the delete starts; what is left of them and the others by background jobs. |
+| An account disabled in Nextcloud | Its own, like a logout. | In the request; the rest by a background job. |
 | A file moved to the trash, or deleted past it | Every session of the pad's group, whoever it was issued to. | In the request; the rest by a background job, usually within minutes. |
 | A folder with more than 100 protected pads deleted | As above, for every pad in it. | The first 100 pads found in the request; the others by a background job, usually within minutes under a system cron. |
 | A file seen deleted for good, whatever `delete_pad_with_file` says | As above. | By a background job, usually within minutes; thousands of pads going at once take longer. |
@@ -144,18 +144,26 @@ case where the copy you can see is not the only one.
 What is live is revoked within the budget below, starting with the sessions
 this browser carries: the listing arrives oldest first, and the ceiling would
 otherwise spend itself before reaching the one in the cookie of the person who
-just logged out. What is left over, skipped or refused, is counted and logged.
+just logged out. What is left over, skipped or refused, is counted and logged,
+and goes to the account's job (below).
+
+A revoke takes the sessions issued by the second it begins, and none later:
+each session of an account is issued for six hours by Nextcloud's clock, so
+those valid until six hours from then at the latest
+(`AuthorSessionRevoker::cutoff()`). A login in another browser after a
+logout, or an account enabled again, keeps its new sessions; an open in the
+same second loses its own, and the next open makes another.
 
 A session counts as expired only five minutes after its `validUntil`, an
 allowance for clock skew: Etherpad judges `validUntil` by its own clock, so a
 session ours calls dead may still be honoured there, and skipping it would
 leave exactly the access a logout removes.
 
-A logout's failed revoke is not retried. If the pad server cannot be reached
-the listing fails, nothing is removed, and the logout carries on regardless,
-since a logout may not fail because Etherpad is down. On a shared machine that
-leaves live sessions behind and a cookie still naming them; a listener has no
-response, so the cookie is never cleared either.
+If the pad server cannot be reached the listing fails, nothing is removed,
+and the logout carries on regardless, since a logout may not fail because
+Etherpad is down; the job takes it all. On a shared machine that leaves live
+sessions behind until the job gets through, and a cookie still naming them; a
+listener has no response, so the cookie is never cleared either.
 
 Deleting an account revokes its sessions the same way, as the delete starts
 (`RevokeSessionsOnAccountDeleteOrDisableListener`): Nextcloud removes the
@@ -169,14 +177,30 @@ Disabling an account revokes its own sessions the same way, once Nextcloud
 reports the change (`UserChangedEvent` for `enabled`), from the user
 management or `occ user:disable`. The account's settings stay, so its author
 is still found; enabling it again gives nothing back. As for a logout, what
-does not fit the budget below is left to expire, and a revoke Etherpad does
-not answer is not retried; without the account's cookie in the request, the
-oldest sessions go first. Those its files are shared with keep theirs: where
-Nextcloud hides the shares of a disabled account (`hide_disabled_user_shares`
-of `files_sharing`), their sessions run until they expire, as after a share
-revoked. An account that a backend blocks on its own side, in LDAP or at a
+the request leaves goes to the job; without the account's cookie in the
+request, the oldest sessions go first. Those its files are shared with keep
+theirs: where Nextcloud hides the shares of a disabled account
+(`hide_disabled_user_shares` of `files_sharing`), their sessions run until
+they expire, as after a share revoked. An account that a backend blocks on its own side, in LDAP or at a
 SAML provider, raises no event in Nextcloud and keeps its sessions until they
 expire.
+
+### The account's job
+
+`RevokeAuthorSessionsJob` (`AuthorSessionRevoker`) is queued when a logout,
+a delete or a disable left live sessions, or could not list them. It runs
+under the account's Etherpad author and the revoke's cutoff, so a deleted
+account's sessions go too. A pass lists the author's sessions, then deletes
+the live ones issued by the cutoff, the latest to expire first. A pass that
+deleted some is followed by another a minute later. The job ends when a pass
+finds none left, as from the cutoff and the five-minute allowance on it
+always does, or when Etherpad does not know the author. A pass that fails or
+deletes nothing is retried after 1, 5 and 15 minutes, counted from the first
+again after one that deletes some; then the job gives up, says so in the
+log, and the rest expires.
+
+Entries Etherpad lists and cannot describe go to no job: whether one is live
+cannot be told. They are counted as left to expire.
 
 ### A delete
 
@@ -262,14 +286,14 @@ protected groups, and that job queues each group's own.
 | Who | Deletes | Time |
 |---|---|---|
 | A logout, an account deleted or disabled | 25, enough for every id a cookie can hold | 2 s, each call given what is left of it |
+| A pass of `RevokeAuthorSessionsJob` | 250, from one listing of at most 4 MiB and 15 s | 20 s |
 | A delete's request | 100, over all the groups it takes | 2 s |
 | A pass of `RevokeGroupSessionsJob` | 250 | 20 s |
 | A run of the collector | 250, from one listing of at most 4 MiB and 15 s | 20 s |
 
-The delete's request, the job and the collector all delete through
-`SessionDeletes`, and a logout does too. A session Etherpad refuses to delete
-blocks no other, up to twenty failed or refused deletions in a row and fifty
-in a run.
+The requests, the jobs and the collector all delete through
+`SessionDeletes`. A session Etherpad refuses to delete blocks no other, up to
+twenty failed or refused deletions in a row and fifty in a run.
 
 A failure that reads as Etherpad unreachable counts towards an outage: in a
 request at once, in a background run only when Etherpad then does not answer
@@ -298,8 +322,14 @@ one group. A logout has to read all of them ("Collecting expired sessions").
 
 **A logout or a disable cannot outrun an open already in flight.** Opens that
 have passed their permission check can issue sessions after the revoke has
-listed what to remove. The window is short. A delete's revocation catches
-them, through the job's passes above.
+listed what to remove. The window is short. The account's job, where one is
+queued, takes those issued by the cutoff; one issued later stays, as a new
+login's does. A delete's revocation catches them, through the job's passes
+above.
+
+**The cutoff goes by the clock of the server the revoke runs on.** With
+several Nextcloud servers, one whose clock runs ahead issues sessions valid
+past the cutoff, which then stay: a gap as wide as the clocks are apart.
 
 **Two Nextclouds pointed at one Etherpad share an author.** The mapper is
 `nc:<uid>`, which Etherpad stores globally, so a logout, a deleted or a

@@ -106,6 +106,11 @@ export const disableAccount = async (uid: string): Promise<void> => {
 	await ocs('PUT', `/ocs/v2.php/cloud/users/${encodeURIComponent(uid)}/disable`)
 }
 
+/** Enable an account again, as an admin does in the account management. */
+export const enableAccount = async (uid: string): Promise<void> => {
+	await ocs('PUT', `/ocs/v2.php/cloud/users/${encodeURIComponent(uid)}/enable`)
+}
+
 export const createGroup = async (gid: string): Promise<void> => {
 	await ocs('POST', '/ocs/v2.php/cloud/groups', { groupid: gid })
 }

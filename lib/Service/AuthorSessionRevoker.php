@@ -1,0 +1,122 @@
+<?php
+
+declare(strict_types=1);
+/**
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ *
+ * Copyright (c) 2026 Jacob Bühler
+ */
+
+namespace OCA\EtherpadNextcloud\Service;
+
+use OCA\EtherpadNextcloud\BackgroundJob\RevokeAuthorSessionsJob;
+use OCA\EtherpadNextcloud\Util\EtherpadErrorClassifier;
+use OCA\EtherpadNextcloud\Util\SafeError;
+use OCP\AppFramework\Utility\ITimeFactory;
+use OCP\BackgroundJob\IJobList;
+use Psr\Log\LoggerInterface;
+
+/**
+ * The rest of an account's Etherpad sessions, in the background, after a
+ * logout, a delete or a disable took what fit in its request
+ * (PadSessionRevoker::revokeAll()): what did not fit, and what Etherpad
+ * refused or did not answer for.
+ *
+ * Only the sessions issued by the second that revoke began go (cutoff()).
+ * A later login, in another browser or once the account is enabled again,
+ * keeps its own.
+ */
+class AuthorSessionRevoker {
+	/** Deletes a pass makes at most: a backlog goes on in the next. */
+	private const MAX_PER_RUN = 250;
+
+	public function __construct(
+		private EtherpadClient $etherpadClient,
+		private SessionDeletes $deletes,
+		private IJobList $jobList,
+		private LoggerInterface $logger,
+		private ITimeFactory $timeFactory,
+		private ApiErrorLog $apiErrorLog,
+	) {
+	}
+
+	/**
+	 * The cutoff of a revoke that begins now: every session issued to an
+	 * account so far is valid until it at the latest, as each is issued for
+	 * PadSessionService::SESSION_TTL_SECONDS by Nextcloud's clock.
+	 */
+	public function cutoff(): int {
+		return $this->timeFactory->getTime() + PadSessionService::SESSION_TTL_SECONDS;
+	}
+
+	/**
+	 * The ones among $sessions a revoke with the cutoff $issuedUntil takes.
+	 *
+	 * @template K of array-key
+	 * @param array<K,array{groupID:string,validUntil:int}> $sessions
+	 * @return array<K,array{groupID:string,validUntil:int}>
+	 */
+	public static function issuedBy(array $sessions, int $issuedUntil): array {
+		return array_filter($sessions, static fn (array $info): bool => $info['validUntil'] <= $issuedUntil);
+	}
+
+	/**
+	 * Queue the job for the rest of the sessions issued to $authorId up to
+	 * $issuedUntil. False when it could not be queued, which it says. Never
+	 * fails what called it.
+	 */
+	public function queue(string $authorId, int $issuedUntil): bool {
+		try {
+			$this->jobList->add(RevokeAuthorSessionsJob::class, ['authorId' => $authorId, 'issuedUntil' => $issuedUntil]);
+			return true;
+		} catch (\Throwable $e) {
+			$this->logger->warning('Could not queue the revocation of an account\'s remaining Etherpad sessions; they will expire on their own.', [
+				'app' => 'etherpad_nextcloud',
+				'authorId' => $authorId,
+				...SafeError::context($e),
+			]);
+			return false;
+		}
+	}
+
+	/**
+	 * One pass over the author's live sessions issued up to $issuedUntil,
+	 * the latest to expire first, within a run's budget and MAX_PER_RUN.
+	 * Never throws.
+	 *
+	 * `ended` says none of them is left: the listing holds none, which from
+	 * SessionDeletes::expiredAt($issuedUntil) on it never does, or Etherpad
+	 * does not know the author. `failed` says the listing or a delete
+	 * failed.
+	 *
+	 * @return array{deleted:int,failed:bool,ended:bool}
+	 */
+	public function revokeRest(string $authorId, int $issuedUntil): array {
+		$budget = new RunBudget($this->timeFactory, RunBudget::DEFAULT_SECONDS);
+		$context = ['app' => 'etherpad_nextcloud', 'authorId' => $authorId];
+		try {
+			$sessions = $this->etherpadClient->listSessionsOfAuthor($authorId, $budget->callTimeout(), maxBytes: EtherpadClient::SESSION_LISTING_MAX_BYTES);
+		} catch (\Throwable $e) {
+			if (EtherpadErrorClassifier::isAuthorUnknown($e)) {
+				return ['deleted' => 0, 'failed' => false, 'ended' => true];
+			}
+			$this->apiErrorLog->reportIfKeyRejected($e);
+			$this->logger->warning('Could not list the Etherpad sessions of an account to revoke.', [...$context, ...SafeError::context($e)]);
+			return ['deleted' => 0, 'failed' => true, 'ended' => false];
+		}
+
+		$live = SessionDeletes::latestFirst(self::issuedBy(SessionDeletes::live($sessions, $this->timeFactory->getTime()), $issuedUntil));
+		if ($live === []) {
+			return ['deleted' => 0, 'failed' => false, 'ended' => true];
+		}
+		$run = $this->deletes->within($budget, $live, self::MAX_PER_RUN, ['authorId' => $authorId], 'Could not revoke an Etherpad session of an account.');
+		if ($run['deleted'] > 0) {
+			$this->logger->info('Revoked remaining Etherpad sessions of an account.', [
+				...$context,
+				'count' => $run['deleted'],
+				'remaining' => count($live) - $run['handled'],
+			]);
+		}
+		return ['deleted' => $run['deleted'], 'failed' => $run['refused'], 'ended' => false];
+	}
+}

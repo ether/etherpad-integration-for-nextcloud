@@ -19,7 +19,8 @@ import {
 	padApiPost,
 	propfindFileId,
 } from '../fixtures/dav'
-import { createAccount, deleteAccount, disableAccount } from '../fixtures/admin-api'
+import { createAccount, deleteAccount, disableAccount, enableAccount } from '../fixtures/admin-api'
+import { revocationJobsFallDue } from '../fixtures/background-jobs'
 import { authorIdForUid, groupIdOfPadUrl, liveSessionCount } from '../fixtures/etherpad'
 import { E2E, needsEtherpadApi } from '../fixtures/env'
 import { loginAs, logout } from '../fixtures/auth'
@@ -182,6 +183,57 @@ test.describe('protected pad session revocation', () => {
 				await liveSessionCount(groupId, authorId),
 				'disabling the account should have revoked its sessions in the request',
 			).toBe(0)
+		} finally {
+			await deleteAccount(account.uid)
+		}
+	})
+
+	/**
+	 * More sessions than a request takes, 25 at most: a background job
+	 * takes the rest. It takes those issued by the second the disable's
+	 * revoke began, and no later one: the account enabled again keeps the
+	 * session of its next open.
+	 */
+	test('a background job takes what a disable leaves, and not a later session', async () => {
+		test.skip(E2E.etherpadApi === null, needsEtherpadApi)
+		// Nightly runs keep the jobs' real delays (E2E.realJobWait).
+		test.setTimeout((E2E.realJobWait ? 15 : 7) * 60_000)
+
+		const account = await createAccount(uniqueName('revoke-rest'))
+		try {
+			const name = uniquePadName('revoke-rest')
+			const pad = await createPadAtPath(`/${name}`, 'protected', account)
+			const fileId = String(await propfindFileId(name, account))
+			// Each open of an account makes a session of its own.
+			const open = async (): Promise<void> => {
+				const opened = await padApiPost('pads/open-by-id', { fileId }, account)
+				expect(opened.status, JSON.stringify(opened.body)).toBe(200)
+			}
+			for (let opens = 0; opens < 30; opens++) {
+				await open()
+			}
+			const groupId = groupIdOfPadUrl(pad.padUrl)
+			const authorId = await authorIdForUid(account.uid)
+
+			await disableAccount(account.uid)
+			expect(await liveSessionCount(groupId, authorId), 'the request should have left the job some').toBeGreaterThan(0)
+
+			// Past the second the revoke began: a session issued in it is the revoke's.
+			await new Promise((resolve) => setTimeout(resolve, 1_100))
+			await enableAccount(account.uid)
+			await open()
+
+			await expect.poll(async () => {
+				revocationJobsFallDue()
+				// Each HTTP cron call runs at most one job; a burst advances the queue.
+				for (let request = 0; request < 25; request++) {
+					const cron = await fetch(`${E2E.baseURL}/cron.php`)
+					expect(cron.status, 'cron.php should answer').toBe(200)
+					expect((await cron.json() as { status?: string }).status, 'cron.php should run without an error').toBe('success')
+				}
+				return liveSessionCount(groupId, authorId)
+			}, { message: 'the job should take the sessions the disable left', timeout: (E2E.realJobWait ? 12 : 5) * 60_000, intervals: [1_000] }).toBeLessThanOrEqual(1)
+			expect(await liveSessionCount(groupId, authorId), 'the session of the open after the disable should stay').toBe(1)
 		} finally {
 			await deleteAccount(account.uid)
 		}
