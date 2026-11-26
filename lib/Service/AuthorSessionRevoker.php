@@ -97,8 +97,10 @@ class AuthorSessionRevoker {
 	 * `ended` says the job is over: none of the sessions can be live from
 	 * SessionDeletes::expiredAt($issuedUntil) on, which takes no call, the
 	 * listing holds none, or Etherpad does not know the author. A cutoff
-	 * later than cutoff() ends it too, with a warning: no revoke beginning
-	 * now sets one, and taking it would take a later login's sessions.
+	 * later than cutoff() ends it too, with a warning: no revoke sets one,
+	 * as Nextcloud runs a queued job only once the clock of the server
+	 * running it has reached the time it was queued at, and taking it
+	 * would take a later login's sessions.
 	 * `failed` says the listing or a delete failed. `listed` says, of a
 	 * pass that did not end, whether the revoke has listed them by now.
 	 *
@@ -115,7 +117,8 @@ class AuthorSessionRevoker {
 		}
 		$budget = new RunBudget($this->timeFactory, RunBudget::DEFAULT_SECONDS);
 		try {
-			$sessions = $this->etherpadClient->listSessionsOfAuthor($authorId, $budget->callTimeout(), $unreadable, EtherpadClient::SESSION_LISTING_MAX_BYTES);
+			// Whole, as in the request (EtherpadClient::SESSION_LISTING_MAX_BYTES).
+			$sessions = $this->etherpadClient->listSessionsOfAuthor($authorId, $budget->callTimeout(), $unreadable);
 		} catch (\Throwable $e) {
 			if (EtherpadErrorClassifier::isAuthorUnknown($e)) {
 				return self::ENDED;

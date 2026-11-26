@@ -55,7 +55,8 @@ class PadSessionService {
 	 * disabled and a delete of the pad's file, so for most sessions this is
 	 * the bound. An account's revoke takes the sessions valid until this
 	 * long from its start (AuthorSessionRevoker::cutoff()): one issued for
-	 * longer would outlast it.
+	 * longer would outlast it, as would, for a while, those issued before
+	 * this was lowered.
 	 */
 	public const SESSION_TTL_SECONDS = 21600;
 

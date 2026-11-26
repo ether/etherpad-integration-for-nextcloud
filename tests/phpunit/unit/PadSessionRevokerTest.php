@@ -173,6 +173,25 @@ class PadSessionRevokerTest extends TestCase {
 		self::assertSame([], $queued);
 	}
 
+	/**
+	 * The sessions this browser carries go whatever their `validUntil`:
+	 * the cookie held them before the logout, though a server whose clock
+	 * runs ahead issued them past the cutoff. The others go by the cutoff.
+	 */
+	public function testTakesTheCarriedSessionsPastTheCutoffToo(): void {
+		$pastIt = FixedClock::NOW + PadSessionService::SESSION_TTL_SECONDS + 3;
+		$client = $this->createMock(EtherpadClient::class);
+		$client->method('listSessionsOfAuthor')->willReturn([
+			's.later' => ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => $pastIt],
+			's.inthecookie' => ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => $pastIt],
+		]);
+		$client->expects(self::once())->method('deleteSession')->with('s.inthecookie');
+		$queued = [];
+
+		self::assertSame(1, $this->revoker($client, carriedIds: ['s.inthecookie'], queued: $queued)->revokeAll('alice'));
+		self::assertSame([], $queued);
+	}
+
 	/** An author Etherpad does not know, one kept across a reset of it, holds nothing: no line, no job. */
 	public function testAnAuthorEtherpadDoesNotKnowHoldsNothing(): void {
 		$client = $this->createMock(EtherpadClient::class);

@@ -56,8 +56,8 @@ class EtherpadClient {
 	 * What a sweep's session listing may weigh: tens of thousands of
 	 * sessions, well within a background job's memory. Etherpad answers a
 	 * listing in one body, as long as the index is, and a process out of
-	 * memory reaches no catch. A revoke in a request reads its listing
-	 * whole: ending access is worth the memory.
+	 * memory reaches no catch. A revoke reads its listing whole, in the
+	 * request and in the account's job: ending access is worth the memory.
 	 */
 	public const SESSION_LISTING_MAX_BYTES = 4194304;
 

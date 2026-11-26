@@ -151,7 +151,7 @@ final class SensitiveMethods {
 		\OCA\EtherpadNextcloud\Service\PublicLinkVisitors::class => ['openerFor', 'rememberAuthor', 'admits', 'stored', 'store', 'sessionKey'],
 		\OCA\EtherpadNextcloud\Service\PublicLinkCache::class => ['key'],
 		\OCA\EtherpadNextcloud\Service\PublicLinkOpener::class => ['__construct'],
-		\OCA\EtherpadNextcloud\Service\PadSessionRevoker::class => ['live', 'deleteLive', 'carriedFirst'],
+		\OCA\EtherpadNextcloud\Service\PadSessionRevoker::class => ['live', 'deleteLive', 'toRevoke'],
 		\OCA\EtherpadNextcloud\Service\SessionDeletes::class => ['live', 'latestFirst', 'within'],
 		\OCA\EtherpadNextcloud\Service\AuthorSessionRevoker::class => ['issuedBy'],
 		\OCA\EtherpadNextcloud\Service\PadOpenTarget::class => ['__construct'],

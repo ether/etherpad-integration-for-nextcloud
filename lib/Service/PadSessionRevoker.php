@@ -74,7 +74,8 @@ class PadSessionRevoker {
 	 * the case where the copy you can see is not the only one.
 	 *
 	 * Every one issued by the second this begins, and none later
-	 * (AuthorSessionRevoker).
+	 * (AuthorSessionRevoker), but for those this browser carries
+	 * (toRevoke()).
 	 *
 	 * Best effort, and bounded: it runs beside something someone asked for,
 	 * so it may neither fail nor hang on an unreachable pad server. A user
@@ -131,7 +132,7 @@ class PadSessionRevoker {
 		}
 
 		$tally = self::emptyTally();
-		$this->deleteLive($this->live(AuthorSessionRevoker::issuedBy($this->carriedFirst($sessions), $issuedUntil)), $budget, $context, $tally);
+		$this->deleteLive($this->live($this->toRevoke($sessions, $issuedUntil)), $budget, $context, $tally);
 		// Ids the index lists that Etherpad cannot describe go to no job:
 		// whether one is live cannot be told, and one with no record at all
 		// deleteSession answers as not existing. They belong in the number
@@ -363,17 +364,21 @@ class PadSessionRevoker {
 	}
 
 	/**
-	 * The same sessions, with the ones this browser is carrying first.
+	 * The sessions this revoke takes: the ones this browser is carrying,
+	 * first, then the others issued by $issuedUntil
+	 * (AuthorSessionRevoker::issuedBy()).
 	 *
-	 * The listing arrives roughly in the order the sessions were made, so
-	 * the ceiling would spend itself on the oldest and leave the newest -
-	 * the one in the cookie of the person who just logged out. The set is
-	 * unchanged; only the order is.
+	 * The carried ones whatever their `validUntil`: the cookie held them
+	 * before this began, so they were issued before it, though a server
+	 * whose clock runs ahead gave them a later one. First, as the listing
+	 * arrives roughly in the order the sessions were made, and the ceiling
+	 * would spend itself on the oldest and leave the newest - the one in
+	 * the cookie of the person who just logged out.
 	 *
 	 * @param array<string,array{groupID:string,validUntil:int}> $sessions
 	 * @return array<string,array{groupID:string,validUntil:int}>
 	 */
-	private function carriedFirst(array $sessions): array {
+	private function toRevoke(array $sessions, int $issuedUntil): array {
 		$carried = [];
 		foreach ($this->padSessionService->carriedSessionIds() as $sessionId) {
 			if (isset($sessions[$sessionId])) {
@@ -381,7 +386,7 @@ class PadSessionRevoker {
 			}
 		}
 
-		return $carried === [] ? $sessions : $carried + $sessions;
+		return $carried + AuthorSessionRevoker::issuedBy($sessions, $issuedUntil);
 	}
 
 }

@@ -62,11 +62,11 @@ class AuthorSessionRevokerTest extends TestCase {
 	/**
 	 * The live sessions issued by the cutoff, the latest to expire first;
 	 * one issued later, a new login's, stays, and an expired one is the
-	 * sweep's. The listing is bounded like the sweep's.
+	 * sweep's. The listing is read whole, as in the request.
 	 */
 	public function testTakesTheLiveSessionsIssuedByTheCutoff(): void {
 		$client = $this->createMock(EtherpadClient::class);
-		$client->expects(self::once())->method('listSessionsOfAuthor')->with(self::AUTHOR, EtherpadClient::REQUEST_TIMEOUT_SECONDS, null, EtherpadClient::SESSION_LISTING_MAX_BYTES)->willReturn([
+		$client->expects(self::once())->method('listSessionsOfAuthor')->with(self::AUTHOR, EtherpadClient::REQUEST_TIMEOUT_SECONDS, null, self::isNull())->willReturn([
 			's.early' => ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => FixedClock::NOW + 60],
 			's.later' => ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => self::CUTOFF + 1],
 			's.expired' => ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => FixedClock::NOW - 3600],
@@ -164,10 +164,11 @@ class AuthorSessionRevokerTest extends TestCase {
 	}
 
 	/**
-	 * A cutoff later than a revoke beginning now sets - written by a server
-	 * whose clock runs ahead, or by no revoke - ends the job without a
-	 * call, and says so: taking it would take a later login's sessions.
-	 * The latest a revoke now sets is still taken.
+	 * A cutoff later than a revoke beginning now sets - written by no
+	 * revoke, as Nextcloud runs a queued job only once this server's clock
+	 * has reached the time it was queued at - ends the job without a call,
+	 * and says so: taking it would take a later login's sessions. The
+	 * latest a revoke now sets is still taken.
 	 */
 	public function testACutoffLaterThanThisClockAllowsEndsTheJob(): void {
 		$latest = FixedClock::NOW + PadSessionService::SESSION_TTL_SECONDS;
