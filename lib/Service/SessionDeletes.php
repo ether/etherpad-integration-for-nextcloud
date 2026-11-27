@@ -15,10 +15,9 @@ use OCA\EtherpadNextcloud\Util\SafeError;
 use Psr\Log\LoggerInterface;
 
 /**
- * Etherpad sessions deleted one call at a time within a budget: a
- * background run's (ExpiredSessionCollector, GroupSessionRevoker,
- * AuthorSessionRevoker), or the few seconds in a request of a logout, of
- * an account deleted or disabled, and of a delete (PadSessionRevoker).
+ * Etherpad sessions deleted one call at a time within a budget, a
+ * background run's or a request's few seconds: every revoke and sweep
+ * counts what is left, and ends on refusals, the same way.
  */
 class SessionDeletes {
 	public function __construct(

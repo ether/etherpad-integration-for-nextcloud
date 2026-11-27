@@ -299,7 +299,7 @@ class AuthorSessionRevokerTest extends TestCase {
 		self::assertSame(['deleted' => 1, 'failed' => true, 'ended' => false, 'listed' => true], $this->revoker($client, $logger)->revokeRest(self::AUTHOR, self::CUTOFF, false));
 	}
 
-	/** Sessions gone already are no progress, and no line: the next pass finds none and ends. */
+	/** Sessions found gone already are not counted as deleted, and leave no line. */
 	public function testAPassThatFoundThemGoneSaysNothing(): void {
 		$client = $this->createMock(EtherpadClient::class);
 		$client->method('listSessionsOfAuthor')->willReturn([
@@ -312,7 +312,7 @@ class AuthorSessionRevokerTest extends TestCase {
 		self::assertSame(['deleted' => 0, 'failed' => false, 'ended' => false, 'listed' => true], $this->revoker($client, $logger)->revokeRest(self::AUTHOR, self::CUTOFF, false));
 	}
 
-	/** A pass ends at 250 deletes; the next goes on. */
+	/** A pass ends at 250 deletes, and counts the ten past them as remaining. */
 	public function testAPassTakesAtMost250(): void {
 		$sessions = [];
 		for ($i = 0; $i < 260; $i++) {
