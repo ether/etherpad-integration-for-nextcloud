@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OCA\EtherpadNextcloud\Service;
 
 use OCA\EtherpadNextcloud\BackgroundJob\RevokeAuthorSessionsJob;
+use OCA\EtherpadNextcloud\Exception\EtherpadTooLargeException;
 use OCA\EtherpadNextcloud\Util\EtherpadErrorClassifier;
 use OCA\EtherpadNextcloud\Util\SafeError;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -29,6 +30,15 @@ use Psr\Log\LoggerInterface;
 class AuthorSessionRevoker {
 	/** Deletes a pass makes at most: a backlog goes on in the next. */
 	private const MAX_PER_RUN = 250;
+
+	/**
+	 * What a pass's listing may weigh: 16 MiB, about 150,000 sessions,
+	 * takes some 170 MiB to read, within the 512 MB Nextcloud recommends
+	 * for PHP. Past it the job ends: a process out of memory reaches no
+	 * catch, and Nextcloud has taken the job's row by then, so no retry
+	 * would come.
+	 */
+	private const LISTING_MAX_BYTES = 16777216;
 
 	/** None of the sessions is left: the job is over. */
 	private const ENDED = ['deleted' => 0, 'failed' => false, 'ended' => true, 'listed' => false];
@@ -98,7 +108,7 @@ class AuthorSessionRevoker {
 	 * SessionDeletes::expiredAt($issuedUntil) on, which takes no call, the
 	 * listing holds none, or Etherpad does not know the author. A cutoff
 	 * later than cutoff() ends it too, with a warning: taking it would take
-	 * a later login's sessions.
+	 * a later login's sessions. So does a listing past LISTING_MAX_BYTES.
 	 * `failed` says the listing or a delete failed. `listed` says, of a
 	 * pass that did not end, whether the revoke has listed them by now.
 	 *
@@ -115,10 +125,13 @@ class AuthorSessionRevoker {
 		}
 		$budget = new RunBudget($this->timeFactory, RunBudget::DEFAULT_SECONDS);
 		try {
-			// Whole, as in the request (EtherpadClient::SESSION_LISTING_MAX_BYTES).
-			$sessions = $this->etherpadClient->listSessionsOfAuthor($authorId, $budget->callTimeout(), $unreadable);
+			$sessions = $this->etherpadClient->listSessionsOfAuthor($authorId, $budget->callTimeout(), $unreadable, self::LISTING_MAX_BYTES);
 		} catch (\Throwable $e) {
 			if (EtherpadErrorClassifier::isAuthorUnknown($e)) {
+				return self::ENDED;
+			}
+			if ($e instanceof EtherpadTooLargeException) {
+				$this->logger->warning('Ended the revocation of an account\'s Etherpad sessions: they are too many to list in the background; the rest expires on its own.', $context);
 				return self::ENDED;
 			}
 			$this->apiErrorLog->reportIfKeyRejected($e);

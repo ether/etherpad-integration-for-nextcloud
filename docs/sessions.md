@@ -178,10 +178,9 @@ were shared with.
 Disabling an account revokes its own sessions the same way, once Nextcloud
 reports the change (`UserChangedEvent` for `enabled`), from the user
 management or `occ user:disable`. The account's settings stay, so its author
-is still found; enabling it again gives nothing back. As for a logout, what
-the request leaves goes to the job; without the account's cookie in the
-request, the oldest sessions go first. Those its files are shared with keep
-theirs: where Nextcloud hides the shares of a disabled account
+is still found; enabling it again gives nothing back. Without the account's
+cookie in the request, the oldest sessions go first. Those its files are
+shared with keep theirs: where Nextcloud hides the shares of a disabled account
 (`hide_disabled_user_shares` of `files_sharing`), their sessions run until
 they expire, as after a share revoked. An account that a backend blocks on
 its own side, in LDAP or at a SAML provider, raises no event in Nextcloud
@@ -199,7 +198,9 @@ pass finds none left, or Etherpad does not know the author; from the cutoff
 and the five-minute allowance on none can be live, and it ends without asking.
 A pass that fails or deletes nothing is retried after 1, 5 and 15 minutes,
 counted from the first again after one that deletes some; then the job gives
-up, says so in the log, and the rest expires.
+up, says so in the log, and the rest expires. A listing past 16 MiB, about
+150,000 sessions, ends the job at once with a warning: reading it could take
+more memory than PHP has, and no retry would read less.
 
 Entries Etherpad lists and cannot describe go to no job: whether one is live
 cannot be told. The revoke's first listing counts them as left to expire: the
@@ -289,7 +290,7 @@ protected groups, and that job queues each group's own.
 | Who | Deletes | Time |
 |---|---|---|
 | A logout, an account deleted or disabled | 25, enough for every id a cookie can hold | 2 s, each call given what is left of it |
-| A pass of `RevokeAuthorSessionsJob` | 250, from one listing read whole within 15 s | 20 s |
+| A pass of `RevokeAuthorSessionsJob` | 250, from one listing of at most 16 MiB and 15 s | 20 s |
 | A delete's request | 100, over all the groups it takes | 2 s |
 | A pass of `RevokeGroupSessionsJob` | 250 | 20 s |
 | A run of the collector | 250, from one listing of at most 4 MiB and 15 s | 20 s |
@@ -375,10 +376,11 @@ carries the credential from the share URL, and job arguments are persisted and
 printed by `occ`.
 
 **Listing limits.** A sweep's listing is read up to 4 MiB, tens of thousands
-of sessions, rather than whole into a job's memory; a revoke's listing is read
-whole. An author's index past the cap shrinks only through the sweeps of
-groups a public link is opened for, or as a pad's group is deleted for good. A
-timeout below the cap points at how fast Etherpad's database answers.
+of sessions, rather than whole into a job's memory, and the account's job's up
+to 16 MiB ("The account's job"); a revoke's other listings are read whole. An
+author's index past the sweep's cap shrinks only through the sweeps of groups a public
+link is opened for, or as a pad's group is deleted for good. A timeout below
+that cap points at how fast Etherpad's database answers.
 
 **Retries and parking.** A listing too long to read parks the sweep for a day,
 with a warning that says why. One timing out while Etherpad answers otherwise

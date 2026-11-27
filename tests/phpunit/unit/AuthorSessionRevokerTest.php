@@ -12,6 +12,7 @@ use OCA\EtherpadNextcloud\BackgroundJob\RevokeAuthorSessionsJob;
 use OCA\EtherpadNextcloud\Exception\EtherpadClientException;
 use OCA\EtherpadNextcloud\Exception\EtherpadKeyRejectedException;
 use OCA\EtherpadNextcloud\Exception\EtherpadRefusedException;
+use OCA\EtherpadNextcloud\Exception\EtherpadTooLargeException;
 use OCA\EtherpadNextcloud\Service\AuthorSessionRevoker;
 use OCA\EtherpadNextcloud\Service\EtherpadClient;
 use OCA\EtherpadNextcloud\Service\ManagedPadLifecycle;
@@ -62,11 +63,11 @@ class AuthorSessionRevokerTest extends TestCase {
 	/**
 	 * The live sessions issued by the cutoff, the latest to expire first;
 	 * one issued later, a new login's, stays, and an expired one is the
-	 * sweep's. The listing is read whole, as in the request.
+	 * sweep's. The listing is read up to 16 MiB.
 	 */
 	public function testTakesTheLiveSessionsIssuedByTheCutoff(): void {
 		$client = $this->createMock(EtherpadClient::class);
-		$client->expects(self::once())->method('listSessionsOfAuthor')->with(self::AUTHOR, EtherpadClient::REQUEST_TIMEOUT_SECONDS, null, self::isNull())->willReturn([
+		$client->expects(self::once())->method('listSessionsOfAuthor')->with(self::AUTHOR, EtherpadClient::REQUEST_TIMEOUT_SECONDS, null, 16_777_216)->willReturn([
 			's.early' => ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => FixedClock::NOW + 60],
 			's.later' => ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => self::CUTOFF + 1],
 			's.expired' => ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => FixedClock::NOW - 3600],
@@ -182,6 +183,23 @@ class AuthorSessionRevokerTest extends TestCase {
 		$client = $this->createMock(EtherpadClient::class);
 		$client->expects(self::once())->method('listSessionsOfAuthor')->willReturn([]);
 		self::assertSame(['deleted' => 0, 'failed' => false, 'ended' => true, 'listed' => false], $this->revoker($client)->revokeRest(self::AUTHOR, $latest, false));
+	}
+
+	/**
+	 * A listing past 16 MiB ends the job, and says so: reading it could
+	 * take more memory than PHP has, and no retry would read less.
+	 */
+	public function testEndsOnAListingTooLargeToRead(): void {
+		$client = $this->createMock(EtherpadClient::class);
+		$client->method('listSessionsOfAuthor')->willThrowException(new EtherpadTooLargeException('Etherpad API response exceeds 16777216 bytes.'));
+		$client->expects(self::never())->method('deleteSession');
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects(self::once())->method('warning')->with(
+			'Ended the revocation of an account\'s Etherpad sessions: they are too many to list in the background; the rest expires on its own.',
+			['app' => 'etherpad_nextcloud', 'authorId' => self::AUTHOR],
+		);
+
+		self::assertSame(['deleted' => 0, 'failed' => false, 'ended' => true, 'listed' => false], $this->revoker($client, $logger)->revokeRest(self::AUTHOR, self::CUTOFF, false));
 	}
 
 	/** An author Etherpad does not know holds no session. */
