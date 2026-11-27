@@ -290,7 +290,7 @@ class EtherpadClient {
 	 *
 	 * @param ?int $unreadableEntries set to how many ids the index listed
 	 *   that Etherpad could not describe — see below
-	 * @param ?int $maxBytes what the body may weigh (SESSION_LISTING_MAX_BYTES), or null to read it whole
+	 * @param ?int $maxBytes what the body may weigh (SESSION_LISTING_MAX_BYTES for a sweep), or null to read it whole
 	 * @return array<string,array{groupID:string,validUntil:int}>
 	 * @throws EtherpadTooLargeException past $maxBytes
 	 */
@@ -313,7 +313,7 @@ class EtherpadClient {
 	 *
 	 * @param ?int $unreadableEntries set to how many ids the index listed
 	 *   that Etherpad could not describe
-	 * @param ?int $maxBytes what the body may weigh (SESSION_LISTING_MAX_BYTES), or null to read it whole
+	 * @param ?int $maxBytes what the body may weigh (SESSION_LISTING_MAX_BYTES for a sweep), or null to read it whole
 	 * @return array<string,array{groupID:string,validUntil:int}>
 	 * @throws EtherpadTooLargeException past $maxBytes
 	 */

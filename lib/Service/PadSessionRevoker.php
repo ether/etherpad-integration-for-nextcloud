@@ -82,9 +82,9 @@ class PadSessionRevoker {
 	 * who opened pads all morning holds a live session per open, each a
 	 * call of its own. What does not fit in the budget, and what Etherpad
 	 * refuses or does not answer for, goes to a background job
-	 * (AuthorSessionRevoker), but for a carried one past the cutoff, which
-	 * no job takes; with none queued, it expires on its own. The budget
-	 * starts before the listing, which is a call too.
+	 * (AuthorSessionRevoker) as far as it takes it (toRevoke()); with none
+	 * queued, it expires on its own. The budget starts before the listing,
+	 * which is a call too.
 	 *
 	 * @return int how many were removed
 	 */
@@ -134,7 +134,7 @@ class PadSessionRevoker {
 
 		$tally = self::emptyTally();
 		[$pastCutoff, $issued] = $this->toRevoke($sessions, $issuedUntil);
-		// All live, being past the cutoff; what is left of them goes to no job.
+		// Past the cutoff, so all live.
 		$this->deleteLive($pastCutoff, $budget, $context, $tally);
 		$expiring = $tally['left'];
 		$this->deleteLive($this->live($issued), $budget, $context, $tally);
@@ -318,8 +318,7 @@ class PadSessionRevoker {
 	 * $sessions deleted in their order (SessionDeletes), within $budget and
 	 * what is left of $ceiling attempts - one ceiling across every call for
 	 * one revoke -, counted into $tally: attempts, sessions removed, and
-	 * live ones left, for a background job. $context names whose sessions
-	 * they are.
+	 * live ones left. $context names whose sessions they are.
 	 *
 	 * @param array<array-key,array{groupID:string,validUntil:int}> $sessions
 	 * @param array<string,mixed> $context

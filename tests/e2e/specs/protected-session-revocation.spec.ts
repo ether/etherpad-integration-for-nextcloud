@@ -33,9 +33,9 @@ import { loginAs, logout } from '../fixtures/auth'
  * answer. The unit tests pin which call is made; this asks Etherpad
  * whether the access is actually gone.
  *
- * The test ends at the pad URL rather than at a session count, because the
- * count is the mechanism and the URL is the claim: someone who knows the
- * address of a pad they may no longer open must not get in.
+ * The logout test ends at the pad URL rather than at a session count,
+ * because the count is the mechanism and the URL is the claim: someone who
+ * knows the address of a pad they may no longer open must not get in.
  *
  * `#permissionDenied` is Etherpad's own marker for a refused pad. It is
  * shown on `accessStatus: 'deny'` from the socket handshake, which is
@@ -226,6 +226,10 @@ test.describe('protected pad session revocation', () => {
 			}
 			const groupId = groupIdOfPadUrl(pad.padUrl)
 			const authorId = await authorIdForUid(account.uid)
+			expect(
+				(await liveSessionRefs(groupId, authorId)).length,
+				'each open should have issued a session of its own',
+			).toBeGreaterThanOrEqual(30)
 
 			await disableAccount(account.uid)
 			const left = await liveSessionRefs(groupId, authorId)

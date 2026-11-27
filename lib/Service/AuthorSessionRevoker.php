@@ -40,7 +40,7 @@ class AuthorSessionRevoker {
 	 */
 	private const LISTING_MAX_BYTES = 16777216;
 
-	/** None of the sessions is left: the job is over. */
+	/** The job is over; revokeRest() says when (`ended`). */
 	private const ENDED = ['deleted' => 0, 'failed' => false, 'ended' => true, 'listed' => false];
 
 	public function __construct(

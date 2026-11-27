@@ -35,8 +35,9 @@ use Psr\Log\LoggerInterface;
  * Note what this cannot do: an event listener has no response, so the
  * cookie itself stays in the browser that logged out. Once the revoke has
  * gone through the ids in it are dead — the next user's author does not
- * own them — but the cookie is not cleared here. What the revoke does not
- * get through goes to a background job (PadSessionRevoker::revokeAll()).
+ * own them — but the cookie is not cleared here. What the revoke leaves,
+ * and which of it a background job takes, is
+ * PadSessionRevoker::revokeAll()'s to say.
  *
  * @template-implements IEventListener<Event>
  */

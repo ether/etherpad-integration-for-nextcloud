@@ -39,7 +39,9 @@ while it holds a pad without a binding ("Revoking").
 Sessions are left to expire, within six hours unless the pad goes first, when:
 
 - a job could not be queued;
-- a run gives up;
+- a run gives up, or the account's job ends early ("The account's job");
+- the request cannot delete a session past the cutoff in the cookie of the
+  browser that logs out ("Known gaps");
 - a file's removal is not seen: moved to a trash under new ids, on a storage
   with a wrapped cache, or reported under the wrong ids (see "Deleted for
   good" in [deleting-pads.md](deleting-pads.md)).
@@ -172,8 +174,8 @@ Deleting an account revokes its sessions the same way, as the delete starts
 account's settings, the cached author among them, before it reports the
 account gone. A delete the user backend then refuses has lost them as a logout
 would, and the next open makes new ones. The groups of the protected pads on
-its home also go to a job (below), which revokes the sessions of those they
-were shared with.
+its home also go to a job ("What a delete did not reach"), which revokes the
+sessions of those they were shared with.
 
 Disabling an account revokes its own sessions the same way, once Nextcloud
 reports the change (`UserChangedEvent` for `enabled`), from the user
@@ -407,8 +409,8 @@ Not covered:
 
 - live sessions, which keep an open pad working;
 - authors nobody opens a pad for, in a group no public link is opened for;
-- an author's index past the cap, when no public link is opened for its
-  groups;
+- an author's index past the sweep's cap, when no public link is opened for
+  its groups;
 - a link's visitors in a group too long to list.
 
 What they leave costs storage, and the length of the listing a revoke reads.

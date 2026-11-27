@@ -16,11 +16,11 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Takes the rest of an account's Etherpad sessions after a logout, a
- * delete or a disable (AuthorSessionRevoker), under the account's Etherpad
- * author, which Etherpad keeps after the account is deleted, and the
- * revoke's cutoff. It ends when a pass finds none of those sessions left -
- * a pass that deleted some is followed by another a minute later - or
- * after three retries without progress: then the rest expires on its own.
+ * delete or a disable, under the account's Etherpad author, which
+ * Etherpad keeps after the account is deleted, and the revoke's cutoff.
+ * What a pass takes, and when the job is over, is
+ * AuthorSessionRevoker::revokeRest()'s to say; when it comes back,
+ * ResumingJob's.
  */
 class RevokeAuthorSessionsJob extends ResumingJob {
 	public function __construct(
@@ -34,9 +34,9 @@ class RevokeAuthorSessionsJob extends ResumingJob {
 
 	protected function pass(array $argument): ?array {
 		$authorId = $argument['authorId'] ?? null;
-		// A whole number: a cutoff read wrongly - "1e20" as the largest
-		// integer, say - would take a later login's sessions. How late it may
-		// be is the revoker's to judge.
+		// A whole number: anything else is no cutoff queue() wrote, and the
+		// job ends without a word. How late it may be is the revoker's to
+		// judge.
 		$issuedUntil = filter_var($argument['issuedUntil'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 		if (!is_string($authorId) || $authorId === '' || $issuedUntil === false) {
 			return null;

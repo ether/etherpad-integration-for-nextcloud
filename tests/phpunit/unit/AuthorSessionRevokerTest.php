@@ -166,8 +166,7 @@ class AuthorSessionRevokerTest extends TestCase {
 
 	/**
 	 * A cutoff later than a revoke beginning now sets ends the job without
-	 * a call, and says so: taking it would take a later login's sessions.
-	 * The latest a revoke now sets is still taken.
+	 * a call, and says so; the latest a revoke now sets is still taken.
 	 */
 	public function testACutoffLaterThanThisClockAllowsEndsTheJob(): void {
 		$latest = FixedClock::NOW + PadSessionService::SESSION_TTL_SECONDS;
@@ -185,10 +184,41 @@ class AuthorSessionRevokerTest extends TestCase {
 		self::assertSame(['deleted' => 0, 'failed' => false, 'ended' => true, 'listed' => false], $this->revoker($client)->revokeRest(self::AUTHOR, $latest, false));
 	}
 
+	/** A pass has a job's 20 s: a slow Etherpad leaves the rest to the next. */
+	public function testEndsThePassWithItsBudget(): void {
+		$clock = new FixedClock();
+		$client = $this->createMock(EtherpadClient::class);
+		$client->method('listSessionsOfAuthor')->willReturn([
+			's.one' => ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => FixedClock::NOW + 3600],
+			's.two' => ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => FixedClock::NOW + 3500],
+			's.three' => ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => FixedClock::NOW + 3400],
+		]);
+		$client->expects(self::exactly(2))->method('deleteSession')->willReturnCallback(static function () use ($clock): void {
+			$clock->advance(10);
+		});
+
+		self::assertSame(['deleted' => 2, 'failed' => false, 'ended' => false, 'listed' => true], $this->revoker($client, clock: $clock)->revokeRest(self::AUTHOR, self::CUTOFF, false));
+	}
+
 	/**
-	 * A listing past 16 MiB ends the job, and says so: reading it could
-	 * take more memory than PHP has, and no retry would read less.
+	 * A delete without an answer from an Etherpad that answers otherwise is
+	 * a refusal to a job, not an outage: twenty in a row end the pass, not
+	 * five.
 	 */
+	public function testAsksWhetherEtherpadAnswersBeforeCountingAnOutage(): void {
+		$sessions = [];
+		for ($i = 0; $i < 30; $i++) {
+			$sessions['s.' . $i] = ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => FixedClock::NOW + 3600];
+		}
+		$client = $this->createMock(EtherpadClient::class);
+		$client->method('listSessionsOfAuthor')->willReturn($sessions);
+		$client->method('assertAnswering');
+		$client->expects(self::exactly(20))->method('deleteSession')->willThrowException(new EtherpadClientException('Connection timed out'));
+
+		self::assertSame(['deleted' => 0, 'failed' => true, 'ended' => false, 'listed' => true], $this->revoker($client)->revokeRest(self::AUTHOR, self::CUTOFF, false));
+	}
+
+	/** A listing past 16 MiB ends the job, with a warning and no retry. */
 	public function testEndsOnAListingTooLargeToRead(): void {
 		$client = $this->createMock(EtherpadClient::class);
 		$client->method('listSessionsOfAuthor')->willThrowException(new EtherpadTooLargeException('Etherpad API response exceeds 16777216 bytes.'));
