@@ -54,9 +54,8 @@ class PadSessionService {
 	 * not derived: revocation fires only on a logout, an account deleted or
 	 * disabled and a delete of the pad's file, so for most sessions this is
 	 * the bound. An account's revoke takes the sessions valid until this
-	 * long from its start (AuthorSessionRevoker::cutoff()): one issued for
-	 * longer would outlast it, and, once this is lowered, those issued for
-	 * longer, until they expire.
+	 * long from its start (AuthorSessionRevoker::cutoff()): one with more
+	 * left than this outlasts it, as one issued before this is lowered can.
 	 */
 	public const SESSION_TTL_SECONDS = 21600;
 

@@ -229,6 +229,106 @@ class PadSessionRevokerTest extends TestCase {
 		}
 	}
 
+	/**
+	 * The carried sessions past the cutoff, the other carried ones, then
+	 * the rest: one ceiling of 25 attempts over both parts, and what each
+	 * leaves counted where it goes - all of it to expire when no job can
+	 * be queued.
+	 */
+	public function testBothPartsShareTheCeilingAndTheCount(): void {
+		$pastIt = FixedClock::NOW + PadSessionService::SESSION_TTL_SECONDS + 3600;
+		$sessions = [];
+		for ($i = 0; $i < 30; $i++) {
+			$sessions['s.other' . $i] = ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => FixedClock::NOW + 3600];
+		}
+		foreach (['s.carried0', 's.carried1'] as $id) {
+			$sessions[$id] = ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => FixedClock::NOW + 3600];
+		}
+		foreach (['s.past0', 's.past1', 's.past2'] as $id) {
+			$sessions[$id] = ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => $pastIt];
+		}
+		$expected = ['s.past0', 's.past1', 's.past2', 's.carried0', 's.carried1'];
+		for ($i = 0; $i < 20; $i++) {
+			$expected[] = 's.other' . $i;
+		}
+		foreach ([true, false] as $queues) {
+			$client = $this->createMock(EtherpadClient::class);
+			$client->method('listSessionsOfAuthor')->willReturnCallback(static function (string $authorId, ?int $timeout = null, ?int &$unreadable = null) use ($sessions): array {
+				$unreadable = 2;
+				return $sessions;
+			});
+			$tried = [];
+			$client->method('deleteSession')->willReturnCallback(static function (string $id) use (&$tried): void {
+				$tried[] = $id;
+				if (str_starts_with($id, 's.past')) {
+					throw new EtherpadRefusedException('Etherpad API error (deleteSession): internal error');
+				}
+			});
+			$lines = [];
+			$logger = $this->createMock(LoggerInterface::class);
+			$logger->method('info')->willReturnCallback(static function (string $message, array $context) use (&$lines): void {
+				$lines[] = [$context['count'], $context['leftToTheJob'] ?? null, $context['leftToExpire']];
+			});
+			$queued = [];
+
+			self::assertSame(22, $this->revoker($client, logger: $logger, carriedIds: ['s.carried0', 's.past0', 's.carried1', 's.past1', 's.past2'], queued: $queued, queues: $queues)->revokeAll('alice'));
+			self::assertSame($expected, $tried);
+			self::assertSame($queues ? [[22, 10, 5]] : [[22, null, 15]], $lines);
+			self::assertSame($queues ? [self::JOB] : [], $queued);
+		}
+	}
+
+	/**
+	 * A first part that spends the budget - its time, or twenty refusals
+	 * in a row - starts no delete of the second, which goes to the job
+	 * whole; what is left of the first expires.
+	 */
+	public function testASpentFirstPartLeavesTheSecondToTheJob(): void {
+		$pastIt = FixedClock::NOW + PadSessionService::SESSION_TTL_SECONDS + 3600;
+		$cases = [
+			'out of time' => [2, false, ['s.past0'], ['Revoked Etherpad sessions.', 3, 1]],
+			'twenty refusals' => [21, true, array_map(static fn (int $i): string => 's.past' . $i, range(0, 19)), ['Revoked no Etherpad sessions yet; a background job takes them.', 3, 21]],
+		];
+		foreach ($cases as $case => [$pastCount, $refuses, $expected, $line]) {
+			$clock = new FixedClock();
+			$sessions = [];
+			for ($i = 0; $i < 3; $i++) {
+				$sessions['s.other' . $i] = ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => FixedClock::NOW + 3600];
+			}
+			$carried = [];
+			for ($i = 0; $i < $pastCount; $i++) {
+				$carried[] = 's.past' . $i;
+				$sessions['s.past' . $i] = ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => $pastIt];
+			}
+			$client = $this->createMock(EtherpadClient::class);
+			$client->method('listSessionsOfAuthor')->willReturn($sessions);
+			$tried = [];
+			$client->method('deleteSession')->willReturnCallback(static function (string $id) use ($clock, $refuses, &$tried): void {
+				$tried[] = $id;
+				if ($refuses) {
+					throw new EtherpadRefusedException('Etherpad API error (deleteSession): internal error');
+				}
+				// Most of the request's two seconds.
+				$clock->advanceMicros(1_500_000);
+			});
+			$lines = [];
+			$logger = $this->createMock(LoggerInterface::class);
+			foreach (['info', 'warning'] as $level) {
+				$logger->method($level)->willReturnCallback(static function (string $message, array $context) use (&$lines): void {
+					if (array_key_exists('leftToExpire', $context)) {
+						$lines[] = [$message, $context['leftToTheJob'] ?? null, $context['leftToExpire']];
+					}
+				});
+			}
+			$queued = [];
+
+			$this->revoker($client, logger: $logger, carriedIds: $carried, queued: $queued, clock: $clock)->revokeAll('alice');
+			self::assertSame($expected, $tried, $case);
+			self::assertSame([$line], $lines, $case);
+			self::assertSame([self::JOB], $queued, $case);
+		}
+	}
+
 	/** An author Etherpad does not know, one kept across a reset of it, holds nothing: no line, no job. */
 	public function testAnAuthorEtherpadDoesNotKnowHoldsNothing(): void {
 		$client = $this->createMock(EtherpadClient::class);

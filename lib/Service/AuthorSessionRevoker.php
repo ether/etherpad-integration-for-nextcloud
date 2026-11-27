@@ -97,12 +97,8 @@ class AuthorSessionRevoker {
 	 * `ended` says the job is over: none of the sessions can be live from
 	 * SessionDeletes::expiredAt($issuedUntil) on, which takes no call, the
 	 * listing holds none, or Etherpad does not know the author. A cutoff
-	 * later than cutoff() ends it too, with a warning, as taking it would
-	 * take a later login's sessions. Nextcloud's cron hands a queued job
-	 * out only once the clock of the server running it has reached the
-	 * time it was queued at, so only a broken argument, or a run by hand
-	 * (`occ background-job:execute`) on a server whose clock runs behind,
-	 * gets there.
+	 * later than cutoff() ends it too, with a warning: taking it would take
+	 * a later login's sessions.
 	 * `failed` says the listing or a delete failed. `listed` says, of a
 	 * pass that did not end, whether the revoke has listed them by now.
 	 *

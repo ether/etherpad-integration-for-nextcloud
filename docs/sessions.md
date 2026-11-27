@@ -145,7 +145,7 @@ What is live is revoked within the budget below, starting with the sessions
 this browser carries: the listing arrives oldest first, and the ceiling would
 otherwise spend itself before reaching the one in the cookie of the person who
 just logged out. What is left over, skipped or refused, is counted and logged,
-and goes to the account's job (below).
+and goes to the account's job (below) as far as it is issued by the cutoff.
 
 A revoke takes the sessions issued by the second it begins, and none later:
 each session of an account is issued for six hours by Nextcloud's clock, so
@@ -189,14 +189,14 @@ and keeps its sessions until they expire.
 
 ### The account's job
 
-`RevokeAuthorSessionsJob` (`AuthorSessionRevoker`) is queued when a logout,
-a delete or a disable left live sessions, or could not list them. It runs
-under the account's Etherpad author and the revoke's cutoff, so a deleted
-account's sessions go too. A pass lists the author's sessions, then deletes
-the live ones issued by the cutoff, the latest to expire first. A pass that
-deleted some is followed by another a minute later. The job ends when a pass
-finds none left, or Etherpad does not know the author; from the cutoff and
-the five-minute allowance on none can be live, and it ends without asking.
+`RevokeAuthorSessionsJob` (`AuthorSessionRevoker`) is queued when a logout, a
+delete or a disable left live sessions issued by the cutoff, or could not list
+them. It runs under the account's Etherpad author and the revoke's cutoff, so
+a deleted account's sessions go too. A pass lists the author's sessions, then
+deletes the live ones issued by the cutoff, the latest to expire first. A pass
+that deleted some is followed by another a minute later. The job ends when a
+pass finds none left, or Etherpad does not know the author; from the cutoff
+and the five-minute allowance on none can be live, and it ends without asking.
 A pass that fails or deletes nothing is retried after 1, 5 and 15 minutes,
 counted from the first again after one that deletes some; then the job gives
 up, says so in the log, and the rest expires.
@@ -337,7 +337,7 @@ one issued just after it by one running behind is not, and the job takes it
 from a login that came later. Either window is as wide as the clocks are
 apart. The sessions the browser that logs out carries go past the cutoff
 too, but only in the request: the job knows no cookie, so one past the
-cutoff that the request leaves expires on its own.
+cutoff that the request leaves, or could not list, expires on its own.
 
 **Two Nextclouds pointed at one Etherpad share an author.** The mapper is
 `nc:<uid>`, which Etherpad stores globally, so a logout, a deleted or a
