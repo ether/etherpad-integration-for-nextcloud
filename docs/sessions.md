@@ -200,14 +200,14 @@ pass finds none left, or Etherpad does not know the author; from the cutoff
 and the five-minute allowance on none can be live, and it ends without asking.
 A pass that fails or deletes nothing is retried after 1, 5 and 15 minutes,
 counted from the first again after one that deletes some; then the job gives
-up, says so in the log, and the rest expires. A pass on a server whose clock
-is behind the one that set the cutoff asks Etherpad nothing and counts as one
-of them, so the retries wait for that clock. A listing past 16 MiB, about
-150,000 sessions, ends the job at once with a warning: reading it could take
-more memory than PHP has, and no retry would read less. One just under it
-takes about 180 MiB, within the 512 MB Nextcloud recommends; a lower
-`memory_limit` can stop the cron run before the warning, and as Nextcloud has
-taken the job by then, nothing retries.
+up, says so in the log, and the rest expires. A pass whose cutoff is later
+than its server would set now asks Etherpad nothing and counts as one of them:
+that server's clock may be behind the one that set it, and the retries wait
+for it. A listing past 16 MiB, about 150,000 sessions, ends the job at once
+with a warning: reading it could take more memory than PHP has, and no retry
+would read less. One just under it takes about 180 MiB, within the 512 MB
+Nextcloud recommends; a lower `memory_limit` can stop the cron run before the
+warning, and as Nextcloud has taken the job by then, nothing retries.
 
 Entries Etherpad lists and cannot describe go to no job: whether one is live
 cannot be told. The revoke's first listing counts them as left to expire: the
