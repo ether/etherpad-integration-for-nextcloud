@@ -200,14 +200,12 @@ pass finds none left, or Etherpad does not know the author; from the cutoff
 and the five-minute allowance on none can be live, and it ends without asking.
 A pass that fails or deletes nothing is retried after 1, 5 and 15 minutes,
 counted from the first again after one that deletes some; then the job gives
-up, says so in the log, and the rest expires. A pass whose cutoff is later
-than its server would set now asks Etherpad nothing and counts as one of them:
-that server's clock may be behind the one that set it, and the retries wait
-for it. A listing past 16 MiB, about 150,000 sessions, ends the job at once
-with a warning: reading it could take more memory than PHP has, and no retry
-would read less. One just under it takes about 180 MiB, within the 512 MB
-Nextcloud recommends; a lower `memory_limit` can stop the cron run before the
-warning, and as Nextcloud has taken the job by then, nothing retries.
+up, says so in the log, and the rest expires. A listing past 16 MiB, about
+150,000 sessions, ends the job at once with a warning: reading it could take
+more memory than PHP has, and no retry would read less. One just under it
+takes about 170 MiB to read, within the 512 MB Nextcloud recommends; a lower
+`memory_limit` can stop the cron run before the warning, and as Nextcloud has
+taken the job by then, nothing retries.
 
 Entries Etherpad lists and cannot describe go to no job: whether one is live
 cannot be told. The revoke's first listing counts them as left to expire: the
@@ -385,9 +383,9 @@ printed by `occ`.
 **Listing limits.** A sweep's listing is read up to 4 MiB, tens of thousands
 of sessions, rather than whole into a job's memory, and the account's job's up
 to 16 MiB ("The account's job"); a revoke's other listings are read whole. An
-author's index past the sweep's cap shrinks only through the sweeps of groups a public
-link is opened for, or as a pad's group is deleted for good. A timeout below
-that cap points at how fast Etherpad's database answers.
+author's index past the sweep's cap shrinks only through the sweeps of groups
+a public link is opened for, or as a pad's group is deleted for good. A
+timeout below that cap points at how fast Etherpad's database answers.
 
 **Retries and parking.** A listing too long to read parks the sweep for a day,
 with a warning that says why. One timing out while Etherpad answers otherwise

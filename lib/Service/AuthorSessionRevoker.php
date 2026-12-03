@@ -60,7 +60,7 @@ class AuthorSessionRevoker {
 	 * in this second too, is valid until the cutoff at the latest, and one
 	 * issued later past it. That holds by this server's clock and lifetime;
 	 * another server's clock apart, or a lifetime lowered since, puts a
-	 * session on the wrong side. No revoke beginning now has a later one.
+	 * session on the wrong side.
 	 */
 	public function cutoff(): int {
 		return $this->timeFactory->getTime() + PadSessionService::SESSION_TTL_SECONDS;
@@ -108,21 +108,14 @@ class AuthorSessionRevoker {
 	 * listing: here, unless $listed says it was made already.
 	 *
 	 * `ended` says the job is over, `failed` that the listing or a delete
-	 * failed or this server's clock is behind the cutoff, which asks for a
-	 * backoff, and `listed`, of a pass that did not end, whether the revoke
-	 * has listed the sessions by now.
+	 * failed, which asks for a backoff, and `listed`, of a pass that did
+	 * not end, whether the revoke has listed the sessions by now.
 	 *
 	 * @return array{deleted:int,failed:bool,ended:bool,listed:bool}
 	 */
 	public function revokeRest(string $authorId, int $expiryCutoff, bool $listed): array {
 		if (SessionDeletes::expiredAt($expiryCutoff) <= $this->timeFactory->getTime()) {
 			return self::ENDED;
-		}
-		// Later than any revoke beginning now sets, so it would take a later
-		// login's sessions. This server's clock may just be behind the one
-		// that set it: the backoff waits for it, up to its last retry.
-		if ($expiryCutoff > $this->cutoff()) {
-			return ['deleted' => 0, 'failed' => true, 'ended' => false, 'listed' => $listed];
 		}
 		$context = ['app' => 'etherpad_nextcloud', 'authorId' => $authorId];
 		$budget = new RunBudget($this->timeFactory, RunBudget::DEFAULT_SECONDS);
