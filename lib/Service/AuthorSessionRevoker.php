@@ -67,26 +67,26 @@ class AuthorSessionRevoker {
 	}
 
 	/**
-	 * The ones among $sessions valid until $issuedUntil at the latest: what
+	 * The ones among $sessions valid until $expiryCutoff at the latest: what
 	 * a revoke with that cutoff takes.
 	 *
 	 * @template K of array-key
 	 * @param array<K,array{groupID:string,validUntil:int}> $sessions
 	 * @return array<K,array{groupID:string,validUntil:int}>
 	 */
-	public static function issuedBy(array $sessions, int $issuedUntil): array {
-		return array_filter($sessions, static fn (array $info): bool => $info['validUntil'] <= $issuedUntil);
+	public static function issuedBy(array $sessions, int $expiryCutoff): array {
+		return array_filter($sessions, static fn (array $info): bool => $info['validUntil'] <= $expiryCutoff);
 	}
 
 	/**
-	 * Queue the job for the rest of the sessions issued to $authorId up to
-	 * $issuedUntil; $listed says the revoke has listed them and said what it
-	 * could not read (revokeRest()). False when it could not be queued,
+	 * Queue the job for the rest of $authorId's sessions that expire by
+	 * $expiryCutoff; $listed says the revoke has listed them and said what
+	 * it could not read (revokeRest()). False when it could not be queued,
 	 * which it says. Never fails what called it.
 	 */
-	public function queue(string $authorId, int $issuedUntil, bool $listed): bool {
+	public function queue(string $authorId, int $expiryCutoff, bool $listed): bool {
 		try {
-			$this->jobList->add(RevokeAuthorSessionsJob::class, ['authorId' => $authorId, 'issuedUntil' => $issuedUntil] + ($listed ? ['listed' => true] : []));
+			$this->jobList->add(RevokeAuthorSessionsJob::class, ['authorId' => $authorId, 'expiryCutoff' => $expiryCutoff] + ($listed ? ['listed' => true] : []));
 			return true;
 		} catch (\Throwable $e) {
 			$this->logger->warning('Could not queue the revocation of an account\'s remaining Etherpad sessions; they will expire on their own.', [
@@ -99,7 +99,7 @@ class AuthorSessionRevoker {
 	}
 
 	/**
-	 * One pass over the author's live sessions issued up to $issuedUntil,
+	 * One pass over the author's live sessions that expire by $expiryCutoff,
 	 * the latest to expire first, within a run's budget and MAX_PER_RUN.
 	 * Never throws.
 	 *
@@ -114,14 +114,14 @@ class AuthorSessionRevoker {
 	 *
 	 * @return array{deleted:int,failed:bool,ended:bool,listed:bool}
 	 */
-	public function revokeRest(string $authorId, int $issuedUntil, bool $listed): array {
-		if (SessionDeletes::expiredAt($issuedUntil) <= $this->timeFactory->getTime()) {
+	public function revokeRest(string $authorId, int $expiryCutoff, bool $listed): array {
+		if (SessionDeletes::expiredAt($expiryCutoff) <= $this->timeFactory->getTime()) {
 			return self::ENDED;
 		}
 		// Later than any revoke beginning now sets, so it would take a later
 		// login's sessions. This server's clock may just be behind the one
 		// that set it: the backoff waits for it, up to its last retry.
-		if ($issuedUntil > $this->cutoff()) {
+		if ($expiryCutoff > $this->cutoff()) {
 			return ['deleted' => 0, 'failed' => true, 'ended' => false, 'listed' => $listed];
 		}
 		$context = ['app' => 'etherpad_nextcloud', 'authorId' => $authorId];
@@ -144,7 +144,7 @@ class AuthorSessionRevoker {
 			$this->logger->warning('Left Etherpad session entries of an account that Etherpad cannot describe; they will expire on their own.', [...$context, 'leftToExpire' => $unreadable]);
 		}
 
-		$live = SessionDeletes::latestFirst(self::issuedBy(SessionDeletes::live($sessions, $this->timeFactory->getTime()), $issuedUntil));
+		$live = SessionDeletes::latestFirst(self::issuedBy(SessionDeletes::live($sessions, $this->timeFactory->getTime()), $expiryCutoff));
 		if ($live === []) {
 			return self::ENDED;
 		}

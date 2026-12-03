@@ -43,8 +43,8 @@ class AuthorSessionRevokerTest extends TestCase {
 		self::assertTrue($revoker->queue(self::AUTHOR, self::CUTOFF, false));
 		self::assertTrue($revoker->queue(self::AUTHOR, self::CUTOFF, true));
 		self::assertSame([
-			[RevokeAuthorSessionsJob::class, ['authorId' => self::AUTHOR, 'issuedUntil' => self::CUTOFF]],
-			[RevokeAuthorSessionsJob::class, ['authorId' => self::AUTHOR, 'issuedUntil' => self::CUTOFF, 'listed' => true]],
+			[RevokeAuthorSessionsJob::class, ['authorId' => self::AUTHOR, 'expiryCutoff' => self::CUTOFF]],
+			[RevokeAuthorSessionsJob::class, ['authorId' => self::AUTHOR, 'expiryCutoff' => self::CUTOFF, 'listed' => true]],
 		], $queued);
 	}
 

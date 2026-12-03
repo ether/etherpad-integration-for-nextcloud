@@ -90,7 +90,7 @@ class PadSessionRevoker {
 	 */
 	public function revokeAll(string $uid): int {
 		$budget = RunBudget::forRequest($this->timeFactory, self::BUDGET_SECONDS);
-		$issuedUntil = $this->authorSessions->cutoff();
+		$expiryCutoff = $this->authorSessions->cutoff();
 		$authorId = $this->padSessionService->cachedAuthorId($uid);
 		if ($authorId === '') {
 			// Never opened a protected pad, so nothing was ever issued.
@@ -104,7 +104,7 @@ class PadSessionRevoker {
 		// database round trip, and may have taken the budget.
 		$timeout = $budget->nextCallTimeout();
 		if ($timeout === null) {
-			$this->logger->warning($this->authorSessions->queue($authorId, $issuedUntil, false)
+			$this->logger->warning($this->authorSessions->queue($authorId, $expiryCutoff, false)
 				? 'No time left to revoke Etherpad sessions; a background job takes them.'
 				: 'No time left to revoke Etherpad sessions; they will expire on their own.', [
 					'app' => 'etherpad_nextcloud',
@@ -122,7 +122,7 @@ class PadSessionRevoker {
 				return 0;
 			}
 			$this->apiErrorLog->reportIfKeyRejected($e);
-			$this->logger->warning($this->authorSessions->queue($authorId, $issuedUntil, false)
+			$this->logger->warning($this->authorSessions->queue($authorId, $expiryCutoff, false)
 				? 'Could not list the Etherpad sessions to revoke; a background job takes them.'
 				: 'Could not list the Etherpad sessions to revoke; they will expire on their own.', [
 					'app' => 'etherpad_nextcloud',
@@ -133,7 +133,7 @@ class PadSessionRevoker {
 		}
 
 		$tally = self::emptyTally();
-		[$pastCutoff, $issued] = $this->toRevoke($sessions, $issuedUntil);
+		[$pastCutoff, $issued] = $this->toRevoke($sessions, $expiryCutoff);
 		// Past the cutoff, so all live.
 		$this->deleteLive($pastCutoff, $budget, $context, $tally);
 		$expiring = $tally['left'];
@@ -144,7 +144,7 @@ class PadSessionRevoker {
 		// deleteSession answers as not existing. They belong in the number
 		// that says this revoke did not finish, not dropped, and the job is
 		// told they are said.
-		$queued = $toTheJob > 0 && $this->authorSessions->queue($authorId, $issuedUntil, true);
+		$queued = $toTheJob > 0 && $this->authorSessions->queue($authorId, $expiryCutoff, true);
 		$unreadable ??= 0;
 		return $this->report($tally, $context, $queued
 			? ['leftToTheJob' => $toTheJob, 'leftToExpire' => $expiring + $unreadable]
@@ -370,7 +370,7 @@ class PadSessionRevoker {
 
 	/**
 	 * The sessions this revoke takes, in two parts: those this browser is
-	 * carrying past $issuedUntil, which no job takes, then those issued by
+	 * carrying past $expiryCutoff, which no job takes, then those issued by
 	 * it (AuthorSessionRevoker::issuedBy()), the carried ones first.
 	 *
 	 * The carried ones go past the cutoff too: the cookie held them before
@@ -383,8 +383,8 @@ class PadSessionRevoker {
 	 * @param array<string,array{groupID:string,validUntil:int}> $sessions
 	 * @return array{0: array<string,array{groupID:string,validUntil:int}>, 1: array<string,array{groupID:string,validUntil:int}>}
 	 */
-	private function toRevoke(array $sessions, int $issuedUntil): array {
-		$issued = AuthorSessionRevoker::issuedBy($sessions, $issuedUntil);
+	private function toRevoke(array $sessions, int $expiryCutoff): array {
+		$issued = AuthorSessionRevoker::issuedBy($sessions, $expiryCutoff);
 		$pastCutoff = [];
 		$carried = [];
 		foreach ($this->padSessionService->carriedSessionIds() as $sessionId) {

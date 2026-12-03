@@ -33,16 +33,16 @@ class RevokeAuthorSessionsJob extends ResumingJob {
 
 	protected function pass(array $argument): ?array {
 		$authorId = $argument['authorId'] ?? null;
-		$issuedUntil = filter_var($argument['issuedUntil'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-		if (!is_string($authorId) || $authorId === '' || $issuedUntil === false) {
+		$expiryCutoff = filter_var($argument['expiryCutoff'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+		if (!is_string($authorId) || $authorId === '' || $expiryCutoff === false) {
 			return null;
 		}
-		$pass = $this->revoker->revokeRest($authorId, $issuedUntil, ($argument['listed'] ?? null) === true);
+		$pass = $this->revoker->revokeRest($authorId, $expiryCutoff, ($argument['listed'] ?? null) === true);
 		if ($pass['ended']) {
 			return null;
 		}
 		return [
-			'next' => ['authorId' => $authorId, 'issuedUntil' => $issuedUntil] + ($pass['listed'] ? ['listed' => true] : []),
+			'next' => ['authorId' => $authorId, 'expiryCutoff' => $expiryCutoff] + ($pass['listed'] ? ['listed' => true] : []),
 			'progress' => $pass['deleted'] > 0,
 			'failed' => $pass['failed'],
 			'context' => ['authorId' => $authorId],

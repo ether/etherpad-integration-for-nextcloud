@@ -36,10 +36,10 @@ class PadSessionRevokerTest extends TestCase {
 	private const AUTHOR = 'a.author';
 
 	/** The job a revoke beginning at FixedClock::NOW queues: its author, and every session issued by then. */
-	private const JOB_UNLISTED = [RevokeAuthorSessionsJob::class, ['authorId' => self::AUTHOR, 'issuedUntil' => FixedClock::NOW + PadSessionService::SESSION_TTL_SECONDS]];
+	private const JOB_UNLISTED = [RevokeAuthorSessionsJob::class, ['authorId' => self::AUTHOR, 'expiryCutoff' => FixedClock::NOW + PadSessionService::SESSION_TTL_SECONDS]];
 
 	/** As JOB_UNLISTED, after a listing, whose entries Etherpad cannot describe the request has said. */
-	private const JOB = [RevokeAuthorSessionsJob::class, ['authorId' => self::AUTHOR, 'issuedUntil' => FixedClock::NOW + PadSessionService::SESSION_TTL_SECONDS, 'listed' => true]];
+	private const JOB = [RevokeAuthorSessionsJob::class, ['authorId' => self::AUTHOR, 'expiryCutoff' => FixedClock::NOW + PadSessionService::SESSION_TTL_SECONDS, 'listed' => true]];
 
 	public function testRemovesEverySessionOfTheUser(): void {
 		$client = $this->createMock(EtherpadClient::class);

@@ -18,7 +18,7 @@ use Psr\Log\LoggerInterface;
 /** Back a minute after a pass that deleted some, backed off after one that did not, and over once none is left. */
 class RevokeAuthorSessionsJobTest extends TestCase {
 	private const NOW = 1_000_000;
-	private const ARGUMENT = ['authorId' => 'a.author', 'issuedUntil' => 1_021_600];
+	private const ARGUMENT = ['authorId' => 'a.author', 'expiryCutoff' => 1_021_600];
 
 	public function testEndsWithNoneLeft(): void {
 		$jobList = $this->createMock(IJobList::class);
@@ -78,7 +78,7 @@ class RevokeAuthorSessionsJobTest extends TestCase {
 		$revoker = $this->createMock(AuthorSessionRevoker::class);
 		$revoker->expects($this->once())->method('revokeRest')->with('a.author', 1_021_600, false)->willReturn(['deleted' => 0, 'failed' => false, 'ended' => true, 'listed' => false]);
 
-		$this->pass($revoker, $this->createMock(IJobList::class), ['authorId' => 'a.author', 'issuedUntil' => '1021600']);
+		$this->pass($revoker, $this->createMock(IJobList::class), ['authorId' => 'a.author', 'expiryCutoff' => '1021600']);
 	}
 
 	/**
@@ -87,34 +87,34 @@ class RevokeAuthorSessionsJobTest extends TestCase {
 	 */
 	public function testAListingMadeIsCarriedOn(): void {
 		$revoker = $this->createMock(AuthorSessionRevoker::class);
-		$revoker->expects($this->exactly(3))->method('revokeRest')->willReturnCallback(static fn (string $authorId, int $issuedUntil, bool $listed): array => ['deleted' => 1, 'failed' => false, 'ended' => false, 'listed' => $listed || $issuedUntil === 1_021_000]);
+		$revoker->expects($this->exactly(3))->method('revokeRest')->willReturnCallback(static fn (string $authorId, int $expiryCutoff, bool $listed): array => ['deleted' => 1, 'failed' => false, 'ended' => false, 'listed' => $listed || $expiryCutoff === 1_021_000]);
 		$scheduled = [];
 		$jobList = $this->createMock(IJobList::class);
 		$jobList->method('scheduleAfter')->willReturnCallback(static function (string $job, int $at, array $argument) use (&$scheduled): void {
 			$scheduled[] = $argument;
 		});
 
-		$this->pass($revoker, $jobList, ['authorId' => 'a.author', 'issuedUntil' => 1_021_600, 'listed' => true]);
-		$this->pass($revoker, $jobList, ['authorId' => 'a.author', 'issuedUntil' => 1_021_000]);
-		$this->pass($revoker, $jobList, ['authorId' => 'a.author', 'issuedUntil' => 1_021_600, 'listed' => 'yes']);
+		$this->pass($revoker, $jobList, ['authorId' => 'a.author', 'expiryCutoff' => 1_021_600, 'listed' => true]);
+		$this->pass($revoker, $jobList, ['authorId' => 'a.author', 'expiryCutoff' => 1_021_000]);
+		$this->pass($revoker, $jobList, ['authorId' => 'a.author', 'expiryCutoff' => 1_021_600, 'listed' => 'yes']);
 		self::assertSame([
-			['authorId' => 'a.author', 'issuedUntil' => 1_021_600, 'listed' => true],
-			['authorId' => 'a.author', 'issuedUntil' => 1_021_000, 'listed' => true],
-			['authorId' => 'a.author', 'issuedUntil' => 1_021_600],
+			['authorId' => 'a.author', 'expiryCutoff' => 1_021_600, 'listed' => true],
+			['authorId' => 'a.author', 'expiryCutoff' => 1_021_000, 'listed' => true],
+			['authorId' => 'a.author', 'expiryCutoff' => 1_021_600],
 		], $scheduled);
 	}
 
 	/** @return iterable<string, array{mixed}> */
 	public static function notArguments(): iterable {
 		yield 'not an array' => ['a.author'];
-		yield 'no author' => [['issuedUntil' => 1_021_600]];
-		yield 'an empty author' => [['authorId' => '', 'issuedUntil' => 1_021_600]];
-		yield 'an author not text' => [['authorId' => ['a.author'], 'issuedUntil' => 1_021_600]];
+		yield 'no author' => [['expiryCutoff' => 1_021_600]];
+		yield 'an empty author' => [['authorId' => '', 'expiryCutoff' => 1_021_600]];
+		yield 'an author not text' => [['authorId' => ['a.author'], 'expiryCutoff' => 1_021_600]];
 		yield 'no cutoff' => [['authorId' => 'a.author']];
-		yield 'a cutoff of none' => [['authorId' => 'a.author', 'issuedUntil' => 0]];
-		yield 'a cutoff in an exponent' => [['authorId' => 'a.author', 'issuedUntil' => '1e20']];
-		yield 'a cutoff with a fraction' => [['authorId' => 'a.author', 'issuedUntil' => '1021600.5']];
-		yield 'a cutoff not a number' => [['authorId' => 'a.author', 'issuedUntil' => ['1021600']]];
+		yield 'a cutoff of none' => [['authorId' => 'a.author', 'expiryCutoff' => 0]];
+		yield 'a cutoff in an exponent' => [['authorId' => 'a.author', 'expiryCutoff' => '1e20']];
+		yield 'a cutoff with a fraction' => [['authorId' => 'a.author', 'expiryCutoff' => '1021600.5']];
+		yield 'a cutoff not a number' => [['authorId' => 'a.author', 'expiryCutoff' => ['1021600']]];
 	}
 
 	/** @param mixed $argument */
