@@ -200,9 +200,14 @@ pass finds none left, or Etherpad does not know the author; from the cutoff
 and the five-minute allowance on none can be live, and it ends without asking.
 A pass that fails or deletes nothing is retried after 1, 5 and 15 minutes,
 counted from the first again after one that deletes some; then the job gives
-up, says so in the log, and the rest expires. A listing past 16 MiB, about
+up, says so in the log, and the rest expires. A pass on a server whose clock
+is behind the one that set the cutoff asks Etherpad nothing and counts as one
+of them, so the retries wait for that clock. A listing past 16 MiB, about
 150,000 sessions, ends the job at once with a warning: reading it could take
-more memory than PHP has, and no retry would read less.
+more memory than PHP has, and no retry would read less. One just under it
+takes about 180 MiB, within the 512 MB Nextcloud recommends; a lower
+`memory_limit` can stop the cron run before the warning, and as Nextcloud has
+taken the job by then, nothing retries.
 
 Entries Etherpad lists and cannot describe go to no job: whether one is live
 cannot be told. The revoke's first listing counts them as left to expire: the
@@ -326,12 +331,12 @@ from the open, at least two for a public link.
 the previous one, so a pad reopened often carries several live sessions for
 one group. A logout has to read all of them ("Collecting expired sessions").
 
-**A logout or a disable cannot outrun an open already in flight.** Opens that
-have passed their permission check can issue sessions after the revoke has
-listed what to remove. The window is short. The account's job, where one is
-queued, takes those issued by the cutoff; one issued later stays, as a new
-login's does. A delete's revocation catches them, through the job's passes
-above.
+**A logout, a disable or a deleted account cannot outrun an open already in
+flight.** Opens that have passed their permission check can issue sessions
+after the revoke has listed what to remove. The window is short. The account's
+job, where one is queued, takes those issued by the cutoff; one issued later
+stays, as a new login's does. A file's delete catches them, through its
+group's job ("The group's job").
 
 **The cutoff goes by the clock of the server the revoke runs on.** With
 several Nextcloud servers whose clocks are apart, a session issued just

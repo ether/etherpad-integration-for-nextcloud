@@ -165,23 +165,37 @@ class AuthorSessionRevokerTest extends TestCase {
 	}
 
 	/**
-	 * A cutoff later than a revoke beginning now sets ends the job without
-	 * a call, and says so; the latest a revoke now sets is still taken.
+	 * A cutoff later than a revoke beginning now sets, as from a server
+	 * whose clock is ahead, asks for a backoff without a call; once this
+	 * clock has caught up, the same cutoff takes the sessions issued
+	 * before it and leaves a later login's.
 	 */
-	public function testACutoffLaterThanThisClockAllowsEndsTheJob(): void {
-		$latest = FixedClock::NOW + PadSessionService::SESSION_TTL_SECONDS;
+	public function testACutoffAheadOfThisClockWaitsForIt(): void {
+		$cutoff = FixedClock::NOW + PadSessionService::SESSION_TTL_SECONDS + 1;
+		$clock = new FixedClock();
 		$client = $this->createMock(EtherpadClient::class);
 		$client->expects(self::never())->method('listSessionsOfAuthor');
 		$logger = $this->createMock(LoggerInterface::class);
-		$logger->expects(self::once())->method('warning')->with(
-			'Ended the revocation of an account\'s Etherpad sessions: its cutoff is later than this server\'s clock allows; the rest expires on its own.',
-			['app' => 'etherpad_nextcloud', 'authorId' => self::AUTHOR],
-		);
-		self::assertSame(['deleted' => 0, 'failed' => false, 'ended' => true, 'listed' => false], $this->revoker($client, $logger)->revokeRest(self::AUTHOR, $latest + 1, false));
+		$logger->expects(self::never())->method('warning');
+		$revoker = $this->revoker($client, $logger, clock: $clock);
+		self::assertSame(['deleted' => 0, 'failed' => true, 'ended' => false, 'listed' => false], $revoker->revokeRest(self::AUTHOR, $cutoff, false));
+		self::assertSame(['deleted' => 0, 'failed' => true, 'ended' => false, 'listed' => true], $revoker->revokeRest(self::AUTHOR, $cutoff, true));
 
+		$clock->advance(60);
+		$client = $this->createMock(EtherpadClient::class);
+		$client->expects(self::once())->method('listSessionsOfAuthor')->willReturn([
+			's.before' => ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => $cutoff],
+			's.after' => ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => $clock->getTime() + PadSessionService::SESSION_TTL_SECONDS],
+		]);
+		$client->expects(self::once())->method('deleteSession')->with('s.before');
+		self::assertSame(['deleted' => 1, 'failed' => false, 'ended' => false, 'listed' => true], $this->revoker($client, clock: $clock)->revokeRest(self::AUTHOR, $cutoff, true));
+	}
+
+	/** The latest cutoff a revoke beginning now sets is taken at once. */
+	public function testTheLatestCutoffOfThisClockIsTaken(): void {
 		$client = $this->createMock(EtherpadClient::class);
 		$client->expects(self::once())->method('listSessionsOfAuthor')->willReturn([]);
-		self::assertSame(['deleted' => 0, 'failed' => false, 'ended' => true, 'listed' => false], $this->revoker($client)->revokeRest(self::AUTHOR, $latest, false));
+		self::assertSame(['deleted' => 0, 'failed' => false, 'ended' => true, 'listed' => false], $this->revoker($client)->revokeRest(self::AUTHOR, FixedClock::NOW + PadSessionService::SESSION_TTL_SECONDS, false));
 	}
 
 	/** A pass has a job's 20 s: a slow Etherpad leaves the rest to the next. */

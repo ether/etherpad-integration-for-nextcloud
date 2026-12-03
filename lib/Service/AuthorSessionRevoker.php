@@ -108,8 +108,9 @@ class AuthorSessionRevoker {
 	 * listing: here, unless $listed says it was made already.
 	 *
 	 * `ended` says the job is over, `failed` that the listing or a delete
-	 * failed, which asks for a backoff, and `listed`, of a pass that did
-	 * not end, whether the revoke has listed the sessions by now.
+	 * failed or this server's clock is behind the cutoff, which asks for a
+	 * backoff, and `listed`, of a pass that did not end, whether the revoke
+	 * has listed the sessions by now.
 	 *
 	 * @return array{deleted:int,failed:bool,ended:bool,listed:bool}
 	 */
@@ -117,13 +118,13 @@ class AuthorSessionRevoker {
 		if (SessionDeletes::expiredAt($issuedUntil) <= $this->timeFactory->getTime()) {
 			return self::ENDED;
 		}
-		$context = ['app' => 'etherpad_nextcloud', 'authorId' => $authorId];
-		// Later than any revoke beginning now sets: it would take a later
-		// login's sessions.
+		// Later than any revoke beginning now sets, so it would take a later
+		// login's sessions. This server's clock may just be behind the one
+		// that set it: the backoff waits for it, up to its last retry.
 		if ($issuedUntil > $this->cutoff()) {
-			$this->logger->warning('Ended the revocation of an account\'s Etherpad sessions: its cutoff is later than this server\'s clock allows; the rest expires on its own.', $context);
-			return self::ENDED;
+			return ['deleted' => 0, 'failed' => true, 'ended' => false, 'listed' => $listed];
 		}
+		$context = ['app' => 'etherpad_nextcloud', 'authorId' => $authorId];
 		$budget = new RunBudget($this->timeFactory, RunBudget::DEFAULT_SECONDS);
 		try {
 			$sessions = $this->etherpadClient->listSessionsOfAuthor($authorId, $budget->callTimeout(), $unreadable, self::LISTING_MAX_BYTES);
