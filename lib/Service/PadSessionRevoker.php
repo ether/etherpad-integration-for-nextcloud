@@ -336,7 +336,7 @@ class PadSessionRevoker {
 	 *
 	 * @param array{attempted: int, revoked: int, left: int} $tally
 	 * @param array<string,mixed> $context
-	 * @param array<string,int> $left
+	 * @param array{leftToTheJob?: int, leftToExpire: int} $left
 	 * @return int how many were removed
 	 */
 	private function report(array $tally, array $context, array $left, bool $queued): int {
@@ -355,7 +355,7 @@ class PadSessionRevoker {
 			// not read like the opposite.
 			$this->logger->warning(match (true) {
 				!$queued => 'Revoked no Etherpad sessions; they will expire on their own.',
-				($left['leftToExpire'] ?? 0) > 0 => 'Revoked no Etherpad sessions yet; a background job takes some, the rest will expire on their own.',
+				$left['leftToExpire'] > 0 => 'Revoked no Etherpad sessions yet; a background job takes some, the rest will expire on their own.',
 				default => 'Revoked no Etherpad sessions yet; a background job takes them.',
 			}, [
 				'app' => 'etherpad_nextcloud',

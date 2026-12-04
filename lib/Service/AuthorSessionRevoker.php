@@ -133,7 +133,7 @@ class AuthorSessionRevoker {
 			$this->logger->warning('Could not list the Etherpad sessions of an account to revoke.', [...$context, ...SafeError::context($e)]);
 			return ['deleted' => 0, 'failed' => true, 'ended' => false, 'listed' => $listed];
 		}
-		if (!$listed && ($unreadable ?? 0) > 0) {
+		if (!$listed && $unreadable > 0) {
 			$this->logger->warning('Left Etherpad session entries of an account that Etherpad cannot describe; they will expire on their own.', [...$context, 'leftToExpire' => $unreadable]);
 		}
 

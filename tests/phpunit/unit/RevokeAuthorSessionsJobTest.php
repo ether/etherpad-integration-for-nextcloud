@@ -81,6 +81,14 @@ class RevokeAuthorSessionsJobTest extends TestCase {
 		$this->pass($revoker, $this->createMock(IJobList::class), ['authorId' => 'a.author', 'expiryCutoff' => '1021600']);
 	}
 
+	/** The first second is a cutoff too: only none and less are refused. */
+	public function testTheFirstSecondIsACutoff(): void {
+		$revoker = $this->createMock(AuthorSessionRevoker::class);
+		$revoker->expects($this->once())->method('revokeRest')->with('a.author', 1, false)->willReturn(['deleted' => 0, 'failed' => false, 'ended' => true, 'listed' => false]);
+
+		$this->pass($revoker, $this->createMock(IJobList::class), ['authorId' => 'a.author', 'expiryCutoff' => 1]);
+	}
+
 	/**
 	 * Whether the revoke has listed the sessions goes to the pass, and once
 	 * a pass has, to every pass after it; only `true` says so.

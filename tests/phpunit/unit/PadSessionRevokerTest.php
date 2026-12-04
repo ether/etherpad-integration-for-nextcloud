@@ -451,13 +451,13 @@ class PadSessionRevokerTest extends TestCase {
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->method('warning')->willReturnCallback(static function (string $message, array $context) use (&$left): void {
 			if (array_key_exists('leftToTheJob', $context)) {
-				$left = [$message, $context['leftToTheJob']];
+				$left = [$message, $context['app'], $context['leftToTheJob']];
 			}
 		});
 
 		self::assertSame(0, $this->revoker($client, logger: $logger, carriedIds: $carried)->revokeAll('alice'));
 		self::assertSame(array_slice($carried, 0, 20), $tried);
-		self::assertSame(['Revoked no Etherpad sessions yet; a background job takes them.', 35], $left);
+		self::assertSame(['Revoked no Etherpad sessions yet; a background job takes them.', 'etherpad_nextcloud', 35], $left);
 	}
 
 	/**
@@ -665,7 +665,7 @@ class PadSessionRevokerTest extends TestCase {
 			$lines = [];
 			$logger = $this->createMock(LoggerInterface::class);
 			$logger->method('warning')->willReturnCallback(static function (string $message, array $context) use (&$lines): void {
-				$lines[] = [$message, $context['uid'] ?? null, $context['authorId']];
+				$lines[] = [$message, $context['app'], $context['uid'] ?? null, $context['authorId']];
 			});
 			$queued = [];
 
@@ -673,9 +673,9 @@ class PadSessionRevokerTest extends TestCase {
 
 			self::assertSame(0, $revoker->revokeAll('alice'));
 			self::assertSame($queues ? [self::JOB_UNLISTED] : [], $queued);
-			self::assertSame($queues ? [['No time left to revoke Etherpad sessions; a background job takes them.', 'alice', self::AUTHOR]] : [
-				['Could not queue the revocation of an account\'s remaining Etherpad sessions; they will expire on their own.', null, self::AUTHOR],
-				['No time left to revoke Etherpad sessions; they will expire on their own.', 'alice', self::AUTHOR],
+			self::assertSame($queues ? [['No time left to revoke Etherpad sessions; a background job takes them.', 'etherpad_nextcloud', 'alice', self::AUTHOR]] : [
+				['Could not queue the revocation of an account\'s remaining Etherpad sessions; they will expire on their own.', 'etherpad_nextcloud', null, self::AUTHOR],
+				['No time left to revoke Etherpad sessions; they will expire on their own.', 'etherpad_nextcloud', 'alice', self::AUTHOR],
 			], $lines);
 		}
 	}

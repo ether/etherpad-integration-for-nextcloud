@@ -119,29 +119,30 @@ class AuthorSessionRevokerTest extends TestCase {
 	}
 
 	/**
-	 * Entries Etherpad lists and cannot describe stay, as whether one is
-	 * live cannot be told. The revoke's first listing says how many, the
-	 * job's when the request made none, while it takes the others; a later
-	 * listing says nothing more.
+	 * Entries Etherpad lists and cannot describe are not deleted, as whether
+	 * one is live cannot be told. The revoke's first listing logs how many
+	 * there are, if any - the job's when the request made none -, while it
+	 * takes the others; a later listing logs nothing more. One entry is
+	 * the least that is logged, none the most that is not.
 	 */
 	public function testSaysWhatItCannotTellAtTheRevokesFirstListing(): void {
-		$client = $this->createMock(EtherpadClient::class);
-		$client->method('listSessionsOfAuthor')->willReturnCallback(static function (string $authorId, ?int $timeout = null, ?int &$unreadable = null): array {
-			$unreadable = 2;
-			return ['s.live' => ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => FixedClock::NOW + 60]];
-		});
 		$warned = [];
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->method('warning')->willReturnCallback(static function (string $message, array $context) use (&$warned): void {
 			$warned[] = [$message, $context];
 		});
 
-		foreach ([false, true] as $listed) {
+		foreach ([[false, 0], [false, 1], [true, 1]] as [$listed, $count]) {
+			$client = $this->createMock(EtherpadClient::class);
+			$client->method('listSessionsOfAuthor')->willReturnCallback(static function (string $authorId, ?int $timeout = null, ?int &$unreadable = null) use ($count): array {
+				$unreadable = $count;
+				return ['s.live' => ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => FixedClock::NOW + 60]];
+			});
 			self::assertSame(['deleted' => 1, 'failed' => false, 'ended' => false, 'listed' => true], $this->revoker($client, $logger)->revokeRest(self::AUTHOR, self::CUTOFF, $listed));
 		}
 		self::assertSame([[
 			'Left Etherpad session entries of an account that Etherpad cannot describe; they will expire on their own.',
-			['app' => 'etherpad_nextcloud', 'authorId' => self::AUTHOR, 'leftToExpire' => 2],
+			['app' => 'etherpad_nextcloud', 'authorId' => self::AUTHOR, 'leftToExpire' => 1],
 		]], $warned);
 	}
 
