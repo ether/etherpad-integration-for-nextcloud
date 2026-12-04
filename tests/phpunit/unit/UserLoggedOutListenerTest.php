@@ -24,7 +24,7 @@ use Psr\Log\LoggerInterface;
 class UserLoggedOutListenerTest extends TestCase {
 	public function testTakesTheSessionsWithTheLogout(): void {
 		$revoker = $this->createMock(PadSessionRevoker::class);
-		$revoker->expects(self::once())->method('revokeAll')->with('alice')->willReturn(2);
+		$revoker->expects(self::once())->method('revokeAll')->with('alice', false)->willReturn(2);
 
 		$this->listener($revoker)->handle(new UserLoggedOutEvent($this->user('alice')));
 	}

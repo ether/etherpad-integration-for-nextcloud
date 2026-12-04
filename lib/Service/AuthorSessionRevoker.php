@@ -40,6 +40,13 @@ class AuthorSessionRevoker {
 	 */
 	private const LISTING_MAX_BYTES = 16777216;
 
+	/**
+	 * How long a job queued for opens under way waits: an open under way
+	 * when the request listed the sessions has most often issued its own
+	 * by then.
+	 */
+	private const OPENS_UNDER_WAY_SECONDS = 60;
+
 	private const ENDED = ['deleted' => 0, 'failed' => false, 'ended' => true, 'listed' => false];
 
 	public function __construct(
@@ -80,12 +87,19 @@ class AuthorSessionRevoker {
 	/**
 	 * Queue the job for the rest of $authorId's sessions that expire by
 	 * $expiryCutoff; $listed says the revoke has listed them and said what
-	 * it could not read (revokeRest()). False when it could not be queued,
-	 * which it says. Never fails what called it.
+	 * it could not read (revokeRest()), and $afterOpensUnderWay has the job
+	 * wait OPENS_UNDER_WAY_SECONDS (PadSessionRevoker::revokeAll()). False
+	 * when it could not be queued, which it says. Never fails what called
+	 * it.
 	 */
-	public function queue(string $authorId, int $expiryCutoff, bool $listed): bool {
+	public function queue(string $authorId, int $expiryCutoff, bool $listed, bool $afterOpensUnderWay): bool {
+		$argument = RevokeAuthorSessionsJob::argument($authorId, $expiryCutoff, $listed);
 		try {
-			$this->jobList->add(RevokeAuthorSessionsJob::class, RevokeAuthorSessionsJob::argument($authorId, $expiryCutoff, $listed));
+			if ($afterOpensUnderWay) {
+				$this->jobList->scheduleAfter(RevokeAuthorSessionsJob::class, $this->timeFactory->getTime() + self::OPENS_UNDER_WAY_SECONDS, $argument);
+			} else {
+				$this->jobList->add(RevokeAuthorSessionsJob::class, $argument);
+			}
 			return true;
 		} catch (\Throwable $e) {
 			$this->logger->warning('Could not queue the revocation of an account\'s remaining Etherpad sessions; they will expire on their own.', [

@@ -31,33 +31,44 @@ class AuthorSessionRevokerTest extends TestCase {
 	private const AUTHOR = 'a.author';
 	private const CUTOFF = FixedClock::NOW + 3600;
 
-	/** Under the author and the cutoff, and whether the revoke has listed the sessions. */
+	/**
+	 * Under the author and the cutoff, and whether the revoke has listed the
+	 * sessions; due at once, or a minute out for opens under way.
+	 */
 	public function testQueuesTheJobUnderTheAuthorAndTheCutoff(): void {
 		$queued = [];
 		$jobList = $this->createMock(IJobList::class);
 		$jobList->method('add')->willReturnCallback(static function (string $job, mixed $argument) use (&$queued): void {
-			$queued[] = [$job, $argument];
+			$queued[] = [$job, $argument, null];
+		});
+		$jobList->method('scheduleAfter')->willReturnCallback(static function (string $job, int $runAfter, mixed $argument) use (&$queued): void {
+			$queued[] = [$job, $argument, $runAfter];
 		});
 		$revoker = $this->revoker($this->createMock(EtherpadClient::class), jobList: $jobList);
 
-		self::assertTrue($revoker->queue(self::AUTHOR, self::CUTOFF, false));
-		self::assertTrue($revoker->queue(self::AUTHOR, self::CUTOFF, true));
+		self::assertTrue($revoker->queue(self::AUTHOR, self::CUTOFF, false, false));
+		self::assertTrue($revoker->queue(self::AUTHOR, self::CUTOFF, true, false));
+		self::assertTrue($revoker->queue(self::AUTHOR, self::CUTOFF, true, true));
 		self::assertSame([
-			[RevokeAuthorSessionsJob::class, ['authorId' => self::AUTHOR, 'expiryCutoff' => self::CUTOFF]],
-			[RevokeAuthorSessionsJob::class, ['authorId' => self::AUTHOR, 'expiryCutoff' => self::CUTOFF, 'listed' => true]],
+			[RevokeAuthorSessionsJob::class, ['authorId' => self::AUTHOR, 'expiryCutoff' => self::CUTOFF], null],
+			[RevokeAuthorSessionsJob::class, ['authorId' => self::AUTHOR, 'expiryCutoff' => self::CUTOFF, 'listed' => true], null],
+			[RevokeAuthorSessionsJob::class, ['authorId' => self::AUTHOR, 'expiryCutoff' => self::CUTOFF, 'listed' => true], FixedClock::NOW + 60],
 		], $queued);
 	}
 
 	public function testAJobThatCannotBeQueuedSaysSo(): void {
 		$jobList = $this->createMock(IJobList::class);
 		$jobList->method('add')->willThrowException(new \RuntimeException('database went away'));
+		$jobList->method('scheduleAfter')->willThrowException(new \RuntimeException('database went away'));
 		$logger = $this->createMock(LoggerInterface::class);
-		$logger->expects(self::once())->method('warning')->with(
+		$logger->expects(self::exactly(2))->method('warning')->with(
 			'Could not queue the revocation of an account\'s remaining Etherpad sessions; they will expire on their own.',
 			self::callback(static fn (array $context): bool => $context['app'] === 'etherpad_nextcloud' && $context['authorId'] === self::AUTHOR && isset($context['error'])),
 		);
 
-		self::assertFalse($this->revoker($this->createMock(EtherpadClient::class), $logger, $jobList)->queue(self::AUTHOR, self::CUTOFF, false));
+		$revoker = $this->revoker($this->createMock(EtherpadClient::class), $logger, $jobList);
+		self::assertFalse($revoker->queue(self::AUTHOR, self::CUTOFF, false, false));
+		self::assertFalse($revoker->queue(self::AUTHOR, self::CUTOFF, false, true));
 	}
 
 	/**
