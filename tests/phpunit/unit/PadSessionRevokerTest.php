@@ -148,12 +148,11 @@ class PadSessionRevokerTest extends TestCase {
 	}
 
 	/**
-	 * Only the sessions issued by the second the revoke begins: a later
-	 * login's, in another browser while the logout runs - the listing
-	 * takes a second here -, keeps its own and is not left behind either.
+	 * One issued after the revoke began, which the listing still shows - it
+	 * takes a second here -, goes too, and first, as no job would take it.
 	 * Nothing left, no job.
 	 */
-	public function testASessionIssuedAfterTheRevokeBeganStays(): void {
+	public function testASessionIssuedWhileTheRevokeListsGoesToo(): void {
 		$clock = new FixedClock();
 		$client = $this->createMock(EtherpadClient::class);
 		$client->method('listSessionsOfAuthor')->willReturnCallback(static function () use ($clock): array {
@@ -163,24 +162,28 @@ class PadSessionRevokerTest extends TestCase {
 				's.bythen' => ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => FixedClock::NOW + PadSessionService::SESSION_TTL_SECONDS],
 			];
 		});
-		$client->expects(self::once())->method('deleteSession')->with('s.bythen');
+		$tried = [];
+		$client->method('deleteSession')->willReturnCallback(static function (string $id) use (&$tried): void {
+			$tried[] = $id;
+		});
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects(self::never())->method('warning');
-		$logger->expects(self::once())->method('info')->with('Revoked Etherpad sessions.', self::callback(static fn (array $context): bool => $context['count'] === 1 && $context['leftToExpire'] === 0));
+		$logger->expects(self::once())->method('info')->with('Revoked Etherpad sessions.', self::callback(static fn (array $context): bool => $context['count'] === 2 && $context['leftToExpire'] === 0));
 		$queued = [];
 
-		self::assertSame(1, $this->revoker($client, logger: $logger, queued: $queued, clock: $clock)->revokeAll('alice'));
+		self::assertSame(2, $this->revoker($client, logger: $logger, queued: $queued, clock: $clock)->revokeAll('alice'));
+		self::assertSame(['s.later', 's.bythen'], $tried);
 		self::assertSame([], $queued);
 	}
 
 	/**
-	 * The sessions this browser carries go past the cutoff too: the cookie
-	 * held them before the logout, though a server whose clock runs ahead
-	 * issued them past it - an hour, beyond any allowance for skew. The
-	 * others go by the cutoff, and an expired one in the cookie is not
-	 * tried.
+	 * Every live session the listing shows goes, past the cutoff too: one
+	 * the cookie held before the logout, though a server whose clock runs
+	 * ahead issued it past the cutoff - an hour, beyond any allowance for
+	 * skew -, and one valid a few seconds past it. An expired one in the
+	 * cookie is not tried.
 	 */
-	public function testTakesTheCarriedSessionsPastTheCutoffToo(): void {
+	public function testTakesEveryLiveSessionPastTheCutoffToo(): void {
 		$pastIt = FixedClock::NOW + PadSessionService::SESSION_TTL_SECONDS + 3600;
 		$client = $this->createMock(EtherpadClient::class);
 		$client->method('listSessionsOfAuthor')->willReturn([
@@ -188,29 +191,35 @@ class PadSessionRevokerTest extends TestCase {
 			's.inthecookie' => ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => $pastIt],
 			's.expired' => ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => FixedClock::NOW - 3600],
 		]);
-		$client->expects(self::once())->method('deleteSession')->with('s.inthecookie');
+		$tried = [];
+		$client->method('deleteSession')->willReturnCallback(static function (string $id) use (&$tried): void {
+			$tried[] = $id;
+		});
 		$queued = [];
 
-		self::assertSame(1, $this->revoker($client, carriedIds: ['s.inthecookie', 's.expired'], queued: $queued)->revokeAll('alice'));
+		self::assertSame(2, $this->revoker($client, carriedIds: ['s.inthecookie', 's.expired'], queued: $queued)->revokeAll('alice'));
+		self::assertSame(['s.inthecookie', 's.later'], $tried);
 		self::assertSame([], $queued);
 	}
 
 	/**
-	 * A carried session past the cutoff the request cannot delete is left
-	 * to expire: the job knows no cookie, and takes only what the cutoff
-	 * allows. Only what it takes queues it.
+	 * A session past the cutoff the request cannot delete is left to
+	 * expire, carried or not: the job takes only what the cutoff allows.
+	 * Only what it takes queues it, and the line says what goes where.
 	 */
-	public function testACarriedSessionPastTheCutoffIsLeftToExpire(): void {
+	public function testASessionPastTheCutoffIsLeftToExpire(): void {
 		$pastIt = FixedClock::NOW + PadSessionService::SESSION_TTL_SECONDS + 3600;
 		$cases = [
-			'alone' => [[], [], ['Revoked no Etherpad sessions; they will expire on their own.', null, 1]],
+			'alone' => [[], ['s.inthecookie'], [], ['Revoked no Etherpad sessions; they will expire on their own.', null, 1]],
+			'not carried' => [[], [], [], ['Revoked no Etherpad sessions; they will expire on their own.', null, 1]],
 			'beside one the job takes' => [
 				['s.other' => ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => FixedClock::NOW + 3600]],
+				['s.inthecookie'],
 				[self::JOB],
-				['Revoked no Etherpad sessions yet; a background job takes them.', 1, 1],
+				['Revoked no Etherpad sessions yet; a background job takes some, the rest will expire on their own.', 1, 1],
 			],
 		];
-		foreach ($cases as $case => [$others, $jobs, $line]) {
+		foreach ($cases as $case => [$others, $carried, $jobs, $line]) {
 			$client = $this->createMock(EtherpadClient::class);
 			$client->method('listSessionsOfAuthor')->willReturn(['s.inthecookie' => ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => $pastIt]] + $others);
 			$client->method('deleteSession')->willThrowException(new EtherpadRefusedException('Etherpad API error (deleteSession): internal error'));
@@ -223,32 +232,33 @@ class PadSessionRevokerTest extends TestCase {
 			});
 			$queued = [];
 
-			self::assertSame(0, $this->revoker($client, logger: $logger, carriedIds: ['s.inthecookie'], queued: $queued)->revokeAll('alice'), $case);
+			self::assertSame(0, $this->revoker($client, logger: $logger, carriedIds: $carried, queued: $queued)->revokeAll('alice'), $case);
 			self::assertSame($jobs, $queued, $case);
 			self::assertSame([$line], $lines, $case);
 		}
 	}
 
 	/**
-	 * The carried sessions past the cutoff, the other carried ones, then
-	 * the rest: one ceiling of 25 attempts over both parts, and what each
-	 * leaves counted where it goes - all of it to expire when no job can
-	 * be queued.
+	 * Those past the cutoff, then those issued by it, each part the carried
+	 * ones first and then the latest to expire, as the listing comes
+	 * oldest first: one ceiling of 25 attempts over both parts, and what
+	 * each leaves counted where it goes - all of it to expire when no job
+	 * can be queued.
 	 */
 	public function testBothPartsShareTheCeilingAndTheCount(): void {
 		$pastIt = FixedClock::NOW + PadSessionService::SESSION_TTL_SECONDS + 3600;
 		$sessions = [];
 		for ($i = 0; $i < 30; $i++) {
-			$sessions['s.other' . $i] = ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => FixedClock::NOW + 3600];
+			$sessions['s.other' . $i] = ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => FixedClock::NOW + 3600 + $i];
 		}
 		foreach (['s.carried0', 's.carried1'] as $id) {
-			$sessions[$id] = ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => FixedClock::NOW + 3600];
+			$sessions[$id] = ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => FixedClock::NOW + 60];
 		}
-		foreach (['s.past0', 's.past1', 's.past2'] as $id) {
-			$sessions[$id] = ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => $pastIt];
+		foreach (['s.past0', 's.past1', 's.past2', 's.past3'] as $i => $id) {
+			$sessions[$id] = ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => $pastIt + $i];
 		}
-		$expected = ['s.past0', 's.past1', 's.past2', 's.carried0', 's.carried1'];
-		for ($i = 0; $i < 20; $i++) {
+		$expected = ['s.past1', 's.past0', 's.past3', 's.past2', 's.carried0', 's.carried1'];
+		for ($i = 29; $i > 10; $i--) {
 			$expected[] = 's.other' . $i;
 		}
 		foreach ([true, false] as $queues) {
@@ -271,9 +281,9 @@ class PadSessionRevokerTest extends TestCase {
 			});
 			$queued = [];
 
-			self::assertSame(22, $this->revoker($client, logger: $logger, carriedIds: ['s.carried0', 's.past0', 's.carried1', 's.past1', 's.past2'], queued: $queued, queues: $queues)->revokeAll('alice'));
+			self::assertSame(21, $this->revoker($client, logger: $logger, carriedIds: ['s.carried0', 's.past0', 's.carried1', 's.past1'], queued: $queued, queues: $queues)->revokeAll('alice'));
 			self::assertSame($expected, $tried);
-			self::assertSame($queues ? [[22, 10, 5]] : [[22, null, 15]], $lines);
+			self::assertSame($queues ? [[21, 11, 6]] : [[21, null, 17]], $lines);
 			self::assertSame($queues ? [self::JOB] : [], $queued);
 		}
 	}
@@ -287,7 +297,7 @@ class PadSessionRevokerTest extends TestCase {
 		$pastIt = FixedClock::NOW + PadSessionService::SESSION_TTL_SECONDS + 3600;
 		$cases = [
 			'out of time' => [2, false, ['s.past0'], ['Revoked Etherpad sessions.', 3, 1]],
-			'twenty refusals' => [21, true, array_map(static fn (int $i): string => 's.past' . $i, range(0, 19)), ['Revoked no Etherpad sessions yet; a background job takes them.', 3, 21]],
+			'twenty refusals' => [21, true, array_map(static fn (int $i): string => 's.past' . $i, range(0, 19)), ['Revoked no Etherpad sessions yet; a background job takes some, the rest will expire on their own.', 3, 21]],
 		];
 		foreach ($cases as $case => [$pastCount, $refuses, $expected, $line]) {
 			$clock = new FixedClock();
@@ -1388,7 +1398,7 @@ class PadSessionRevokerTest extends TestCase {
 
 	/**
 	 * A group that cannot be queued goes to no job: what it left expires,
-	 * and the line says so - not that a job takes it.
+	 * and the line says so - not that a job takes all of it.
 	 */
 	public function testAGroupThatCannotBeQueuedIsNotSaidToGoToTheJob(): void {
 		$client = $this->createMock(EtherpadClient::class);
@@ -1406,7 +1416,7 @@ class PadSessionRevokerTest extends TestCase {
 
 		$this->revoker($client, logger: $logger, groupSessions: $groupSessions)->revokeForPads(['g.AAAAAAAAAAAAAAAA$pad', 'g.BBBBBBBBBBBBBBBB$pad']);
 
-		self::assertSame([['Revoked no Etherpad sessions yet; a background job takes them.', 1, 1, 1]], $lines);
+		self::assertSame([['Revoked no Etherpad sessions yet; a background job takes some, the rest will expire on their own.', 1, 1, 1]], $lines);
 	}
 
 	/**

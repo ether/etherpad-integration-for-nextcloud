@@ -40,8 +40,8 @@ Sessions are left to expire, within six hours unless the pad goes first, when:
 
 - a job could not be queued;
 - a run gives up, or the account's job ends early ("The account's job");
-- the request cannot delete a session past the cutoff in the cookie of the
-  browser that logs out ("Known gaps");
+- the request of a logout, a delete or a disable leaves a session valid past
+  its cutoff, which no job takes ("Known gaps");
 - a file's removal is not seen: moved to a trash under new ids, on a storage
   with a wrapped cache, or reported under the wrong ids (see "Deleted for
   good" in [deleting-pads.md](deleting-pads.md)).
@@ -143,19 +143,24 @@ browser. That is deliberate: a cookie copied off the machine cannot be
 narrowed down by the cookie you can see, and a shared computer is exactly the
 case where the copy you can see is not the only one.
 
-What is live is revoked within the budget below, starting with the sessions
-this browser carries: the listing arrives oldest first, and the ceiling would
-otherwise spend itself before reaching the one in the cookie of the person who
-just logged out. What is left over, skipped or refused, is counted and logged,
-and goes to the account's job (below) as far as it is issued by the cutoff.
+What is live is revoked within the budget below: first the sessions valid past
+the cutoff (below), which no job takes, then those issued by it. In each, the
+sessions this browser carries go first, then the latest to expire: the listing
+arrives oldest first, and the ceiling would otherwise spend itself before
+reaching the one in the cookie of the person who just logged out, or of
+whoever is at a pad now. What is left over, skipped or refused, is counted and
+logged; what is issued by the cutoff goes to the account's job (below), the
+rest expires.
 
-A revoke takes the sessions issued by the second it begins, and none later:
-each session of an account is issued for six hours by Nextcloud's clock, so
-those valid until six hours from then at the latest
-(`AuthorSessionRevoker::cutoff()`). A login in another browser after a
-logout, or an account enabled again, keeps its new sessions; an open in the
-same second loses its own, and the next open makes another. That holds for
-sessions issued by servers whose clocks agree ("Known gaps").
+The job takes the sessions issued by the second the revoke begins, and none
+later: each session of an account is issued for six hours by Nextcloud's
+clock, so those valid until six hours from then at the latest
+(`AuthorSessionRevoker::cutoff()`). A login in another browser after a logout,
+or an account enabled again, keeps its new sessions; an open in the same
+second loses its own, and so does one in the request's own seconds before it
+lists, as the request takes every live session it lists. The next open makes
+another. That holds for sessions issued by servers whose clocks agree ("Known
+gaps").
 
 A session counts as expired only five minutes after its `validUntil`, an
 allowance for clock skew: Etherpad judges `validUntil` by its own clock, so a
@@ -181,7 +186,7 @@ Disabling an account revokes its own sessions the same way, once Nextcloud
 reports the change (`UserChangedEvent` for `enabled`), from the user
 management or `occ user:disable`. The account's settings stay, so its author
 is still found; enabling it again gives nothing back. Without the account's
-cookie in the request, the oldest sessions go first. Those its files are
+cookie in the request, the latest to expire go first. Those its files are
 shared with keep theirs: where Nextcloud hides the shares of a disabled account
 (`hide_disabled_user_shares` of `files_sharing`), their sessions run until
 they expire, as after a share revoked. An account that a backend blocks on
@@ -191,21 +196,21 @@ and keeps its sessions until they expire.
 ### The account's job
 
 `RevokeAuthorSessionsJob` (`AuthorSessionRevoker`) is queued when a logout, a
-delete or a disable left live sessions issued by the cutoff, or could not list
-them. It runs under the account's Etherpad author and the revoke's cutoff, so
-a deleted account's sessions go too. A pass lists the author's sessions, then
-deletes the live ones issued by the cutoff, the latest to expire first. A pass
-that deleted some is followed by another a minute later. The job ends when a
-pass finds none left, or Etherpad does not know the author; from the cutoff
-and the five-minute allowance on none can be live, and it ends without asking.
-A pass that fails or deletes nothing is retried after 1, 5 and 15 minutes,
-counted from the first again after one that deletes some; then the job gives
-up, says so in the log, and the rest expires. A listing past 16 MiB, about
-150,000 sessions, ends the job at once with a warning: reading it could take
-more memory than PHP has, and no retry would read less. One just under it
-takes about 170 MiB to read, within the 512 MB Nextcloud recommends; a lower
-`memory_limit` can stop the cron run before the warning, and as Nextcloud has
-taken the job by then, nothing retries.
+delete or a disable left live sessions issued by the cutoff, had no time to
+list them, or could not list them. It runs under the account's Etherpad author
+and the revoke's cutoff, so a deleted account's sessions go too. A pass lists
+the author's sessions, then deletes the live ones issued by the cutoff, the
+latest to expire first. A pass that deleted some is followed by another a
+minute later. The job ends when a pass finds none left, or Etherpad does not
+know the author; from the cutoff and the five-minute allowance on none can be
+live, and it ends without asking. A pass that fails or deletes nothing is
+retried after 1, 5 and 15 minutes, counted from the first again after one that
+deletes some; then the job gives up, says so in the log, and the rest expires.
+A listing past 16 MiB, about 150,000 sessions, ends the job at once with a
+warning: reading it could take more memory than PHP has, and no retry would
+read less. One just under it takes about 170 MiB to read, within the 512 MB
+Nextcloud recommends; a lower `memory_limit` can stop the cron run before the
+warning, and as Nextcloud has taken the job by then, nothing retries.
 
 Entries Etherpad lists and cannot describe go to no job: whether one is live
 cannot be told. The revoke's first listing counts them as left to expire: the
@@ -337,13 +342,12 @@ stays, as a new login's does. A file's delete catches them, through its
 group's job ("The group's job").
 
 **The cutoff goes by the clock of the server the revoke runs on.** With
-several Nextcloud servers whose clocks are apart, a session issued just
-before the revoke by one running ahead is valid past the cutoff, and stays;
-one issued just after it by one running behind is not, and the job takes it
-from a login that came later. Either window is as wide as the clocks are
-apart. The sessions the browser that logs out carries go past the cutoff
-too, but only in the request: the job knows no cookie, so one past the
-cutoff that the request leaves, or could not list, expires on its own.
+several Nextcloud servers whose clocks are apart, a session issued just before
+the revoke by one running ahead is valid past the cutoff: the request takes
+it, but no job does, so left by the request, or not listed, it expires on its
+own. One issued just after the revoke by one running behind is not past the
+cutoff, and the job takes it from a login that came later. Either window is as
+wide as the clocks are apart.
 
 **Two Nextclouds pointed at one Etherpad share an author.** The mapper is
 `nc:<uid>`, which Etherpad stores globally, so a logout, a deleted or a

@@ -31,6 +31,17 @@ class RevokeAuthorSessionsJob extends ResumingJob {
 		parent::__construct($time, $jobList, $logger);
 	}
 
+	/**
+	 * The argument for the rest of $authorId's sessions that expire by
+	 * $expiryCutoff, and $listed as revokeRest() takes it: the revoke that
+	 * queues the job and each pass build it here.
+	 *
+	 * @return array{authorId: string, expiryCutoff: int, listed?: true}
+	 */
+	public static function argument(string $authorId, int $expiryCutoff, bool $listed): array {
+		return ['authorId' => $authorId, 'expiryCutoff' => $expiryCutoff] + ($listed ? ['listed' => true] : []);
+	}
+
 	protected function pass(array $argument): ?array {
 		$authorId = $argument['authorId'] ?? null;
 		$expiryCutoff = filter_var($argument['expiryCutoff'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
@@ -42,7 +53,7 @@ class RevokeAuthorSessionsJob extends ResumingJob {
 			return null;
 		}
 		return [
-			'next' => ['authorId' => $authorId, 'expiryCutoff' => $expiryCutoff] + ($pass['listed'] ? ['listed' => true] : []),
+			'next' => self::argument($authorId, $expiryCutoff, $pass['listed']),
 			'progress' => $pass['deleted'] > 0,
 			'failed' => $pass['failed'],
 			'context' => ['authorId' => $authorId],

@@ -86,7 +86,7 @@ class AuthorSessionRevoker {
 	 */
 	public function queue(string $authorId, int $expiryCutoff, bool $listed): bool {
 		try {
-			$this->jobList->add(RevokeAuthorSessionsJob::class, ['authorId' => $authorId, 'expiryCutoff' => $expiryCutoff] + ($listed ? ['listed' => true] : []));
+			$this->jobList->add(RevokeAuthorSessionsJob::class, RevokeAuthorSessionsJob::argument($authorId, $expiryCutoff, $listed));
 			return true;
 		} catch (\Throwable $e) {
 			$this->logger->warning('Could not queue the revocation of an account\'s remaining Etherpad sessions; they will expire on their own.', [

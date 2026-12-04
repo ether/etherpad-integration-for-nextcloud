@@ -73,9 +73,11 @@ class PadSessionRevoker {
 	 * see, and the case this exists for — a shared computer — is exactly
 	 * the case where the copy you can see is not the only one.
 	 *
-	 * Every one issued by the second this begins, and none later
-	 * (AuthorSessionRevoker); those this browser carries go past the
-	 * cutoff too (toRevoke()).
+	 * The request takes every live one its listing shows, one issued in
+	 * its own few seconds too; the job only those issued by the second this
+	 * begins (AuthorSessionRevoker), so that a later login keeps its own.
+	 * Those valid past that cutoff go first, as no job takes them
+	 * (toRevoke()).
 	 *
 	 * Best effort, and bounded: it runs beside something someone asked for,
 	 * so it may neither fail nor hang on an unreachable pad server. A user
@@ -104,7 +106,8 @@ class PadSessionRevoker {
 		// database round trip, and may have taken the budget.
 		$timeout = $budget->nextCallTimeout();
 		if ($timeout === null) {
-			$this->logger->warning($this->authorSessions->queue($authorId, $expiryCutoff, false)
+			$queued = $this->authorSessions->queue($authorId, $expiryCutoff, false);
+			$this->logger->warning($queued
 				? 'No time left to revoke Etherpad sessions; a background job takes them.'
 				: 'No time left to revoke Etherpad sessions; they will expire on their own.', [
 					'app' => 'etherpad_nextcloud',
@@ -122,7 +125,8 @@ class PadSessionRevoker {
 				return 0;
 			}
 			$this->apiErrorLog->reportIfKeyRejected($e);
-			$this->logger->warning($this->authorSessions->queue($authorId, $expiryCutoff, false)
+			$queued = $this->authorSessions->queue($authorId, $expiryCutoff, false);
+			$this->logger->warning($queued
 				? 'Could not list the Etherpad sessions to revoke; a background job takes them.'
 				: 'Could not list the Etherpad sessions to revoke; they will expire on their own.', [
 					'app' => 'etherpad_nextcloud',
@@ -134,11 +138,9 @@ class PadSessionRevoker {
 
 		$tally = self::emptyTally();
 		[$pastCutoff, $issued] = $this->toRevoke($sessions, $expiryCutoff);
-		// Past the cutoff, so all live.
-		$this->deleteLive($pastCutoff, $budget, $context, $tally);
-		$expiring = $tally['left'];
-		$this->deleteLive($this->live($issued), $budget, $context, $tally);
-		$toTheJob = $tally['left'] - $expiring;
+		// Past the cutoff, so all live, and what is left of them expires.
+		$expiring = $this->deleteLive($pastCutoff, $budget, $context, $tally);
+		$toTheJob = $this->deleteLive($this->live($issued), $budget, $context, $tally);
 		// Ids the index lists that Etherpad cannot describe go to no job:
 		// whether one is live cannot be told, and one with no record at all
 		// deleteSession answers as not existing. They belong in the number
@@ -323,12 +325,15 @@ class PadSessionRevoker {
 	 * @param array<array-key,array{groupID:string,validUntil:int}> $sessions
 	 * @param array<string,mixed> $context
 	 * @param array{attempted: int, revoked: int, left: int} $tally
+	 * @return int how many of $sessions are left
 	 */
-	private function deleteLive(array $sessions, RunBudget $budget, array $context, array &$tally, int $ceiling = self::MAX_PER_REQUEST): void {
+	private function deleteLive(array $sessions, RunBudget $budget, array $context, array &$tally, int $ceiling = self::MAX_PER_REQUEST): int {
 		$run = $this->deletes->within($budget, $sessions, $ceiling - $tally['attempted'], $context, 'Could not revoke an Etherpad session.');
+		$left = count($sessions) - $run['handled'];
 		$tally['attempted'] += $run['attempted'];
 		$tally['revoked'] += $run['deleted'];
-		$tally['left'] += count($sessions) - $run['handled'];
+		$tally['left'] += $left;
+		return $left;
 	}
 
 	/**
@@ -356,46 +361,43 @@ class PadSessionRevoker {
 			// the failure an admin would be grepping for — a logout that
 			// removed nothing because the pad server was slow — and it must
 			// not read like the opposite.
-			$this->logger->warning($queued
-				? 'Revoked no Etherpad sessions yet; a background job takes them.'
-				: 'Revoked no Etherpad sessions; they will expire on their own.', [
-					'app' => 'etherpad_nextcloud',
-					...$context,
-					...$left,
-				]);
+			$this->logger->warning(match (true) {
+				!$queued => 'Revoked no Etherpad sessions; they will expire on their own.',
+				($left['leftToExpire'] ?? 0) > 0 => 'Revoked no Etherpad sessions yet; a background job takes some, the rest will expire on their own.',
+				default => 'Revoked no Etherpad sessions yet; a background job takes them.',
+			}, [
+				'app' => 'etherpad_nextcloud',
+				...$context,
+				...$left,
+			]);
 		}
 
 		return $revoked;
 	}
 
 	/**
-	 * The sessions this revoke takes, in two parts: those this browser is
-	 * carrying past $expiryCutoff, which no job takes, then those issued by
-	 * it (AuthorSessionRevoker::issuedBy()), the carried ones first.
+	 * The sessions this revoke takes, in two parts: those valid past
+	 * $expiryCutoff, which no job takes, then those issued by it
+	 * (AuthorSessionRevoker::issuedBy()). In each, the ones this browser
+	 * carries come first, then the latest to expire.
 	 *
-	 * The carried ones go past the cutoff too: the cookie held them before
-	 * this began, so they were issued before it, though a server whose
-	 * clock runs ahead gave them a later `validUntil`. First, as the
-	 * listing arrives roughly in the order the sessions were made, and the
-	 * ceiling would spend itself on the oldest and leave the newest - the
-	 * one in the cookie of the person who just logged out.
+	 * The listing arrives roughly in the order the sessions were made, and
+	 * the ceiling would spend itself on the oldest and leave the newest:
+	 * the one in the cookie of the person who just logged out, and most
+	 * often that of whoever is at a pad now.
 	 *
 	 * @param array<string,array{groupID:string,validUntil:int}> $sessions
 	 * @return array{0: array<string,array{groupID:string,validUntil:int}>, 1: array<string,array{groupID:string,validUntil:int}>}
 	 */
 	private function toRevoke(array $sessions, int $expiryCutoff): array {
-		$issued = AuthorSessionRevoker::issuedBy($sessions, $expiryCutoff);
-		$pastCutoff = [];
-		$carried = [];
-		foreach ($this->padSessionService->carriedSessionIds() as $sessionId) {
-			if (isset($issued[$sessionId])) {
-				$carried[$sessionId] = $issued[$sessionId];
-			} elseif (isset($sessions[$sessionId])) {
-				$pastCutoff[$sessionId] = $sessions[$sessionId];
-			}
-		}
+		$issued = SessionDeletes::latestFirst(AuthorSessionRevoker::issuedBy($sessions, $expiryCutoff));
+		$pastCutoff = SessionDeletes::latestFirst(array_diff_key($sessions, $issued));
+		$carried = array_flip($this->padSessionService->carriedSessionIds());
 
-		return [$pastCutoff, $carried + $issued];
+		return [
+			array_intersect_key($pastCutoff, $carried) + $pastCutoff,
+			array_intersect_key($issued, $carried) + $issued,
+		];
 	}
 
 }
