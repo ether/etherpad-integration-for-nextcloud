@@ -67,7 +67,7 @@ class AuthorSessionRevoker {
 
 	/**
 	 * The ones among $sessions valid until $expiryCutoff at the latest: what
-	 * a revoke with that cutoff takes.
+	 * the account's job with that cutoff takes.
 	 *
 	 * @template K of array-key
 	 * @param array<K,array{groupID:string,validUntil:int}> $sessions

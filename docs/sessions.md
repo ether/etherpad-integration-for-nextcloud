@@ -143,14 +143,14 @@ browser. That is deliberate: a cookie copied off the machine cannot be
 narrowed down by the cookie you can see, and a shared computer is exactly the
 case where the copy you can see is not the only one.
 
-What is live is revoked within the budget below: first the sessions valid past
-the cutoff (below), which no job takes, then those issued by it. In each, the
-sessions this browser carries go first, then the latest to expire: the listing
-arrives oldest first, and the ceiling would otherwise spend itself before
-reaching the one in the cookie of the person who just logged out, or of
-whoever is at a pad now. What is left over, skipped or refused, is counted and
-logged; what is issued by the cutoff goes to the account's job (below), the
-rest expires.
+What is live is revoked within the budget below: first the sessions this
+browser carries, then the others; of each, first those valid past the cutoff
+(below), which no job takes, then those issued by it, the latest to expire
+first. The listing arrives oldest first, and the ceiling would otherwise spend
+itself before reaching the one in the cookie of the person who just logged
+out, or of whoever is at a pad now. What is left over, skipped or refused, is
+counted and logged; what is issued by the cutoff goes to the account's job
+(below), the rest expires.
 
 The job takes the sessions issued by the second the revoke begins, and none
 later: each session of an account is issued for six hours by Nextcloud's
@@ -158,7 +158,7 @@ clock, so those valid until six hours from then at the latest
 (`AuthorSessionRevoker::cutoff()`). A login in another browser after a logout,
 or an account enabled again, keeps its new sessions; an open in the same
 second loses its own, and so does one in the request's own seconds before it
-lists, as the request takes every live session it lists. The next open makes
+lists, as the request does not stop at the cutoff. The next open makes
 another. That holds for sessions issued by servers whose clocks agree ("Known
 gaps").
 
@@ -343,7 +343,7 @@ group's job ("The group's job").
 
 **The cutoff goes by the clock of the server the revoke runs on.** With
 several Nextcloud servers whose clocks are apart, a session issued just before
-the revoke by one running ahead is valid past the cutoff: the request takes
+the revoke by one running ahead is valid past the cutoff: the request tries
 it, but no job does, so left by the request, or not listed, it expires on its
 own. One issued just after the revoke by one running behind is not past the
 cutoff, and the job takes it from a login that came later. Either window is as

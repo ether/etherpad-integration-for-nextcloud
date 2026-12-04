@@ -35,11 +35,11 @@ class PadSessionRevoker {
 	private const BUDGET_SECONDS = 2.0;
 
 	/**
-	 * At least every id a cookie can hold: a lower ceiling would leave the
-	 * tail of what the browser holds - on a shared computer, the next
-	 * user's way in. The carried sessions go first within each part of
-	 * toRevoke(), but the first part, past the cutoff, can spend the
-	 * ceiling before the carried ones of the second are reached. Derived
+	 * At least every id a cookie can hold: the carried sessions go first
+	 * (toRevoke()), and a lower ceiling would leave the tail of what the
+	 * browser holds - on a shared computer, the next user's way in. Only
+	 * the budget - its time, or an Etherpad refusing or not answering -
+	 * ends a revoke before every live carried session is tried. Derived
 	 * rather than repeated, because two 25s in two classes are a
 	 * coincidence a reader has to verify and a maintainer can break.
 	 */
@@ -76,11 +76,12 @@ class PadSessionRevoker {
 	 * Best effort, and bounded: it runs beside something someone asked for,
 	 * so it may neither fail nor hang on an unreachable pad server, and a
 	 * user who opened pads all morning holds a live session per open, each
-	 * a call of its own. One budget covers the listing and the deletes. The
-	 * request tries every live session it lists, those past the expiry
-	 * cutoff first, as no job takes them (toRevoke()). What it leaves
-	 * within the cutoff goes to the account's job (AuthorSessionRevoker)
-	 * where one can be queued; the rest expires on its own.
+	 * a call of its own. One budget covers the listing and the deletes.
+	 * Within it and MAX_PER_REQUEST, the request tries the live sessions it
+	 * lists, past the expiry cutoff too, in the order of toRevoke(). What
+	 * it leaves within the cutoff goes to the account's job
+	 * (AuthorSessionRevoker) where one can be queued; the rest expires on
+	 * its own.
 	 *
 	 * @return int how many were removed
 	 */
@@ -131,10 +132,11 @@ class PadSessionRevoker {
 		}
 
 		$tally = self::emptyTally();
-		[$pastCutoff, $issued] = $this->toRevoke($sessions, $expiryCutoff);
-		// Past the cutoff, so all live, and what is left of them expires.
-		$expiring = $this->deleteLive($pastCutoff, $budget, $context, $tally);
-		$toTheJob = $this->deleteLive($this->live($issued), $budget, $context, $tally);
+		[$carriedPast, $carriedIssued, $otherPast, $otherIssued] = $this->toRevoke($sessions, $expiryCutoff);
+		$expiring = $this->deleteLive($carriedPast, $budget, $context, $tally);
+		$toTheJob = $this->deleteLive($carriedIssued, $budget, $context, $tally);
+		$expiring += $this->deleteLive($otherPast, $budget, $context, $tally);
+		$toTheJob += $this->deleteLive($otherIssued, $budget, $context, $tally);
 		// Entries Etherpad lists and cannot describe go to no job: whether
 		// one is live cannot be told. The line below counts them as left to
 		// expire, and `listed` keeps the job from logging them again.
@@ -368,27 +370,31 @@ class PadSessionRevoker {
 	}
 
 	/**
-	 * The sessions this revoke takes, in two parts: those valid past
+	 * The live sessions this revoke takes, in four parts: those this
+	 * browser carries, then the others; of each, first those valid past
 	 * $expiryCutoff, which no job takes, then those issued by it
-	 * (AuthorSessionRevoker::issuedBy()). In each, the ones this browser
-	 * carries come first, then the latest to expire.
+	 * (AuthorSessionRevoker::issuedBy()). Each part goes the latest to
+	 * expire first.
 	 *
 	 * The listing arrives roughly in the order the sessions were made, and
-	 * the ceiling would spend itself on the oldest and leave the newest:
-	 * the one in the cookie of the person who just logged out, and most
-	 * often that of whoever is at a pad now.
+	 * the ceiling would spend itself on the oldest. The carried ones are
+	 * in front of the person who just logged out; the latest to expire is
+	 * most often whoever is at a pad now.
 	 *
 	 * @param array<string,array{groupID:string,validUntil:int}> $sessions
-	 * @return array{0: array<string,array{groupID:string,validUntil:int}>, 1: array<string,array{groupID:string,validUntil:int}>}
+	 * @return array{0: array<array-key,array{groupID:string,validUntil:int}>, 1: array<array-key,array{groupID:string,validUntil:int}>, 2: array<array-key,array{groupID:string,validUntil:int}>, 3: array<array-key,array{groupID:string,validUntil:int}>}
 	 */
 	private function toRevoke(array $sessions, int $expiryCutoff): array {
-		$issued = SessionDeletes::latestFirst(AuthorSessionRevoker::issuedBy($sessions, $expiryCutoff));
-		$pastCutoff = SessionDeletes::latestFirst(array_diff_key($sessions, $issued));
+		$live = $this->live($sessions);
+		$issued = SessionDeletes::latestFirst(AuthorSessionRevoker::issuedBy($live, $expiryCutoff));
+		$pastCutoff = SessionDeletes::latestFirst(array_diff_key($live, $issued));
 		$carried = array_flip($this->padSessionService->carriedSessionIds());
 
 		return [
-			array_intersect_key($pastCutoff, $carried) + $pastCutoff,
-			array_intersect_key($issued, $carried) + $issued,
+			array_intersect_key($pastCutoff, $carried),
+			array_intersect_key($issued, $carried),
+			array_diff_key($pastCutoff, $carried),
+			array_diff_key($issued, $carried),
 		];
 	}
 

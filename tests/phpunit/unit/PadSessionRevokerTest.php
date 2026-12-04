@@ -240,25 +240,26 @@ class PadSessionRevokerTest extends TestCase {
 
 	/**
 	 * The listing comes oldest first and must not decide the order: the
-	 * carried sessions expire before the others here, and the rest are
-	 * listed in the order they expire, so a part taken in the listing's
-	 * order, or without the carried ones first, would show. Both parts
-	 * share one ceiling of 25 attempts and count what they leave apart -
-	 * all of it to expire when no job can be queued.
+	 * carried sessions expire before the others here, and each kind is
+	 * listed, and carried, in the order it expires, so a part taken in the
+	 * listing's or the cookie's order, or a carried one behind the others,
+	 * would show. The four parts share one ceiling of 25 attempts and count
+	 * what they leave apart - all of it to expire when no job can be
+	 * queued.
 	 */
-	public function testBothPartsShareTheCeilingAndTheCount(): void {
+	public function testTheFourPartsShareTheCeilingAndTheCount(): void {
 		$pastIt = FixedClock::NOW + PadSessionService::SESSION_TTL_SECONDS + 3600;
 		$sessions = [];
 		for ($i = 0; $i < 30; $i++) {
 			$sessions['s.other' . $i] = ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => FixedClock::NOW + 3600 + $i];
 		}
-		foreach (['s.carried0', 's.carried1'] as $id) {
-			$sessions[$id] = ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => FixedClock::NOW + 60];
+		foreach (['s.carried0', 's.carried1'] as $i => $id) {
+			$sessions[$id] = ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => FixedClock::NOW + 60 + $i];
 		}
 		foreach (['s.past0', 's.past1', 's.past2', 's.past3'] as $i => $id) {
 			$sessions[$id] = ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => $pastIt + $i];
 		}
-		$expected = ['s.past1', 's.past0', 's.past3', 's.past2', 's.carried0', 's.carried1'];
+		$expected = ['s.past1', 's.past0', 's.carried1', 's.carried0', 's.past3', 's.past2'];
 		for ($i = 29; $i > 10; $i--) {
 			$expected[] = 's.other' . $i;
 		}
@@ -290,11 +291,11 @@ class PadSessionRevokerTest extends TestCase {
 	}
 
 	/**
-	 * A first part that spends the budget - its time, or twenty refusals
-	 * in a row - starts no delete of the second, which goes to the job
-	 * whole; what is left of the first expires.
+	 * A part that spends the budget - its time, or twenty refusals in a
+	 * row - starts no delete of the parts after it: those issued by the
+	 * cutoff go to the job whole, and what is left past it expires.
 	 */
-	public function testASpentFirstPartLeavesTheSecondToTheJob(): void {
+	public function testASpentPartLeavesTheRestToTheJob(): void {
 		$pastIt = FixedClock::NOW + PadSessionService::SESSION_TTL_SECONDS + 3600;
 		$cases = [
 			'out of time' => [2, false, ['s.past0'], ['Revoked Etherpad sessions.', 3, 1]],
@@ -562,19 +563,17 @@ class PadSessionRevokerTest extends TestCase {
 	}
 
 	/**
-	 * The ceiling must not spend itself on the oldest sessions and leave
-	 * the one in front of the person who just logged out.
-	 *
-	 * The listing arrives in the author index's order, roughly oldest
-	 * first: after twenty-six opens of one pad, the ceiling would revoke
-	 * twenty-five and leave the one that matters.
+	 * The ceiling must not spend itself on other sessions and leave the
+	 * one in front of the person who just logged out. Those opened since
+	 * in another browser expire later here, and would go first without
+	 * the carried ones ahead of them.
 	 */
 	public function testTakesTheSessionThisBrowserIsCarryingFirst(): void {
 		$sessions = [];
 		for ($i = 0; $i < 30; $i++) {
-			$sessions['s.old' . $i] = ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => FixedClock::NOW + 3600];
+			$sessions['s.since' . $i] = ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => FixedClock::NOW + 3600];
 		}
-		$sessions['s.inthecookie'] = ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => FixedClock::NOW + 3600];
+		$sessions['s.inthecookie'] = ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => FixedClock::NOW + 60];
 
 		$client = $this->createMock(EtherpadClient::class);
 		$client->method('listSessionsOfAuthor')->willReturn($sessions);
@@ -598,6 +597,8 @@ class PadSessionRevokerTest extends TestCase {
 	 * covers a whole cookie; a lower one would revoke a prefix and leave
 	 * the tail. This asks for the property rather than the number, so it
 	 * stays green while the two move together and falls when they part.
+	 * A session of another browser past the cutoff, which no job takes
+	 * either, must not take a carried one's place.
 	 */
 	public function testRevokesEveryIdAFullCookieCanHold(): void {
 		$carried = [];
@@ -612,6 +613,7 @@ class PadSessionRevokerTest extends TestCase {
 		for ($i = 0; $i < 200; $i++) {
 			$sessions['s.other' . $i] = ['groupID' => 'g.BBBBBBBBBBBBBBBB', 'validUntil' => FixedClock::NOW + 3600];
 		}
+		$sessions['s.pastit'] = ['groupID' => 'g.BBBBBBBBBBBBBBBB', 'validUntil' => FixedClock::NOW + PadSessionService::SESSION_TTL_SECONDS + 3600];
 
 		$client = $this->createMock(EtherpadClient::class);
 		$client->method('listSessionsOfAuthor')->willReturn($sessions);
@@ -1364,9 +1366,11 @@ class PadSessionRevokerTest extends TestCase {
 			}
 		});
 		$logger = $this->createMock(LoggerInterface::class);
-		$logger->expects(self::once())->method('info')->with('Revoked Etherpad sessions.', self::callback(static fn (array $context): bool => $context['count'] === 1 && $context['leftToExpire'] === 0));
+		$logger->expects(self::once())->method('info')->with('Revoked Etherpad sessions.', self::callback(static fn (array $context): bool => $context['count'] === 1 && $context['leftToExpire'] === 0 && !array_key_exists('leftToTheJob', $context)));
+		$queued = [];
 
-		self::assertSame(1, $this->revoker($client, logger: $logger)->revokeAll('alice'));
+		self::assertSame(1, $this->revoker($client, logger: $logger, queued: $queued)->revokeAll('alice'));
+		self::assertSame([], $queued);
 	}
 
 	/**
