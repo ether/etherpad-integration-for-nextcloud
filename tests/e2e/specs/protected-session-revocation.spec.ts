@@ -2,6 +2,7 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  * Copyright (c) 2026 Jacob Bühler
  */
+import { createHash } from 'node:crypto'
 import { type BrowserContext } from '@playwright/test'
 import { test, expect } from '../fixtures/browser-noise'
 import {
@@ -19,8 +20,9 @@ import {
 	padApiPost,
 	propfindFileId,
 } from '../fixtures/dav'
-import { createAccount, deleteAccount, disableAccount } from '../fixtures/admin-api'
-import { authorIdForUid, groupIdOfPadUrl, liveSessionCount } from '../fixtures/etherpad'
+import { createAccount, deleteAccount, disableAccount, enableAccount } from '../fixtures/admin-api'
+import { revocationJobsFallDue } from '../fixtures/background-jobs'
+import { authorIdForUid, etherpadApiPost, groupIdOfPadUrl, liveSessionCount } from '../fixtures/etherpad'
 import { E2E, needsEtherpadApi } from '../fixtures/env'
 import { loginAs, logout } from '../fixtures/auth'
 
@@ -31,9 +33,9 @@ import { loginAs, logout } from '../fixtures/auth'
  * answer. The unit tests pin which call is made; this asks Etherpad
  * whether the access is actually gone.
  *
- * The test ends at the pad URL rather than at a session count, because the
- * count is the mechanism and the URL is the claim: someone who knows the
- * address of a pad they may no longer open must not get in.
+ * The logout test ends at the pad URL rather than at a session count,
+ * because the count is the mechanism and the URL is the claim: someone who
+ * knows the address of a pad they may no longer open must not get in.
  *
  * `#permissionDenied` is Etherpad's own marker for a refused pad. It is
  * shown on `accessStatus: 'deny'` from the socket handshake, which is
@@ -182,6 +184,75 @@ test.describe('protected pad session revocation', () => {
 				await liveSessionCount(groupId, authorId),
 				'disabling the account should have revoked its sessions in the request',
 			).toBe(0)
+		} finally {
+			await deleteAccount(account.uid)
+		}
+	})
+
+	/** The account's live sessions in the group, each by a digest of its id: the id is the credential. */
+	const liveSessionRefs = async (groupId: string, authorId: string): Promise<string[]> => {
+		const sessions = await etherpadApiPost<Record<string, { authorID: string, validUntil: number } | null>>('listSessionsOfGroup', { groupID: groupId })
+		const now = Math.floor(Date.now() / 1000)
+		return Object.entries(sessions ?? {})
+			.filter(([, info]) => info !== null && info.authorID === authorId && info.validUntil > now)
+			.map(([id]) => createHash('sha256').update(id).digest('hex').slice(0, 12))
+			.sort()
+	}
+
+	/**
+	 * More sessions than a request takes, 25 at most: a background job
+	 * takes the rest. It takes those issued by the second the disable's
+	 * revoke began, and no later one: the account enabled again keeps the
+	 * session of its next open.
+	 */
+	test('a background job takes what a disable leaves, and not a later session', async () => {
+		test.skip(E2E.etherpadApi === null, needsEtherpadApi)
+		test.skip(!E2E.throwawayStack, 'It runs whatever jobs the instance has waiting.')
+		// Nightly runs keep the jobs' real delays (E2E.realJobWait).
+		test.setTimeout((E2E.realJobWait ? 15 : 7) * 60_000)
+
+		const account = await createAccount(uniqueName('revoke-rest'))
+		try {
+			const name = uniquePadName('revoke-rest')
+			const pad = await createPadAtPath(`/${name}`, 'protected', account)
+			const fileId = String(await propfindFileId(name, account))
+			// Each open of an account makes a session of its own.
+			const open = async (): Promise<void> => {
+				const opened = await padApiPost('pads/open-by-id', { fileId }, account)
+				expect(opened.status, JSON.stringify(opened.body)).toBe(200)
+			}
+			for (let opens = 0; opens < 30; opens++) {
+				await open()
+			}
+			const groupId = groupIdOfPadUrl(pad.padUrl)
+			const authorId = await authorIdForUid(account.uid)
+			expect(
+				(await liveSessionRefs(groupId, authorId)).length,
+				'each open should have issued a session of its own',
+			).toBeGreaterThanOrEqual(30)
+
+			await disableAccount(account.uid)
+			const left = await liveSessionRefs(groupId, authorId)
+			expect(left.length, 'the request should have left the job some').toBeGreaterThan(0)
+
+			// Past the second the revoke began: a session issued in it is the revoke's.
+			await new Promise((resolve) => setTimeout(resolve, 1_100))
+			await enableAccount(account.uid)
+			await open()
+			const later = (await liveSessionRefs(groupId, authorId)).filter((ref) => !left.includes(ref))
+			expect(later, 'the open after the disable should have issued a session').toHaveLength(1)
+
+			await expect.poll(async () => {
+				revocationJobsFallDue()
+				// Each HTTP cron call runs at most one job; a burst advances the queue.
+				for (let request = 0; request < 25; request++) {
+					const cron = await fetch(`${E2E.baseURL}/cron.php`)
+					expect(cron.status, 'cron.php should answer').toBe(200)
+					expect((await cron.json() as { status?: string }).status, 'cron.php should run without an error').toBe('success')
+				}
+				return (await liveSessionRefs(groupId, authorId)).length
+			}, { message: 'the job should take the sessions the disable left', timeout: (E2E.realJobWait ? 12 : 5) * 60_000, intervals: [1_000] }).toBeLessThanOrEqual(1)
+			expect(await liveSessionRefs(groupId, authorId), 'the session of the open after the disable should stay').toEqual(later)
 		} finally {
 			await deleteAccount(account.uid)
 		}

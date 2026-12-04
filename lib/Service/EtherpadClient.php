@@ -56,8 +56,9 @@ class EtherpadClient {
 	 * What a sweep's session listing may weigh: tens of thousands of
 	 * sessions, well within a background job's memory. Etherpad answers a
 	 * listing in one body, as long as the index is, and a process out of
-	 * memory reaches no catch. A revoke reads its listing whole: ending
-	 * access is worth the memory.
+	 * memory reaches no catch. A revoke reads its listing whole, but for
+	 * the account's job (AuthorSessionRevoker): ending access is worth the
+	 * memory.
 	 */
 	public const SESSION_LISTING_MAX_BYTES = 4194304;
 
@@ -289,7 +290,7 @@ class EtherpadClient {
 	 *
 	 * @param ?int $unreadableEntries set to how many ids the index listed
 	 *   that Etherpad could not describe — see below
-	 * @param ?int $maxBytes what the body may weigh (SESSION_LISTING_MAX_BYTES), or null to read it whole
+	 * @param ?int $maxBytes what the body may weigh (SESSION_LISTING_MAX_BYTES for a sweep), or null to read it whole
 	 * @return array<string,array{groupID:string,validUntil:int}>
 	 * @throws EtherpadTooLargeException past $maxBytes
 	 */
@@ -312,7 +313,7 @@ class EtherpadClient {
 	 *
 	 * @param ?int $unreadableEntries set to how many ids the index listed
 	 *   that Etherpad could not describe
-	 * @param ?int $maxBytes what the body may weigh (SESSION_LISTING_MAX_BYTES), or null to read it whole
+	 * @param ?int $maxBytes what the body may weigh (SESSION_LISTING_MAX_BYTES for a sweep), or null to read it whole
 	 * @return array<string,array{groupID:string,validUntil:int}>
 	 * @throws EtherpadTooLargeException past $maxBytes
 	 */
