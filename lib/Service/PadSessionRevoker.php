@@ -86,9 +86,9 @@ class PadSessionRevoker {
 	 * $catchOpensUnderWay queues that job whatever the request left, to
 	 * wait a minute first: an open whose permission check passed before a
 	 * delete or a disable can issue its session after the listing. A
-	 * logout passes false: logouts are frequent, each would cost a listing
-	 * more and keep what its request left waiting a minute, for a window
-	 * that is short.
+	 * logout passes false: logouts are frequent and the window is short. A
+	 * logout whose request took everything would queue a job and a listing
+	 * more; one that left some would start its job a minute later.
 	 *
 	 * @return int how many were removed
 	 */

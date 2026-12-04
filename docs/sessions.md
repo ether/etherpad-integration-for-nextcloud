@@ -341,15 +341,15 @@ one group. A logout has to read all of them ("Collecting expired sessions").
 **An open already in flight can keep its session.** Opens that have passed
 their permission check can issue sessions after the revoke has listed what to
 remove. The window is short. After a delete or a disable the account's job is
-due a minute later and runs with the next cron run after that. It takes a
-session whose open set its expiry by the second the revoke began; an open that
-set it later issues one valid past the cutoff, which stays, as a new login's
-does, and so does one issued after the job's last pass. An account's first
-open keeps its session too when the revoke finds no author yet to queue the
-job under. A logout queues no job for them: logouts are frequent, each would
-cost a listing more and keep what its request left waiting a minute, and the
-window is short. A file's delete catches them, through its group's job ("The
-group's job").
+due a minute later, and runs when Nextcloud's cron picks it, which a long
+queue can put off. It takes a session whose open set its expiry by the second
+the revoke began; an open that set it later issues one valid past the cutoff,
+which stays, as a new login's does, and so does one issued after the job's last
+pass. An account's first open keeps its session too when the revoke finds no
+author yet to queue the job under. A logout queues no job for them, as logouts
+are frequent: one whose request took everything would queue a job and a listing
+more, and one that left some would start its job a minute later. A file's
+delete catches them, through its group's job ("The group's job").
 
 **The cutoff goes by the clock of the server the revoke runs on.** With
 several Nextcloud servers whose clocks are apart, a session issued just before
