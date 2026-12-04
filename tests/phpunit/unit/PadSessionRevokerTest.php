@@ -379,9 +379,45 @@ class PadSessionRevokerTest extends TestCase {
 			$queued = [];
 
 			$this->revoker($client, logger: $logger, queued: $queued)->revokeAll('alice', true);
-			self::assertSame(array_map(static fn (array $job): array => [...$job, FixedClock::NOW + 60], $jobs), $queued, $case);
+			self::assertSame(array_map(static fn (array $job): array => [$job[0], $job[1] + ['opensUnderWay' => true], FixedClock::NOW + 60], $jobs), $queued, $case);
 			self::assertSame($lines, $said, $case);
 		}
+	}
+
+	/**
+	 * An open under way issues its session after the request's listing,
+	 * which found nothing: the job a minute later takes it, as its open set
+	 * its expiry by the cutoff, and leaves a session valid past it.
+	 */
+	public function testTheJobTakesWhatAnOpenUnderWayIssued(): void {
+		$clock = new FixedClock();
+		$cutoff = FixedClock::NOW + PadSessionService::SESSION_TTL_SECONDS;
+		$listings = [[], [
+			's.underway' => ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => $cutoff],
+			's.later' => ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => $cutoff + 1],
+		]];
+		$client = $this->createMock(EtherpadClient::class);
+		$client->method('listSessionsOfAuthor')->willReturnCallback(static function () use (&$listings): array {
+			return array_shift($listings);
+		});
+		$deleted = [];
+		$client->method('deleteSession')->willReturnCallback(static function (string $id) use (&$deleted): void {
+			$deleted[] = $id;
+		});
+		$logger = $this->createMock(LoggerInterface::class);
+		$sessions = $this->createMock(PadSessionService::class);
+		$sessions->method('cachedAuthorId')->willReturn(self::AUTHOR);
+		$sessions->method('carriedSessionIds')->willReturn([]);
+		$queued = [];
+		$authorSessions = $this->authorSessions($client, $logger, $queued, $clock);
+		$revoker = new PadSessionRevoker($client, $sessions, $logger, $clock, $this->createMock(GroupSessionRevoker::class), $this->deletes($client, $logger), $this->apiErrorLog(), $authorSessions);
+
+		self::assertSame(0, $revoker->revokeAll('alice', true));
+		self::assertCount(1, $queued);
+		[, $argument, $runAfter] = $queued[0];
+		$clock->advance($runAfter - $clock->getTime());
+		self::assertSame(1, $authorSessions->revokeRest($argument['authorId'], $argument['expiryCutoff'], ($argument['listed'] ?? null) === true)['deleted']);
+		self::assertSame(['s.underway'], $deleted);
 	}
 
 	/** An author Etherpad does not know, one kept across a reset of it, holds nothing: no line, no job. */
@@ -720,7 +756,7 @@ class PadSessionRevokerTest extends TestCase {
 			self::assertSame(0, $revoker->revokeAll('alice', $catchOpensUnderWay));
 			self::assertSame(match (true) {
 				!$queues => [],
-				$catchOpensUnderWay => [[...self::JOB_UNLISTED, $clock->getTime() + 60]],
+				$catchOpensUnderWay => [[self::JOB_UNLISTED[0], self::JOB_UNLISTED[1] + ['opensUnderWay' => true], $clock->getTime() + 60]],
 				default => [self::JOB_UNLISTED],
 			}, $queued);
 			self::assertSame($queues ? [['No time left to revoke Etherpad sessions; a background job takes them.', 'etherpad_nextcloud', 'alice', self::AUTHOR]] : [

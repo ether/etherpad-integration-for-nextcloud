@@ -31,9 +31,19 @@ class RevokeAuthorSessionsJob extends ResumingJob {
 		parent::__construct($time, $jobList, $logger);
 	}
 
-	/** @return array{authorId: string, expiryCutoff: int, listed?: true} */
-	public static function argument(string $authorId, int $expiryCutoff, bool $listed): array {
-		return ['authorId' => $authorId, 'expiryCutoff' => $expiryCutoff] + ($listed ? ['listed' => true] : []);
+	/**
+	 * `opensUnderWay` marks a first pass that waits for opens under way
+	 * (AuthorSessionRevoker::queue()). Nextcloud keeps one row per argument,
+	 * and the last queueing sets when it is due: a logout in the same
+	 * second, queued at once, would otherwise end the wait. The passes
+	 * after it go without.
+	 *
+	 * @return array{authorId: string, expiryCutoff: int, listed?: true, opensUnderWay?: true}
+	 */
+	public static function argument(string $authorId, int $expiryCutoff, bool $listed, bool $opensUnderWay = false): array {
+		return ['authorId' => $authorId, 'expiryCutoff' => $expiryCutoff]
+			+ ($listed ? ['listed' => true] : [])
+			+ ($opensUnderWay ? ['opensUnderWay' => true] : []);
 	}
 
 	protected function pass(array $argument): ?array {

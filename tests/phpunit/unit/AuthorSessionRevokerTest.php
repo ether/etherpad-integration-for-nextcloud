@@ -33,7 +33,8 @@ class AuthorSessionRevokerTest extends TestCase {
 
 	/**
 	 * Under the author and the cutoff, and whether the revoke has listed the
-	 * sessions; due at once, or a minute out for opens under way.
+	 * sessions; due at once, or a minute out for opens under way, in a row
+	 * of its own.
 	 */
 	public function testQueuesTheJobUnderTheAuthorAndTheCutoff(): void {
 		$queued = [];
@@ -52,7 +53,7 @@ class AuthorSessionRevokerTest extends TestCase {
 		self::assertSame([
 			[RevokeAuthorSessionsJob::class, ['authorId' => self::AUTHOR, 'expiryCutoff' => self::CUTOFF], null],
 			[RevokeAuthorSessionsJob::class, ['authorId' => self::AUTHOR, 'expiryCutoff' => self::CUTOFF, 'listed' => true], null],
-			[RevokeAuthorSessionsJob::class, ['authorId' => self::AUTHOR, 'expiryCutoff' => self::CUTOFF, 'listed' => true], FixedClock::NOW + 60],
+			[RevokeAuthorSessionsJob::class, ['authorId' => self::AUTHOR, 'expiryCutoff' => self::CUTOFF, 'listed' => true, 'opensUnderWay' => true], FixedClock::NOW + 60],
 		], $queued);
 	}
 

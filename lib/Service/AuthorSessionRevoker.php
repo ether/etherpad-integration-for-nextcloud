@@ -93,7 +93,7 @@ class AuthorSessionRevoker {
 	 * it.
 	 */
 	public function queue(string $authorId, int $expiryCutoff, bool $listed, bool $afterOpensUnderWay): bool {
-		$argument = RevokeAuthorSessionsJob::argument($authorId, $expiryCutoff, $listed);
+		$argument = RevokeAuthorSessionsJob::argument($authorId, $expiryCutoff, $listed, $afterOpensUnderWay);
 		try {
 			if ($afterOpensUnderWay) {
 				$this->jobList->scheduleAfter(RevokeAuthorSessionsJob::class, $this->timeFactory->getTime() + self::OPENS_UNDER_WAY_SECONDS, $argument);
