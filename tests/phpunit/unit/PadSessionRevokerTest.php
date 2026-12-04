@@ -239,11 +239,12 @@ class PadSessionRevokerTest extends TestCase {
 	}
 
 	/**
-	 * Those past the cutoff, then those issued by it, each part the carried
-	 * ones first and then the latest to expire, as the listing comes
-	 * oldest first: one ceiling of 25 attempts over both parts, and what
-	 * each leaves counted where it goes - all of it to expire when no job
-	 * can be queued.
+	 * The listing comes oldest first and must not decide the order: the
+	 * carried sessions expire before the others here, and the rest are
+	 * listed in the order they expire, so a part taken in the listing's
+	 * order, or without the carried ones first, would show. Both parts
+	 * share one ceiling of 25 attempts and count what they leave apart -
+	 * all of it to expire when no job can be queued.
 	 */
 	public function testBothPartsShareTheCeilingAndTheCount(): void {
 		$pastIt = FixedClock::NOW + PadSessionService::SESSION_TTL_SECONDS + 3600;

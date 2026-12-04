@@ -40,7 +40,6 @@ class AuthorSessionRevoker {
 	 */
 	private const LISTING_MAX_BYTES = 16777216;
 
-	/** The job is over (revokeRest()'s `ended`). */
 	private const ENDED = ['deleted' => 0, 'failed' => false, 'ended' => true, 'listed' => false];
 
 	public function __construct(
@@ -103,9 +102,10 @@ class AuthorSessionRevoker {
 	 * the latest to expire first, within a run's budget and MAX_PER_RUN.
 	 * Never throws.
 	 *
-	 * Entries Etherpad lists and cannot describe stay, as in the request
-	 * (PadSessionRevoker::revokeAll()). They are said at the revoke's first
-	 * listing: here, unless $listed says it was made already.
+	 * Entries Etherpad lists and cannot describe are not deleted, as in the
+	 * request (PadSessionRevoker::revokeAll()). The revoke's first listing
+	 * that succeeds logs them as left to expire: here, unless $listed says
+	 * one has already.
 	 *
 	 * `ended` says the job is over, `failed` that the listing or a delete
 	 * failed, which asks for a backoff, and `listed`, of a pass that did

@@ -35,13 +35,13 @@ class PadSessionRevoker {
 	private const BUDGET_SECONDS = 2.0;
 
 	/**
-	 * At least every id a cookie can hold: the carried sessions go first,
-	 * and a lower ceiling would leave the tail of what the browser holds -
-	 * on a shared computer, the next user's way in. Only the budget - its
-	 * time, or an Etherpad refusing or not answering - ends a revoke
-	 * before every carried session is tried. Derived rather than repeated,
-	 * because two 25s in two classes are a coincidence a reader has to
-	 * verify and a maintainer can break.
+	 * At least every id a cookie can hold: a lower ceiling would leave the
+	 * tail of what the browser holds - on a shared computer, the next
+	 * user's way in. The carried sessions go first within each part of
+	 * toRevoke(), but the first part, past the cutoff, can spend the
+	 * ceiling before the carried ones of the second are reached. Derived
+	 * rather than repeated, because two 25s in two classes are a
+	 * coincidence a reader has to verify and a maintainer can break.
 	 */
 	private const MAX_PER_REQUEST = PadSessionService::MAX_SESSION_IDS;
 
@@ -73,20 +73,14 @@ class PadSessionRevoker {
 	 * see, and the case this exists for — a shared computer — is exactly
 	 * the case where the copy you can see is not the only one.
 	 *
-	 * The request takes every live one its listing shows, one issued in
-	 * its own few seconds too; the job only those issued by the second this
-	 * begins (AuthorSessionRevoker), so that a later login keeps its own.
-	 * Those valid past that cutoff go first, as no job takes them
-	 * (toRevoke()).
-	 *
 	 * Best effort, and bounded: it runs beside something someone asked for,
-	 * so it may neither fail nor hang on an unreachable pad server. A user
-	 * who opened pads all morning holds a live session per open, each a
-	 * call of its own. What does not fit in the budget, and what Etherpad
-	 * refuses or does not answer for, goes to a background job
-	 * (AuthorSessionRevoker) as far as it takes it (toRevoke()); with none
-	 * queued, it expires on its own. The budget starts before the listing,
-	 * which is a call too.
+	 * so it may neither fail nor hang on an unreachable pad server, and a
+	 * user who opened pads all morning holds a live session per open, each
+	 * a call of its own. One budget covers the listing and the deletes. The
+	 * request tries every live session it lists, those past the expiry
+	 * cutoff first, as no job takes them (toRevoke()). What it leaves
+	 * within the cutoff goes to the account's job (AuthorSessionRevoker)
+	 * where one can be queued; the rest expires on its own.
 	 *
 	 * @return int how many were removed
 	 */
@@ -141,11 +135,9 @@ class PadSessionRevoker {
 		// Past the cutoff, so all live, and what is left of them expires.
 		$expiring = $this->deleteLive($pastCutoff, $budget, $context, $tally);
 		$toTheJob = $this->deleteLive($this->live($issued), $budget, $context, $tally);
-		// Ids the index lists that Etherpad cannot describe go to no job:
-		// whether one is live cannot be told, and one with no record at all
-		// deleteSession answers as not existing. They belong in the number
-		// that says this revoke did not finish, not dropped, and the job is
-		// told they are said.
+		// Entries Etherpad lists and cannot describe go to no job: whether
+		// one is live cannot be told. The line below counts them as left to
+		// expire, and `listed` keeps the job from logging them again.
 		$queued = $toTheJob > 0 && $this->authorSessions->queue($authorId, $expiryCutoff, true);
 		$unreadable ??= 0;
 		return $this->report($tally, $context, $queued

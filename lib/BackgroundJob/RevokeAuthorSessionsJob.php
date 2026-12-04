@@ -31,13 +31,7 @@ class RevokeAuthorSessionsJob extends ResumingJob {
 		parent::__construct($time, $jobList, $logger);
 	}
 
-	/**
-	 * The argument for the rest of $authorId's sessions that expire by
-	 * $expiryCutoff, and $listed as revokeRest() takes it: the revoke that
-	 * queues the job and each pass build it here.
-	 *
-	 * @return array{authorId: string, expiryCutoff: int, listed?: true}
-	 */
+	/** @return array{authorId: string, expiryCutoff: int, listed?: true} */
 	public static function argument(string $authorId, int $expiryCutoff, bool $listed): array {
 		return ['authorId' => $authorId, 'expiryCutoff' => $expiryCutoff] + ($listed ? ['listed' => true] : []);
 	}
