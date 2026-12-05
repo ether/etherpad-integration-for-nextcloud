@@ -44,7 +44,7 @@ class RevokeSessionsOnAccountDeleteOrDisableListener implements IEventListener {
 
 	private function revoke(string $uid, string $failure): void {
 		try {
-			$this->revoker->revokeAll($uid);
+			$this->revoker->revokeAll($uid, true);
 		} catch (\Throwable $e) {
 			// An account is deleted or disabled whatever the pad server says.
 			$this->logger->warning($failure, [

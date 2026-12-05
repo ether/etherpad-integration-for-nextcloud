@@ -91,11 +91,12 @@ class RevokeAuthorSessionsJobTest extends TestCase {
 
 	/**
 	 * Whether the revoke has listed the sessions goes to the pass, and once
-	 * a pass has, to every pass after it; only `true` says so.
+	 * a pass has, to every pass after it; only `true` says so. A first
+	 * pass's wait for opens under way goes to none after it.
 	 */
 	public function testAListingMadeIsCarriedOn(): void {
 		$revoker = $this->createMock(AuthorSessionRevoker::class);
-		$revoker->expects($this->exactly(3))->method('revokeRest')->willReturnCallback(static fn (string $authorId, int $expiryCutoff, bool $listed): array => ['deleted' => 1, 'failed' => false, 'ended' => false, 'listed' => $listed || $expiryCutoff === 1_021_000]);
+		$revoker->expects($this->exactly(4))->method('revokeRest')->willReturnCallback(static fn (string $authorId, int $expiryCutoff, bool $listed): array => ['deleted' => 1, 'failed' => false, 'ended' => false, 'listed' => $listed || $expiryCutoff === 1_021_000]);
 		$scheduled = [];
 		$jobList = $this->createMock(IJobList::class);
 		$jobList->method('scheduleAfter')->willReturnCallback(static function (string $job, int $at, array $argument) use (&$scheduled): void {
@@ -105,10 +106,12 @@ class RevokeAuthorSessionsJobTest extends TestCase {
 		$this->pass($revoker, $jobList, ['authorId' => 'a.author', 'expiryCutoff' => 1_021_600, 'listed' => true]);
 		$this->pass($revoker, $jobList, ['authorId' => 'a.author', 'expiryCutoff' => 1_021_000]);
 		$this->pass($revoker, $jobList, ['authorId' => 'a.author', 'expiryCutoff' => 1_021_600, 'listed' => 'yes']);
+		$this->pass($revoker, $jobList, ['authorId' => 'a.author', 'expiryCutoff' => 1_021_600, 'listed' => true, 'opensUnderWay' => true]);
 		self::assertSame([
 			['authorId' => 'a.author', 'expiryCutoff' => 1_021_600, 'listed' => true],
 			['authorId' => 'a.author', 'expiryCutoff' => 1_021_000, 'listed' => true],
 			['authorId' => 'a.author', 'expiryCutoff' => 1_021_600],
+			['authorId' => 'a.author', 'expiryCutoff' => 1_021_600, 'listed' => true],
 		], $scheduled);
 	}
 

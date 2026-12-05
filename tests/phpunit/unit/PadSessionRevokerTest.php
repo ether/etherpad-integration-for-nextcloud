@@ -55,7 +55,7 @@ class PadSessionRevokerTest extends TestCase {
 			}
 		);
 
-		self::assertSame(2, $this->revoker($client)->revokeAll('alice'));
+		self::assertSame(2, $this->revoker($client)->revokeAll('alice', false));
 		self::assertSame(['s.one', 's.two'], $removed);
 	}
 
@@ -64,7 +64,7 @@ class PadSessionRevokerTest extends TestCase {
 		$client = $this->createMock(EtherpadClient::class);
 		$client->expects(self::never())->method('listSessionsOfAuthor');
 
-		self::assertSame(0, $this->revoker($client, author: '')->revokeAll('alice'));
+		self::assertSame(0, $this->revoker($client, author: '')->revokeAll('alice', false));
 	}
 
 	/**
@@ -76,7 +76,7 @@ class PadSessionRevokerTest extends TestCase {
 		$client->method('listSessionsOfAuthor')
 			->willThrowException(new EtherpadClientException('Connection timed out'));
 
-		self::assertSame(0, $this->revoker($client)->revokeAll('alice'));
+		self::assertSame(0, $this->revoker($client)->revokeAll('alice', false));
 	}
 
 	/** A session already gone is the outcome asked for, not a failure. */
@@ -97,7 +97,7 @@ class PadSessionRevokerTest extends TestCase {
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects(self::never())->method('warning');
 
-		self::assertSame(1, $this->revoker($client, logger: $logger)->revokeAll('alice'));
+		self::assertSame(1, $this->revoker($client, logger: $logger)->revokeAll('alice', false));
 	}
 
 	/**
@@ -115,7 +115,7 @@ class PadSessionRevokerTest extends TestCase {
 		]);
 		$client->expects(self::once())->method('deleteSession')->with('s.live');
 
-		self::assertSame(1, $this->revoker($client)->revokeAll('alice'));
+		self::assertSame(1, $this->revoker($client)->revokeAll('alice', false));
 	}
 
 	/**
@@ -142,7 +142,7 @@ class PadSessionRevokerTest extends TestCase {
 		});
 		$queued = [];
 
-		self::assertSame(25, $this->revoker($client, logger: $logger, queued: $queued)->revokeAll('alice'));
+		self::assertSame(25, $this->revoker($client, logger: $logger, queued: $queued)->revokeAll('alice', false));
 		self::assertSame([self::JOB], $queued);
 		self::assertSame([['Revoked Etherpad sessions.', 'alice', 25, 15, 2]], $lines);
 	}
@@ -171,7 +171,7 @@ class PadSessionRevokerTest extends TestCase {
 		$logger->expects(self::once())->method('info')->with('Revoked Etherpad sessions.', self::callback(static fn (array $context): bool => $context['count'] === 2 && $context['leftToExpire'] === 0));
 		$queued = [];
 
-		self::assertSame(2, $this->revoker($client, logger: $logger, queued: $queued, clock: $clock)->revokeAll('alice'));
+		self::assertSame(2, $this->revoker($client, logger: $logger, queued: $queued, clock: $clock)->revokeAll('alice', false));
 		self::assertSame(['s.later', 's.bythen'], $tried);
 		self::assertSame([], $queued);
 	}
@@ -197,7 +197,7 @@ class PadSessionRevokerTest extends TestCase {
 		});
 		$queued = [];
 
-		self::assertSame(2, $this->revoker($client, carriedIds: ['s.inthecookie', 's.expired'], queued: $queued)->revokeAll('alice'));
+		self::assertSame(2, $this->revoker($client, carriedIds: ['s.inthecookie', 's.expired'], queued: $queued)->revokeAll('alice', false));
 		self::assertSame(['s.inthecookie', 's.later'], $tried);
 		self::assertSame([], $queued);
 	}
@@ -232,7 +232,7 @@ class PadSessionRevokerTest extends TestCase {
 			});
 			$queued = [];
 
-			self::assertSame(0, $this->revoker($client, logger: $logger, carriedIds: $carried, queued: $queued)->revokeAll('alice'), $case);
+			self::assertSame(0, $this->revoker($client, logger: $logger, carriedIds: $carried, queued: $queued)->revokeAll('alice', false), $case);
 			self::assertSame($jobs, $queued, $case);
 			self::assertSame([$line], $lines, $case);
 		}
@@ -283,7 +283,7 @@ class PadSessionRevokerTest extends TestCase {
 			});
 			$queued = [];
 
-			self::assertSame(21, $this->revoker($client, logger: $logger, carriedIds: ['s.carried0', 's.past0', 's.carried1', 's.past1'], queued: $queued, queues: $queues)->revokeAll('alice'));
+			self::assertSame(21, $this->revoker($client, logger: $logger, carriedIds: ['s.carried0', 's.past0', 's.carried1', 's.past1'], queued: $queued, queues: $queues)->revokeAll('alice', false));
 			self::assertSame($expected, $tried);
 			self::assertSame($queues ? [[21, 11, 6]] : [[21, null, 17]], $lines);
 			self::assertSame($queues ? [self::JOB] : [], $queued);
@@ -334,11 +334,101 @@ class PadSessionRevokerTest extends TestCase {
 			}
 			$queued = [];
 
-			$this->revoker($client, logger: $logger, carriedIds: $carried, queued: $queued, clock: $clock)->revokeAll('alice');
+			$this->revoker($client, logger: $logger, carriedIds: $carried, queued: $queued, clock: $clock)->revokeAll('alice', false);
 			self::assertSame($expected, $tried, $case);
 			self::assertSame([$line], $lines, $case);
 			self::assertSame([self::JOB], $queued, $case);
 		}
+	}
+
+	/**
+	 * A delete or a disable queues the account's job a minute out whatever
+	 * its request left: an open under way may issue its session after the
+	 * listing, also when the listing held nothing. What the request left
+	 * goes to a job at once too, which does not wait for them. Only what
+	 * the request left is said to go to the job, and only a job that was
+	 * queued.
+	 */
+	public function testCatchingOpensUnderWayQueuesTheJobAMinuteOut(): void {
+		$live = ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => FixedClock::NOW + 3600];
+		$later = static fn (array $job): array => [$job[0], $job[1] + ['opensUnderWay' => true], FixedClock::NOW + 60];
+		$notQueued = ['Could not queue the revocation of an account\'s remaining Etherpad sessions; they will expire on their own.', null, null];
+		// [listed, entries it cannot describe, whether the job list takes rows, the rows, the lines]
+		$cases = [
+			'none listed' => [[], 0, true, [$later(self::JOB)], []],
+			'only entries it cannot describe' => [[], 2, true, [$later(self::JOB)], [['Revoked no Etherpad sessions; they will expire on their own.', null, 2]]],
+			'all taken' => [['s.a' => $live], 0, true, [$later(self::JOB)], [['Revoked Etherpad sessions.', null, 0]]],
+			'some left' => [['s.a' => $live, 's.refused' => $live], 0, true, [self::JOB, $later(self::JOB)], [['Revoked Etherpad sessions.', 1, 0]]],
+			'some left, not queued' => [['s.a' => $live, 's.refused' => $live], 0, false, [], [$notQueued, $notQueued, ['Revoked Etherpad sessions.', null, 1]]],
+			'not listed' => [null, 0, true, [self::JOB_UNLISTED, $later(self::JOB_UNLISTED)], [['Could not list the Etherpad sessions to revoke; a background job takes them.', null, null]]],
+			'not listed, not queued' => [null, 0, false, [], [$notQueued, $notQueued, ['Could not list the Etherpad sessions to revoke; they will expire on their own.', null, null]]],
+		];
+		foreach ($cases as $case => [$sessions, $undescribed, $queues, $jobs, $lines]) {
+			$client = $this->createMock(EtherpadClient::class);
+			if ($sessions === null) {
+				$client->method('listSessionsOfAuthor')->willThrowException(new EtherpadClientException('Etherpad API request failed: timeout'));
+			} else {
+				$client->method('listSessionsOfAuthor')->willReturnCallback(static function (string $authorId, ?int $timeout = null, ?int &$unreadable = null) use ($sessions, $undescribed): array {
+					$unreadable = $undescribed;
+					return $sessions;
+				});
+			}
+			$client->method('deleteSession')->willReturnCallback(static function (string $id): void {
+				if ($id === 's.refused') {
+					throw new EtherpadRefusedException('Etherpad API error (deleteSession): internal error');
+				}
+			});
+			$said = [];
+			$logger = $this->createMock(LoggerInterface::class);
+			foreach (['info', 'warning'] as $level) {
+				$logger->method($level)->willReturnCallback(static function (string $message, array $context) use (&$said): void {
+					if ($message !== 'Could not revoke an Etherpad session.') {
+						$said[] = [$message, $context['leftToTheJob'] ?? null, $context['leftToExpire'] ?? null];
+					}
+				});
+			}
+			$queued = [];
+
+			$this->revoker($client, logger: $logger, queued: $queued, queues: $queues)->revokeAll('alice', true);
+			self::assertSame($jobs, $queued, $case);
+			self::assertSame($lines, $said, $case);
+		}
+	}
+
+	/**
+	 * An open under way issues its session after the request's listing,
+	 * which found nothing: the job a minute later takes it, as its open set
+	 * its expiry by the cutoff, and leaves a session valid past it.
+	 */
+	public function testTheJobTakesWhatAnOpenUnderWayIssued(): void {
+		$clock = new FixedClock();
+		$cutoff = FixedClock::NOW + PadSessionService::SESSION_TTL_SECONDS;
+		$listings = [[], [
+			's.underway' => ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => $cutoff],
+			's.later' => ['groupID' => 'g.AAAAAAAAAAAAAAAA', 'validUntil' => $cutoff + 1],
+		]];
+		$client = $this->createMock(EtherpadClient::class);
+		$client->method('listSessionsOfAuthor')->willReturnCallback(static function () use (&$listings): array {
+			return array_shift($listings);
+		});
+		$deleted = [];
+		$client->method('deleteSession')->willReturnCallback(static function (string $id) use (&$deleted): void {
+			$deleted[] = $id;
+		});
+		$logger = $this->createMock(LoggerInterface::class);
+		$sessions = $this->createMock(PadSessionService::class);
+		$sessions->method('cachedAuthorId')->willReturn(self::AUTHOR);
+		$sessions->method('carriedSessionIds')->willReturn([]);
+		$queued = [];
+		$authorSessions = $this->authorSessions($client, $logger, $queued, $clock);
+		$revoker = new PadSessionRevoker($client, $sessions, $logger, $clock, $this->createMock(GroupSessionRevoker::class), $this->deletes($client, $logger), $this->apiErrorLog(), $authorSessions);
+
+		self::assertSame(0, $revoker->revokeAll('alice', true));
+		self::assertCount(1, $queued);
+		[, $argument, $runAfter] = $queued[0];
+		$clock->advance($runAfter - $clock->getTime());
+		self::assertSame(1, $authorSessions->revokeRest($argument['authorId'], $argument['expiryCutoff'], ($argument['listed'] ?? null) === true)['deleted']);
+		self::assertSame(['s.underway'], $deleted);
 	}
 
 	/** An author Etherpad does not know, one kept across a reset of it, holds nothing: no line, no job. */
@@ -350,7 +440,7 @@ class PadSessionRevokerTest extends TestCase {
 		$logger->expects(self::never())->method('error');
 		$queued = [];
 
-		self::assertSame(0, $this->revoker($client, logger: $logger, queued: $queued)->revokeAll('alice'));
+		self::assertSame(0, $this->revoker($client, logger: $logger, queued: $queued)->revokeAll('alice', false));
 		self::assertSame([], $queued);
 	}
 
@@ -370,7 +460,7 @@ class PadSessionRevokerTest extends TestCase {
 			});
 			$queued = [];
 
-			self::assertSame(0, $this->revoker($client, logger: $logger, queued: $queued, queues: $queues)->revokeAll('alice'));
+			self::assertSame(0, $this->revoker($client, logger: $logger, queued: $queued, queues: $queues)->revokeAll('alice', false));
 			self::assertSame($queues ? [[
 				'Could not list the Etherpad sessions to revoke; a background job takes them.', 'etherpad_nextcloud', 'alice', true,
 			]] : [
@@ -396,7 +486,7 @@ class PadSessionRevokerTest extends TestCase {
 			}
 		});
 
-		self::assertSame(0, $this->revoker($client, logger: $logger, queues: false)->revokeAll('alice'));
+		self::assertSame(0, $this->revoker($client, logger: $logger, queues: false)->revokeAll('alice', false));
 		self::assertSame([['Revoked no Etherpad sessions; they will expire on their own.', 1, null]], $lines);
 	}
 
@@ -421,7 +511,7 @@ class PadSessionRevokerTest extends TestCase {
 			$client->expects(self::never())->method('assertAnswering');
 			$client->expects(self::exactly($calls))->method('deleteSession')->willThrowException($failure);
 
-			self::assertSame(0, $this->revoker($client)->revokeAll('alice'), $case);
+			self::assertSame(0, $this->revoker($client)->revokeAll('alice', false), $case);
 		}
 	}
 
@@ -456,7 +546,7 @@ class PadSessionRevokerTest extends TestCase {
 			}
 		});
 
-		self::assertSame(0, $this->revoker($client, logger: $logger, carriedIds: $carried)->revokeAll('alice'));
+		self::assertSame(0, $this->revoker($client, logger: $logger, carriedIds: $carried)->revokeAll('alice', false));
 		self::assertSame(array_slice($carried, 0, 20), $tried);
 		self::assertSame(['Revoked no Etherpad sessions yet; a background job takes them.', 'etherpad_nextcloud', 35], $left);
 	}
@@ -478,7 +568,7 @@ class PadSessionRevokerTest extends TestCase {
 			throw new EtherpadRefusedException($calls % 2 === 0 ? 'Etherpad API error (deleteSession): sessionID does not exist' : 'Etherpad API error (deleteSession): internal error');
 		});
 
-		self::assertSame(0, $this->revoker($client)->revokeAll('alice'));
+		self::assertSame(0, $this->revoker($client)->revokeAll('alice', false));
 		self::assertSame(25, $calls);
 	}
 
@@ -509,7 +599,7 @@ class PadSessionRevokerTest extends TestCase {
 			}
 		);
 
-		self::assertSame(25, $this->revoker($client, logger: $logger)->revokeAll('alice'));
+		self::assertSame(25, $this->revoker($client, logger: $logger)->revokeAll('alice', false));
 		self::assertSame(5, $reported);
 	}
 
@@ -526,7 +616,7 @@ class PadSessionRevokerTest extends TestCase {
 		]);
 		$client->expects(self::once())->method('deleteSession')->with('s.justexpired');
 
-		self::assertSame(1, $this->revoker($client)->revokeAll('alice'));
+		self::assertSame(1, $this->revoker($client)->revokeAll('alice', false));
 	}
 
 	/**
@@ -552,7 +642,7 @@ class PadSessionRevokerTest extends TestCase {
 			}
 		);
 
-		$this->revoker($client)->revokeAll('alice');
+		$this->revoker($client)->revokeAll('alice', false);
 
 		foreach (['listing' => $listingTimeout, 'delete' => $deleteTimeout] as $what => $timeout) {
 			self::assertNotSame('unset', $timeout, "the {$what} was never made");
@@ -584,7 +674,7 @@ class PadSessionRevokerTest extends TestCase {
 			}
 		);
 
-		$this->revoker($client, carriedIds: ['s.inthecookie'])->revokeAll('alice');
+		$this->revoker($client, carriedIds: ['s.inthecookie'])->revokeAll('alice', false);
 
 		self::assertContains('s.inthecookie', $removed, 'the cookie session outlived the ceiling');
 		self::assertSame('s.inthecookie', $removed[0], 'and it should have gone first');
@@ -624,7 +714,7 @@ class PadSessionRevokerTest extends TestCase {
 			}
 		);
 
-		$this->revoker($client, carriedIds: $carried)->revokeAll('alice');
+		$this->revoker($client, carriedIds: $carried)->revokeAll('alice', false);
 
 		foreach ($carried as $id) {
 			self::assertContains($id, $removed, "{$id} was in the cookie and survived the logout");
@@ -639,31 +729,43 @@ class PadSessionRevokerTest extends TestCase {
 		]);
 		$client->expects(self::once())->method('deleteSession')->with('s.mine');
 
-		self::assertSame(1, $this->revoker($client, carriedIds: ['s.somebodyelse'])->revokeAll('alice'));
+		self::assertSame(1, $this->revoker($client, carriedIds: ['s.somebodyelse'])->revokeAll('alice', false));
 	}
 
 	/**
 	 * Reading the cached author is a database round trip. If it took the
 	 * budget, no listing starts on top of it: it would overrun by a call.
-	 * The job takes it all, with the cutoff of the second the revoke began.
+	 * The job takes it all, with the cutoff of the second the revoke began,
+	 * and for a delete or a disable a minute out as well.
 	 */
 	public function testDoesNotStartTheListingWithoutTimeForIt(): void {
 		$client = $this->createMock(EtherpadClient::class);
 		$client->expects(self::never())->method('listSessionsOfAuthor');
+		$notQueued = ['Could not queue the revocation of an account\'s remaining Etherpad sessions; they will expire on their own.', 'etherpad_nextcloud', null, self::AUTHOR];
+		$taken = ['No time left to revoke Etherpad sessions; a background job takes them.', 'etherpad_nextcloud', 'alice', self::AUTHOR];
+		$expiring = ['No time left to revoke Etherpad sessions; they will expire on their own.', 'etherpad_nextcloud', 'alice', self::AUTHOR];
+		// [queued at once, queued a minute out, a delete or a disable, the rows, the lines]
+		$cases = [
+			'a logout' => [true, true, false, ['at once'], [$taken]],
+			'a logout, not queued' => [false, false, false, [], [$notQueued, $expiring]],
+			'a disable' => [true, true, true, ['at once', 'later'], [$taken]],
+			'a disable, only a minute out' => [false, true, true, ['later'], [$notQueued, $taken]],
+			'a disable, not queued' => [false, false, true, [], [$notQueued, $notQueued, $expiring]],
+		];
 
-		// The lookup moves the clock rather than the test sleeping through
-		// it: 2.1 seconds of real time bought one assertion and made the
-		// result depend on the runner, which is what the injected clock is
-		// for.
-		$clock = new FixedClock();
-		$sessions = $this->createMock(PadSessionService::class);
-		$sessions->method('cachedAuthorId')->willReturnCallback(
-			static function () use ($clock): string {
-				$clock->advanceMicros(2_100_000);
-				return self::AUTHOR;
-			}
-		);
-		foreach ([true, false] as $queues) {
+		foreach ($cases as $case => [$queues, $schedules, $catchOpensUnderWay, $rows, $said]) {
+			// The lookup moves the clock rather than the test sleeping through
+			// it: 2.1 seconds of real time bought one assertion and made the
+			// result depend on the runner, which is what the injected clock is
+			// for.
+			$clock = new FixedClock();
+			$sessions = $this->createMock(PadSessionService::class);
+			$sessions->method('cachedAuthorId')->willReturnCallback(
+				static function () use ($clock): string {
+					$clock->advanceMicros(2_100_000);
+					return self::AUTHOR;
+				}
+			);
 			$lines = [];
 			$logger = $this->createMock(LoggerInterface::class);
 			$logger->method('warning')->willReturnCallback(static function (string $message, array $context) use (&$lines): void {
@@ -671,14 +773,14 @@ class PadSessionRevokerTest extends TestCase {
 			});
 			$queued = [];
 
-			$revoker = new PadSessionRevoker($client, $sessions, $logger, $clock, $this->createMock(GroupSessionRevoker::class), $this->deletes($client, $logger), $this->apiErrorLog(), $this->authorSessions($client, $logger, $queued, $clock, $queues));
+			$revoker = new PadSessionRevoker($client, $sessions, $logger, $clock, $this->createMock(GroupSessionRevoker::class), $this->deletes($client, $logger), $this->apiErrorLog(), $this->authorSessions($client, $logger, $queued, $clock, $queues, $schedules));
 
-			self::assertSame(0, $revoker->revokeAll('alice'));
-			self::assertSame($queues ? [self::JOB_UNLISTED] : [], $queued);
-			self::assertSame($queues ? [['No time left to revoke Etherpad sessions; a background job takes them.', 'etherpad_nextcloud', 'alice', self::AUTHOR]] : [
-				['Could not queue the revocation of an account\'s remaining Etherpad sessions; they will expire on their own.', 'etherpad_nextcloud', null, self::AUTHOR],
-				['No time left to revoke Etherpad sessions; they will expire on their own.', 'etherpad_nextcloud', 'alice', self::AUTHOR],
-			], $lines);
+			self::assertSame(0, $revoker->revokeAll('alice', $catchOpensUnderWay), $case);
+			self::assertSame(array_map(static fn (string $row): array => match ($row) {
+				'at once' => self::JOB_UNLISTED,
+				'later' => [self::JOB_UNLISTED[0], self::JOB_UNLISTED[1] + ['opensUnderWay' => true], $clock->getTime() + 60],
+			}, $rows), $queued, $case);
+			self::assertSame($said, $lines, $case);
 		}
 	}
 
@@ -709,7 +811,7 @@ class PadSessionRevokerTest extends TestCase {
 			}
 		);
 
-		self::assertSame(1, $this->revoker($client, logger: $logger)->revokeAll('alice'));
+		self::assertSame(1, $this->revoker($client, logger: $logger)->revokeAll('alice', false));
 		self::assertSame(1, $reported, 'the refused session is left behind, not merely warned about');
 	}
 
@@ -728,7 +830,7 @@ class PadSessionRevokerTest extends TestCase {
 		$logger->expects(self::never())->method('info');
 		$logger->expects(self::exactly(2))->method('warning');
 
-		self::assertSame(0, $this->revoker($client, logger: $logger)->revokeAll('alice'));
+		self::assertSame(0, $this->revoker($client, logger: $logger)->revokeAll('alice', false));
 	}
 
 	/**
@@ -755,7 +857,7 @@ class PadSessionRevokerTest extends TestCase {
 		);
 		$queued = [];
 
-		self::assertSame(1, $this->revoker($client, logger: $logger, queued: $queued)->revokeAll('alice'));
+		self::assertSame(1, $this->revoker($client, logger: $logger, queued: $queued)->revokeAll('alice', false));
 		self::assertSame(3, $reported, 'the entries it could not read are left behind too');
 		self::assertSame([], $queued, 'and to no job, which could not read them either');
 	}
@@ -863,7 +965,7 @@ class PadSessionRevokerTest extends TestCase {
 			});
 		}
 
-		$this->revoker($client, logger: $logger)->revokeAll('alice');
+		$this->revoker($client, logger: $logger)->revokeAll('alice', false);
 		$this->revoker($client, logger: $logger)->revokeForPads(['g.AAAAAAAAAAAAAAAA$a']);
 
 		self::assertSame(['error', 'warning', 'error', 'warning'], array_column($lines, 0));
@@ -1369,7 +1471,7 @@ class PadSessionRevokerTest extends TestCase {
 		$logger->expects(self::once())->method('info')->with('Revoked Etherpad sessions.', self::callback(static fn (array $context): bool => $context['count'] === 1 && $context['leftToExpire'] === 0 && !array_key_exists('leftToTheJob', $context)));
 		$queued = [];
 
-		self::assertSame(1, $this->revoker($client, logger: $logger, queued: $queued)->revokeAll('alice'));
+		self::assertSame(1, $this->revoker($client, logger: $logger, queued: $queued)->revokeAll('alice', false));
 		self::assertSame([], $queued);
 	}
 
@@ -1529,7 +1631,7 @@ class PadSessionRevokerTest extends TestCase {
 	}
 
 	/**
-	 * @param ?list<array{string,mixed}> $queued the account jobs queued
+	 * @param ?list<array{0: string, 1: mixed, 2?: int}> $queued the account jobs queued, with when a later one is due
 	 * @param bool $queues whether the job list takes them
 	 */
 	private function revoker(
@@ -1563,17 +1665,26 @@ class PadSessionRevokerTest extends TestCase {
 
 	/**
 	 * The real AuthorSessionRevoker, on a job list that records the jobs
-	 * queued into $queued, or refuses them unless $queues.
+	 * queued into $queued, or refuses those due at once unless $queues and
+	 * those due later unless $schedules, which defaults to $queues.
 	 *
-	 * @param ?list<array{string,mixed}> $queued
+	 * @param ?list<array{0: string, 1: mixed, 2?: int}> $queued
 	 */
-	private function authorSessions(EtherpadClient $client, LoggerInterface $logger, ?array &$queued = null, ?FixedClock $clock = null, bool $queues = true): AuthorSessionRevoker {
+	private function authorSessions(EtherpadClient $client, LoggerInterface $logger, ?array &$queued = null, ?FixedClock $clock = null, bool $queues = true, ?bool $schedules = null): AuthorSessionRevoker {
+		$schedules ??= $queues;
 		$jobList = $this->createMock(IJobList::class);
 		$jobList->method('add')->willReturnCallback(static function (string $job, mixed $argument) use (&$queued, $queues): void {
 			if (!$queues) {
 				throw new \RuntimeException('database went away');
 			}
 			$queued[] = [$job, $argument];
+		});
+		// Where it is due goes with the job: only a delete or a disable waits.
+		$jobList->method('scheduleAfter')->willReturnCallback(static function (string $job, int $runAfter, mixed $argument) use (&$queued, $schedules): void {
+			if (!$schedules) {
+				throw new \RuntimeException('database went away');
+			}
+			$queued[] = [$job, $argument, $runAfter];
 		});
 		return new AuthorSessionRevoker($client, $this->deletes($client, $logger), $jobList, $logger, $clock ?? new FixedClock(), $this->apiErrorLog($logger));
 	}

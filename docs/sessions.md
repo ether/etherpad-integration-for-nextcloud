@@ -195,26 +195,33 @@ and keeps its sessions until they expire.
 
 ### The account's job
 
-`RevokeAuthorSessionsJob` (`AuthorSessionRevoker`) is queued when a logout, a
-delete or a disable left live sessions issued by the cutoff, had no time to
-list them, or could not list them. It runs under the account's Etherpad author
-and the revoke's cutoff, so a deleted account's sessions go too. A pass lists
-the author's sessions, then deletes the live ones issued by the cutoff, the
-latest to expire first. A pass that deleted some is followed by another a
-minute later. The job ends when a pass finds none left, or Etherpad does not
-know the author; from the cutoff and the five-minute allowance on none can be
-live, and it ends without asking. A pass that fails or deletes nothing is
-retried after 1, 5 and 15 minutes, counted from the first again after one that
-deletes some; then the job gives up, says so in the log, and the rest expires.
-A listing past 16 MiB, about 150,000 sessions, ends the job at once with a
-warning: reading it could take more memory than PHP has, and no retry would
-read less. One just under it takes about 170 MiB to read, within the 512 MB
-Nextcloud recommends; a lower `memory_limit` can stop the cron run before the
-warning, and as Nextcloud has taken the job by then, nothing retries.
+`RevokeAuthorSessionsJob` (`AuthorSessionRevoker`) is queued, due at once, when
+a logout, a delete or a disable left live sessions issued by the cutoff, had
+no time to list them, or could not list them. A delete or a disable queues it
+a minute out as well, whatever its request left: an open whose permission
+check passed before can issue its session after the listing, and has most
+often done so by then. Either takes an author: an account with none, or with
+one Etherpad answers it does not know, gets no job. The job runs under the
+account's Etherpad author and the revoke's cutoff, so a deleted account's
+sessions go too. A pass lists the author's sessions, then deletes the live ones
+issued by the cutoff, the latest to expire first. A pass that deleted some is
+followed by another a minute later. The job ends when a pass finds none left,
+or Etherpad does not know the author; from the cutoff and the five-minute
+allowance on none can be live, and it ends without asking. A pass that fails or
+deletes nothing is retried after 1, 5 and 15 minutes, counted from the first
+again after one that deletes some; then the job gives up, says so in the log,
+and the rest expires. A listing past 16 MiB, about 150,000 sessions, ends the
+job at once with a warning: reading it could take more memory than PHP has, and
+no retry would read less. One just under it takes about 170 MiB to read, within
+the 512 MB Nextcloud recommends; a lower `memory_limit` can stop the cron run
+before the warning, and as Nextcloud has taken the job by then, nothing
+retries.
 
 Entries Etherpad lists and cannot describe go to no job: whether one is live
-cannot be told. The revoke's first listing counts them as left to expire: the
-request's, or the job's when the request made none.
+cannot be told. The request's listing counts them as left to expire. Where it
+made none, each row of the job counts them at its first listing that succeeds:
+after a delete or a disable that can be two lines, each with what its own
+listing saw.
 
 ### A delete
 
@@ -334,12 +341,19 @@ from the open, at least two for a public link.
 the previous one, so a pad reopened often carries several live sessions for
 one group. A logout has to read all of them ("Collecting expired sessions").
 
-**A logout, a disable or a deleted account cannot outrun an open already in
-flight.** Opens that have passed their permission check can issue sessions
-after the revoke has listed what to remove. The window is short. The account's
-job, where one is queued, takes those issued by the cutoff; one issued later
-stays, as a new login's does. A file's delete catches them, through its
-group's job ("The group's job").
+**An open already in flight can keep its session.** Opens that have passed
+their permission check can issue sessions after the revoke has listed what to
+remove. The window is short. After a delete or a disable a pass of the
+account's job is due a minute later, and runs when Nextcloud's cron picks it,
+which a long queue can put off. It takes a session whose open set its expiry by
+the second the revoke began; an open that set it later issues one valid past
+the cutoff, which stays, as a new login's does, and so does one issued after
+the job's last pass. A delete revokes before Nextcloud removes the account, so
+an open the account starts in between sets its expiry later too. An account's
+first open keeps its session too when the revoke finds no author yet to queue
+the job under. A logout queues no job for them, as logouts are frequent and
+each would cost a job and a listing more. A file's delete catches them, through
+its group's job ("The group's job").
 
 **The cutoff goes by the clock of the server the revoke runs on.** With
 several Nextcloud servers whose clocks are apart, a session issued just before

@@ -59,7 +59,7 @@ class UserLoggedOutListener implements IEventListener {
 		}
 
 		try {
-			$this->revoker->revokeAll($user->getUID());
+			$this->revoker->revokeAll($user->getUID(), false);
 		} catch (\Throwable $e) {
 			// A logout does not fail because a pad server is unreachable.
 			$this->logger->warning('Could not revoke Etherpad sessions on logout.', [

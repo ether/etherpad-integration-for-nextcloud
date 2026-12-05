@@ -83,9 +83,15 @@ class PadSessionRevoker {
 	 * (AuthorSessionRevoker) where one can be queued; the rest expires on
 	 * its own.
 	 *
+	 * $catchOpensUnderWay queues that job a minute out as well, whatever
+	 * the request left: an open whose permission check passed before a
+	 * delete or a disable can issue its session after the listing. A
+	 * logout passes false: logouts are frequent and the window is short,
+	 * and each would queue a job and a listing more.
+	 *
 	 * @return int how many were removed
 	 */
-	public function revokeAll(string $uid): int {
+	public function revokeAll(string $uid, bool $catchOpensUnderWay): int {
 		$budget = RunBudget::forRequest($this->timeFactory, self::BUDGET_SECONDS);
 		$expiryCutoff = $this->authorSessions->cutoff();
 		$authorId = $this->padSessionService->cachedAuthorId($uid);
@@ -101,7 +107,7 @@ class PadSessionRevoker {
 		// database round trip, and may have taken the budget.
 		$timeout = $budget->nextCallTimeout();
 		if ($timeout === null) {
-			$queued = $this->authorSessions->queue($authorId, $expiryCutoff, false);
+			$queued = $this->queueJob($authorId, $expiryCutoff, false, true, $catchOpensUnderWay);
 			$this->logger->warning($queued
 				? 'No time left to revoke Etherpad sessions; a background job takes them.'
 				: 'No time left to revoke Etherpad sessions; they will expire on their own.', [
@@ -120,7 +126,7 @@ class PadSessionRevoker {
 				return 0;
 			}
 			$this->apiErrorLog->reportIfKeyRejected($e);
-			$queued = $this->authorSessions->queue($authorId, $expiryCutoff, false);
+			$queued = $this->queueJob($authorId, $expiryCutoff, false, true, $catchOpensUnderWay);
 			$this->logger->warning($queued
 				? 'Could not list the Etherpad sessions to revoke; a background job takes them.'
 				: 'Could not list the Etherpad sessions to revoke; they will expire on their own.', [
@@ -140,11 +146,25 @@ class PadSessionRevoker {
 		// Entries Etherpad lists and cannot describe go to no job: whether
 		// one is live cannot be told. The line below counts them as left to
 		// expire, and `listed` keeps the job from logging them again.
-		$queued = $toTheJob > 0 && $this->authorSessions->queue($authorId, $expiryCutoff, true);
+		$queued = $this->queueJob($authorId, $expiryCutoff, true, $toTheJob > 0, $catchOpensUnderWay);
+		// A job queued for opens under way alone takes nothing the request left.
+		$takesSome = $queued && $toTheJob > 0;
 		$unreadable ??= 0;
-		return $this->report($tally, $context, $queued
+		return $this->report($tally, $context, $takesSome
 			? ['leftToTheJob' => $toTheJob, 'leftToExpire' => $expiring + $unreadable]
-			: ['leftToExpire' => $tally['left'] + $unreadable], $queued);
+			: ['leftToExpire' => $tally['left'] + $unreadable], $takesSome);
+	}
+
+	/**
+	 * The account's job, due at once for what the request left or could
+	 * not list ($rest), and a minute out for opens under way: two rows
+	 * where both apply, so the rest does not wait for them. True when
+	 * either was queued; each that could not be says so.
+	 */
+	private function queueJob(string $authorId, int $expiryCutoff, bool $listed, bool $rest, bool $catchOpensUnderWay): bool {
+		$atOnce = $rest && $this->authorSessions->queue($authorId, $expiryCutoff, $listed, false);
+		$later = $catchOpensUnderWay && $this->authorSessions->queue($authorId, $expiryCutoff, $listed, true);
+		return $atOnce || $later;
 	}
 
 	/**

@@ -22,14 +22,14 @@ use Psr\Log\LoggerInterface;
 class RevokeSessionsOnAccountDeleteOrDisableListenerTest extends TestCase {
 	public function testTakesTheSessionsAsTheDeleteStarts(): void {
 		$revoker = $this->createMock(PadSessionRevoker::class);
-		$revoker->expects(self::once())->method('revokeAll')->with('alice')->willReturn(2);
+		$revoker->expects(self::once())->method('revokeAll')->with('alice', true)->willReturn(2);
 
 		$this->listener($revoker)->handle(new BeforeUserDeletedEvent($this->user('alice')));
 	}
 
 	public function testTakesTheSessionsOfADisabledAccount(): void {
 		$revoker = $this->createMock(PadSessionRevoker::class);
-		$revoker->expects(self::once())->method('revokeAll')->with('alice')->willReturn(2);
+		$revoker->expects(self::once())->method('revokeAll')->with('alice', true)->willReturn(2);
 
 		$this->listener($revoker)->handle(new UserChangedEvent($this->user('alice'), 'enabled', false, true));
 	}
