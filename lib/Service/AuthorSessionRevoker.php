@@ -20,8 +20,9 @@ use Psr\Log\LoggerInterface;
 /**
  * The rest of an account's Etherpad sessions, in the background, after a
  * logout, a delete or a disable took what fit in its request
- * (PadSessionRevoker::revokeAll()): what did not fit, and what Etherpad
- * refused or did not answer for.
+ * (PadSessionRevoker::revokeAll()): what did not fit, what Etherpad
+ * refused or did not answer for, and after a delete or a disable what an
+ * open under way issued after the request's listing.
  *
  * Only the sessions valid until that revoke's cutoff go (cutoff()), so
  * that a later login, in another browser or once the account is enabled
@@ -86,11 +87,12 @@ class AuthorSessionRevoker {
 
 	/**
 	 * Queue the job for the rest of $authorId's sessions that expire by
-	 * $expiryCutoff; $listed says the revoke has listed them and said what
-	 * it could not read (revokeRest()), and $afterOpensUnderWay has the job
-	 * wait OPENS_UNDER_WAY_SECONDS (PadSessionRevoker::revokeAll()). False
-	 * when it could not be queued, which it says. Never fails what called
-	 * it.
+	 * $expiryCutoff; $listed leaves what Etherpad cannot describe to
+	 * another listing of the revoke, the request's or that of a row due at
+	 * once beside this one (revokeRest()), and $afterOpensUnderWay has the
+	 * job wait OPENS_UNDER_WAY_SECONDS (PadSessionRevoker::revokeAll()).
+	 * False when it could not be queued, which it says. Never fails what
+	 * called it.
 	 */
 	public function queue(string $authorId, int $expiryCutoff, bool $listed, bool $afterOpensUnderWay): bool {
 		$argument = RevokeAuthorSessionsJob::argument($authorId, $expiryCutoff, $listed, $afterOpensUnderWay);
@@ -117,13 +119,13 @@ class AuthorSessionRevoker {
 	 * Never throws.
 	 *
 	 * Entries Etherpad lists and cannot describe are not deleted, as in the
-	 * request (PadSessionRevoker::revokeAll()). The revoke's first listing
-	 * that succeeds logs them as left to expire: here, unless $listed says
-	 * one has already.
+	 * request (PadSessionRevoker::revokeAll()). One listing of the revoke
+	 * logs them as left to expire: here the first that succeeds, unless
+	 * $listed leaves them to another (queue()).
 	 *
 	 * `ended` says the job is over, `failed` that the listing or a delete
 	 * failed, which asks for a backoff, and `listed`, of a pass that did
-	 * not end, whether the revoke has listed the sessions by now.
+	 * not end, what the next pass takes as $listed.
 	 *
 	 * @return array{deleted:int,failed:bool,ended:bool,listed:bool}
 	 */

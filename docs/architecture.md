@@ -475,8 +475,8 @@ otherwise, parks the collector for a day. `RevokeGroupSessionsJob` reads its
 listing whole; one past 16 MiB ends `RevokeAuthorSessionsJob`. In an Etherpad
 outage, every logout, deleted or disabled account that has opened a protected
 pad queues an account's job, a delete or a disable a second one a minute out.
-None merges with another revoke's, as its cutoff differs, and each lists four
-times, up to 15 s each, before it gives up.
+Revokes in different seconds do not share a row, as their cutoffs differ, and
+each row lists four times, up to 15 s each, before it gives up.
 
 On the stack above, one run of the sweep took 1,000 rows of files deleted
 past the trash in about five seconds, with `listPads` and `deleteGroup`

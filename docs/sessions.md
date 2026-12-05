@@ -218,8 +218,9 @@ before the warning, and as Nextcloud has taken the job by then, nothing
 retries.
 
 Entries Etherpad lists and cannot describe go to no job: whether one is live
-cannot be told. The revoke's first listing counts them as left to expire: the
-request's, or the job's when the request made none.
+cannot be told. One listing of the revoke counts them as left to expire: the
+request's, or when it made none, the job's first that succeeds, of the row due
+at once where a delete or a disable queued two.
 
 ### A delete
 
@@ -346,10 +347,12 @@ account's job is due a minute later, and runs when Nextcloud's cron picks it,
 which a long queue can put off. It takes a session whose open set its expiry by
 the second the revoke began; an open that set it later issues one valid past
 the cutoff, which stays, as a new login's does, and so does one issued after
-the job's last pass. An account's first open keeps its session too when the
-revoke finds no author yet to queue the job under. A logout queues no job for
-them, as logouts are frequent and each would cost a job and a listing more. A
-file's delete catches them, through its group's job ("The group's job").
+the job's last pass. A delete revokes before Nextcloud removes the account, so
+an open the account starts in between sets its expiry later too. An account's
+first open keeps its session too when the revoke finds no author yet to queue
+the job under. A logout queues no job for them, as logouts are frequent and
+each would cost a job and a listing more. A file's delete catches them, through
+its group's job ("The group's job").
 
 **The cutoff goes by the clock of the server the revoke runs on.** With
 several Nextcloud servers whose clocks are apart, a session issued just before
