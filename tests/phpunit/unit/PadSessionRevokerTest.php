@@ -345,8 +345,7 @@ class PadSessionRevokerTest extends TestCase {
 	 * A delete or a disable queues the account's job a minute out whatever
 	 * its request left: an open under way may issue its session after the
 	 * listing, also when the listing held nothing. What the request left
-	 * goes to a job at once too, which does not wait for them, and counts
-	 * what Etherpad cannot describe where the request did not. Only what
+	 * goes to a job at once too, which does not wait for them. Only what
 	 * the request left is said to go to the job, and only a job that was
 	 * queued.
 	 */
@@ -361,7 +360,7 @@ class PadSessionRevokerTest extends TestCase {
 			'all taken' => [['s.a' => $live], 0, true, [$later(self::JOB)], [['Revoked Etherpad sessions.', null, 0]]],
 			'some left' => [['s.a' => $live, 's.refused' => $live], 0, true, [self::JOB, $later(self::JOB)], [['Revoked Etherpad sessions.', 1, 0]]],
 			'some left, not queued' => [['s.a' => $live, 's.refused' => $live], 0, false, [], [$notQueued, $notQueued, ['Revoked Etherpad sessions.', null, 1]]],
-			'not listed' => [null, 0, true, [self::JOB_UNLISTED, $later(self::JOB)], [['Could not list the Etherpad sessions to revoke; a background job takes them.', null, null]]],
+			'not listed' => [null, 0, true, [self::JOB_UNLISTED, $later(self::JOB_UNLISTED)], [['Could not list the Etherpad sessions to revoke; a background job takes them.', null, null]]],
 			'not listed, not queued' => [null, 0, false, [], [$notQueued, $notQueued, ['Could not list the Etherpad sessions to revoke; they will expire on their own.', null, null]]],
 		];
 		foreach ($cases as $case => [$sessions, $undescribed, $queues, $jobs, $lines]) {
@@ -737,8 +736,7 @@ class PadSessionRevokerTest extends TestCase {
 	 * Reading the cached author is a database round trip. If it took the
 	 * budget, no listing starts on top of it: it would overrun by a call.
 	 * The job takes it all, with the cutoff of the second the revoke began,
-	 * and for a delete or a disable a minute out as well, leaving what
-	 * Etherpad cannot describe to the row due at once where there is one.
+	 * and for a delete or a disable a minute out as well.
 	 */
 	public function testDoesNotStartTheListingWithoutTimeForIt(): void {
 		$client = $this->createMock(EtherpadClient::class);
@@ -750,7 +748,7 @@ class PadSessionRevokerTest extends TestCase {
 		$cases = [
 			'a logout' => [true, true, false, ['at once'], [$taken]],
 			'a logout, not queued' => [false, false, false, [], [$notQueued, $expiring]],
-			'a disable' => [true, true, true, ['at once', 'later, left to it'], [$taken]],
+			'a disable' => [true, true, true, ['at once', 'later'], [$taken]],
 			'a disable, only a minute out' => [false, true, true, ['later'], [$notQueued, $taken]],
 			'a disable, not queued' => [false, false, true, [], [$notQueued, $notQueued, $expiring]],
 		];
@@ -781,7 +779,6 @@ class PadSessionRevokerTest extends TestCase {
 			self::assertSame(array_map(static fn (string $row): array => match ($row) {
 				'at once' => self::JOB_UNLISTED,
 				'later' => [self::JOB_UNLISTED[0], self::JOB_UNLISTED[1] + ['opensUnderWay' => true], $clock->getTime() + 60],
-				'later, left to it' => [self::JOB[0], self::JOB[1] + ['opensUnderWay' => true], $clock->getTime() + 60],
 			}, $rows), $queued, $case);
 			self::assertSame($said, $lines, $case);
 		}

@@ -218,9 +218,10 @@ before the warning, and as Nextcloud has taken the job by then, nothing
 retries.
 
 Entries Etherpad lists and cannot describe go to no job: whether one is live
-cannot be told. One listing of the revoke counts them as left to expire: the
-request's, or when it made none, the job's first that succeeds, of the row due
-at once where a delete or a disable queued two.
+cannot be told. The request's listing counts them as left to expire. Where it
+made none, each row of the job counts them at its first listing that succeeds:
+after a delete or a disable that can be two lines, each with what its own
+listing saw.
 
 ### A delete
 

@@ -158,14 +158,12 @@ class PadSessionRevoker {
 	/**
 	 * The account's job, due at once for what the request left or could
 	 * not list ($rest), and a minute out for opens under way: two rows
-	 * where both apply, so the rest does not wait for them. Where the
-	 * request did not list, the row a minute out leaves what Etherpad
-	 * cannot describe to the row due at once, so it is not counted twice.
-	 * True when either was queued; each that could not be says so.
+	 * where both apply, so the rest does not wait for them. True when
+	 * either was queued; each that could not be says so.
 	 */
 	private function queueJob(string $authorId, int $expiryCutoff, bool $listed, bool $rest, bool $catchOpensUnderWay): bool {
 		$atOnce = $rest && $this->authorSessions->queue($authorId, $expiryCutoff, $listed, false);
-		$later = $catchOpensUnderWay && $this->authorSessions->queue($authorId, $expiryCutoff, $listed || $atOnce, true);
+		$later = $catchOpensUnderWay && $this->authorSessions->queue($authorId, $expiryCutoff, $listed, true);
 		return $atOnce || $later;
 	}
 

@@ -87,12 +87,11 @@ class AuthorSessionRevoker {
 
 	/**
 	 * Queue the job for the rest of $authorId's sessions that expire by
-	 * $expiryCutoff; $listed leaves what Etherpad cannot describe to
-	 * another listing of the revoke, the request's or that of a row due at
-	 * once beside this one (revokeRest()), and $afterOpensUnderWay has the
-	 * job wait OPENS_UNDER_WAY_SECONDS (PadSessionRevoker::revokeAll()).
-	 * False when it could not be queued, which it says. Never fails what
-	 * called it.
+	 * $expiryCutoff; $listed says the request has listed them and counted
+	 * what Etherpad cannot describe (revokeRest()), and
+	 * $afterOpensUnderWay has the job wait OPENS_UNDER_WAY_SECONDS
+	 * (PadSessionRevoker::revokeAll()). False when it could not be queued,
+	 * which it says. Never fails what called it.
 	 */
 	public function queue(string $authorId, int $expiryCutoff, bool $listed, bool $afterOpensUnderWay): bool {
 		$argument = RevokeAuthorSessionsJob::argument($authorId, $expiryCutoff, $listed, $afterOpensUnderWay);
@@ -119,9 +118,9 @@ class AuthorSessionRevoker {
 	 * Never throws.
 	 *
 	 * Entries Etherpad lists and cannot describe are not deleted, as in the
-	 * request (PadSessionRevoker::revokeAll()). One listing of the revoke
-	 * logs them as left to expire: here the first that succeeds, unless
-	 * $listed leaves them to another (queue()).
+	 * request (PadSessionRevoker::revokeAll()). A pass whose listing
+	 * succeeds logs them as left to expire, unless $listed says the
+	 * request's listing or an earlier pass's has.
 	 *
 	 * `ended` says the job is over, `failed` that the listing or a delete
 	 * failed, which asks for a backoff, and `listed`, of a pass that did
