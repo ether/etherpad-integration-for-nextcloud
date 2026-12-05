@@ -8,9 +8,10 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * l10n/ is generated from translationfiles/ by scripts/l10n.sh (see
- * docs/i18n.md). A locale may be partly translated, but it must not carry
- * a string the gettext template no longer has, and its `.js` and `.json`
- * must agree.
+ * docs/i18n.md). A locale may be partly translated, and may still carry a
+ * string the gettext template dropped: its .po keeps it until the next
+ * export from translatewiki.net. What a catalog holds comes from its .po,
+ * and its `.js` and `.json` must agree.
  */
 class TranslationCatalogTest extends TestCase {
 	private const ROOT = __DIR__ . '/../../..';
@@ -19,7 +20,7 @@ class TranslationCatalogTest extends TestCase {
 	private const SEEDED = ['de', 'es', 'fr', 'it'];
 
 	public function testTheTemplateHoldsStrings(): void {
-		$this->assertNotSame([], $this->templateStrings(), 'no msgid was read from the template');
+		$this->assertNotSame([], $this->msgids(self::POT), 'no msgid was read from the template');
 	}
 
 	public function testEveryCatalogHasAPoFile(): void {
@@ -35,11 +36,11 @@ class TranslationCatalogTest extends TestCase {
 		$this->assertSame([], array_values(array_diff(self::SEEDED, $this->locales())), 'a seeded locale has no l10n/*.json');
 	}
 
-	public function testNoCatalogCarriesAStringTheTemplateDropped(): void {
-		$template = array_flip($this->templateStrings());
+	public function testEveryCatalogStringComesFromItsPoFile(): void {
 		foreach ($this->locales() as $locale) {
-			$orphans = array_keys(array_diff_key($this->readJson($locale), $template));
-			$this->assertSame([], $orphans, "l10n/$locale.json holds strings the template does not");
+			$po = array_flip($this->msgids(self::ROOT . "/translationfiles/$locale/etherpad_nextcloud.po"));
+			$strays = array_keys(array_diff_key($this->readJson($locale), $po));
+			$this->assertSame([], $strays, "l10n/$locale.json holds strings its .po does not");
 		}
 	}
 
@@ -64,45 +65,35 @@ class TranslationCatalogTest extends TestCase {
 	}
 
 	/**
-	 * Every non-empty msgid of the template, continuation lines joined. A
-	 * plural entry is keyed as the catalog keys it: `_singular_::_plural_`.
+	 * Every non-empty msgid of a gettext file, continuation lines joined; a
+	 * plural as the key Nextcloud's catalogs give it, `_singular_::_plural_`.
 	 *
 	 * @return list<string>
 	 */
-	private function templateStrings(): array {
-		$this->assertFileExists(self::POT);
-		$strings = [];
-		$current = null;
-		$plural = null;
-		$add = static function (?string $singular, ?string $plural) use (&$strings): void {
-			if ($singular !== null && $singular !== '') {
-				$strings[] = $plural === null ? $singular : '_' . $singular . '_::_' . $plural . '_';
-			}
-		};
-		foreach (explode("\n", (string)file_get_contents(self::POT)) as $line) {
-			if (str_starts_with($line, 'msgid ')) {
-				$current = $this->unquote(substr($line, 6));
-				$plural = null;
-				continue;
-			}
-			if ($current !== null && str_starts_with($line, 'msgid_plural ')) {
-				$plural = $this->unquote(substr($line, 13));
-				continue;
-			}
-			if ($current !== null && str_starts_with($line, '"')) {
-				if ($plural !== null) {
-					$plural .= $this->unquote($line);
+	private function msgids(string $path): array {
+		$this->assertFileExists($path);
+		$ids = [];
+		foreach (explode("\n\n", (string)file_get_contents($path)) as $entry) {
+			$fields = ['msgid' => '', 'msgid_plural' => ''];
+			$field = null;
+			foreach (explode("\n", $entry) as $line) {
+				if (preg_match('/^(msgid|msgid_plural) (".*")$/', $line, $match) === 1) {
+					$field = $match[1];
+					$fields[$field] = $this->unquote($match[2]);
+				} elseif ($field !== null && str_starts_with($line, '"')) {
+					$fields[$field] .= $this->unquote($line);
 				} else {
-					$current .= $this->unquote($line);
+					$field = null;
 				}
+			}
+			if ($fields['msgid'] === '') {
 				continue;
 			}
-			$add($current, $plural);
-			$current = null;
-			$plural = null;
+			$ids[] = $fields['msgid_plural'] === ''
+				? $fields['msgid']
+				: '_' . $fields['msgid'] . '_::_' . $fields['msgid_plural'] . '_';
 		}
-		$add($current, $plural);
-		return $strings;
+		return $ids;
 	}
 
 	private function unquote(string $quoted): string {
@@ -111,14 +102,14 @@ class TranslationCatalogTest extends TestCase {
 		return $decoded;
 	}
 
-	/** @return array<string,string> */
+	/** @return array<string,string|list<string>> */
 	private function readJson(string $locale): array {
 		$path = self::ROOT . "/l10n/$locale.json";
 		$this->assertFileExists($path);
 		$decoded = json_decode((string)file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
 		$this->assertIsArray($decoded);
 		$this->assertArrayHasKey('translations', $decoded);
-		/** @var array<string,string> $translations */
+		/** @var array<string,string|list<string>> $translations */
 		$translations = $decoded['translations'];
 		ksort($translations);
 		return $translations;
@@ -128,7 +119,7 @@ class TranslationCatalogTest extends TestCase {
 	 * The `.js` catalog is an `OC.L10N.register(...)` call, so the object
 	 * literal is lifted out and read as JSON rather than executed.
 	 *
-	 * @return array<string,string>
+	 * @return array<string,string|list<string>>
 	 */
 	private function readJs(string $locale): array {
 		$path = self::ROOT . "/l10n/$locale.js";
@@ -140,7 +131,7 @@ class TranslationCatalogTest extends TestCase {
 		$this->assertIsInt($close);
 		$decoded = json_decode(substr($source, $open, $close - $open + 1), true, 512, JSON_THROW_ON_ERROR);
 		$this->assertIsArray($decoded);
-		/** @var array<string,string> $decoded */
+		/** @var array<string,string|list<string>> $decoded */
 		ksort($decoded);
 		return $decoded;
 	}
