@@ -19,7 +19,11 @@ use OCA\EtherpadNextcloud\Util\PositiveIntParam;
  * address does not name.
  */
 trait ReadsPositiveIds {
-	/** $message is translated: it reaches the client as it is. */
+	/**
+	 * $message reaches the client as it is, in English: the app's own pages
+	 * send a valid id, so only a hand-built address or one an embedding site
+	 * got wrong is refused (docs/i18n.md).
+	 */
 	protected function requirePositiveInt(mixed $value, string $message): int {
 		try {
 			return PositiveIntParam::readRequired($value);

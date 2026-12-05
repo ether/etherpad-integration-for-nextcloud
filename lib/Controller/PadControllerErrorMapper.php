@@ -88,7 +88,7 @@ class PadControllerErrorMapper {
 		} catch (UnauthorizedRequestException $e) {
 			return $this->answer($options, $e, ['message' => $this->l10n->t('Authentication required.')], Http::STATUS_UNAUTHORIZED);
 		} catch (ControllerBadRequestException $e) {
-			// Which parameter, translated where it was refused.
+			// Which parameter, worded where it was refused.
 			return $this->answer($options, $e, [
 				'message' => $e->getMessage() !== '' ? $e->getMessage() : $this->l10n->t('Invalid input.'),
 			], Http::STATUS_BAD_REQUEST);

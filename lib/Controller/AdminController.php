@@ -277,12 +277,12 @@ class AdminController extends Controller {
 
 	/** @throws \InvalidArgumentException without a positive `fileId` */
 	private function requiredFileId(): int {
-		return $this->requiredNumber('fileId', $this->l10n->t('Invalid file ID.'));
+		return $this->requiredNumber('fileId', 'Invalid file ID.');
 	}
 
 	/** @throws \InvalidArgumentException without a positive `expected` */
 	private function requiredCount(): int {
-		return $this->requiredNumber('expected', $this->l10n->t('Invalid count.'));
+		return $this->requiredNumber('expected', 'Invalid count.');
 	}
 
 	/**

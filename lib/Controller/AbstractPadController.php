@@ -81,16 +81,16 @@ abstract class AbstractPadController extends Controller {
 	}
 
 	protected function requireFileId(mixed $fileId): int {
-		return $this->requirePositiveInt($fileId, $this->l10n->t('Invalid file ID.'));
+		return $this->requirePositiveInt($fileId, 'Invalid file ID.');
 	}
 
 	protected function requireParentFolderId(mixed $parentFolderId): int {
-		return $this->requirePositiveInt($parentFolderId, $this->l10n->t('Invalid parentFolderId.'));
+		return $this->requirePositiveInt($parentFolderId, 'Invalid parentFolderId.');
 	}
 
 	protected function requireAccessMode(string $accessMode): string {
 		if (PadAccessMode::tryFrom($accessMode) === null) {
-			throw new ControllerBadRequestException($this->l10n->t('Invalid accessMode. Use public or protected.'));
+			throw new ControllerBadRequestException('Invalid accessMode. Use public or protected.');
 		}
 		return $accessMode;
 	}

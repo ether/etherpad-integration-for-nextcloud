@@ -43,8 +43,7 @@
 	data-l10n-template-delete-label="<?php p((string)$_['l10n']['templates_delete_label']); ?>"
 	data-l10n-template-too-large="<?php p((string)$_['l10n']['templates_too_large']); ?>"
 	data-l10n-template-confirm-delete="<?php p((string)$_['l10n']['templates_confirm_delete']); ?>"
-	data-l10n-template-confirm-replace="<?php p((string)$_['l10n']['templates_confirm_replace']); ?>"
-	data-l10n-template-failed="<?php p((string)$_['l10n']['templates_failed']); ?>">
+	data-l10n-template-confirm-replace="<?php p((string)$_['l10n']['templates_confirm_replace']); ?>">
 	<h2><?php p((string)$_['l10n']['section_title']); ?></h2>
 	<p class="settings-hint">
 		<?php p((string)$_['l10n']['intro']); ?>

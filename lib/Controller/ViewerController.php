@@ -96,7 +96,7 @@ class ViewerController extends Controller {
 	}
 
 	private function requireFileId(mixed $candidate): int {
-		return $this->requirePositiveInt($candidate, $this->l10n->t('Invalid file ID.'));
+		return $this->requirePositiveInt($candidate, 'Invalid file ID.');
 	}
 
 	private function normalizeOrThrow(mixed $file): string {

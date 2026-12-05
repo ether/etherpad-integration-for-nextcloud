@@ -20,8 +20,6 @@ const setupEmbedCreateDom = () => {
 			data-create-by-parent-url="/api/create-by-parent"
 			data-request-token="csrf"
 			data-l10n-missing-name="Pad name is required."
-			data-l10n-invalid-access-mode="Invalid access mode."
-			data-l10n-incomplete-config="Embed configuration is incomplete."
 			data-l10n-not-embedded="${NOT_EMBEDDED}"
 			data-l10n-unanswered="${NO_ANSWER}"
 			data-l10n-failed="${CREATE_FAILED}">
@@ -276,9 +274,7 @@ describe('embed-create-main', () => {
 				data-parent-folder-id=""
 				data-create-by-parent-url=""
 				data-request-token="csrf"
-				data-l10n-missing-name="Pad name is required."
-				data-l10n-invalid-access-mode="Invalid access mode."
-				data-l10n-incomplete-config="Embed configuration is incomplete.">
+				data-l10n-missing-name="Pad name is required.">
 				<div data-epnc-embed-create-loading>loading</div>
 				<div data-epnc-embed-create-error hidden>
 					<p data-epnc-embed-create-error-message></p>
@@ -308,9 +304,7 @@ describe('embed-create-main', () => {
 				data-parent-folder-id="42"
 				data-create-by-parent-url="/api/create-by-parent"
 				data-request-token=""
-				data-l10n-missing-name="Pad name is required."
-				data-l10n-invalid-access-mode="Invalid access mode."
-				data-l10n-incomplete-config="Embed configuration is incomplete.">
+				data-l10n-missing-name="Pad name is required.">
 				<div data-epnc-embed-create-loading>loading</div>
 				<div data-epnc-embed-create-error hidden>
 					<p data-epnc-embed-create-error-message></p>

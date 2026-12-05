@@ -51,7 +51,7 @@ class PadCreateControllerTest extends TestCase {
 		$response = $controller->createByParent(0, 'Test');
 
 		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
-		$this->assertSame('[de] Invalid parentFolderId.', $response->getData()['message']);
+		$this->assertSame('Invalid parentFolderId.', $response->getData()['message']);
 	}
 
 	public function testCreateByParentRejectsInvalidAccessMode(): void {
@@ -63,7 +63,7 @@ class PadCreateControllerTest extends TestCase {
 		$response = $controller->createByParent(12, 'Test', 'invalid');
 
 		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
-		$this->assertSame('[de] Invalid accessMode. Use public or protected.', $response->getData()['message']);
+		$this->assertSame('Invalid accessMode. Use public or protected.', $response->getData()['message']);
 	}
 
 	public function testCreateFromTemplateRejectsInvalidTemplateFileId(): void {
@@ -72,7 +72,7 @@ class PadCreateControllerTest extends TestCase {
 
 		$response = $this->buildController($this->createMock(IRequest::class), $userSession)->createFromTemplate('/New.pad', 0);
 
-		$this->assertSame([Http::STATUS_BAD_REQUEST, '[de] Invalid file ID.'], [$response->getStatus(), $response->getData()['message']]);
+		$this->assertSame([Http::STATUS_BAD_REQUEST, 'Invalid file ID.'], [$response->getStatus(), $response->getData()['message']]);
 	}
 
 	private function buildController(
