@@ -7,3 +7,8 @@ scripts/
 docs/
 dist/
 translationfiles/
+# Playwright's local output, ignored by git: its report bundles a script
+# the tool would read.
+playwright-report/
+blob-report/
+test-results/

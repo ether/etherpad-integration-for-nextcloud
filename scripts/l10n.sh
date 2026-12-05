@@ -32,13 +32,16 @@ TOOL_URL="https://raw.githubusercontent.com/nextcloud/docker-ci/$TOOL_COMMIT/tra
 TOOL_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/$APP_ID"
 TOOL="$TOOL_DIR/translationtool-$TOOL_COMMIT.phar"
 
-# sha256sum on Linux, shasum on macOS.
+# Compares the printed hash: the sha256sum of recent macOS has no
+# --status, and older ones have only shasum.
 verify_sha256() {
+	local sum
 	if command -v sha256sum >/dev/null; then
-		echo "$TOOL_SHA256  $1" | sha256sum --check --status
+		sum="$(sha256sum "$1")"
 	else
-		echo "$TOOL_SHA256  $1" | shasum -a 256 --check --status
+		sum="$(shasum -a 256 "$1")"
 	fi
+	[[ "${sum%% *}" == "$TOOL_SHA256" ]]
 }
 
 fetch_tool() {
