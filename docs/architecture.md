@@ -468,14 +468,15 @@ times stand for that machine, the ratios for any:
 | `RevokeGoneFilesSessionsJob` | one per 100 groups of a block of files seen deleted for good, so one per group where a trash goes file by file; a process hands over 100 groups per 30 s, due that much later; back after a minute with what is left | each group's queueing, 20 s | does not run |
 | `RevokeFolderSessionsJob` | one per folder deleted past what its walk reached, at once, a minute later while rows are left | pages of 500 rows, one query for their places, 250 groups queued, 20 s | does not run |
 | `RevokeGroupSessionsJob` | one per protected group deleted, at +60 s and +600 s | one listing, 250 deletions, 20 s; a file cache query before each deletion | as above |
-| `RevokeAuthorSessionsJob` | one per logout whose request left live sessions issued by its cutoff, had no time to list them or could not list them, at once; one per account deleted or disabled with an Etherpad author, a minute later; again a minute after a pass that deleted some | one listing of at most 16 MiB and 15 s, 250 deletions, 20 s | as above |
+| `RevokeAuthorSessionsJob` | one per logout, account deleted or disabled whose request left live sessions issued by its cutoff, had no time to list them or could not list them, at once; one more per account deleted or disabled with an Etherpad author, a minute later; again a minute after a pass that deleted some | one listing of at most 16 MiB and 15 s, 250 deletions, 20 s | as above |
 
 A listing past 4 MiB, or one that keeps timing out while Etherpad answers
 otherwise, parks the collector for a day. `RevokeGroupSessionsJob` reads its
 listing whole; one past 16 MiB ends `RevokeAuthorSessionsJob`. In an Etherpad
 outage, every logout, deleted or disabled account that has opened a protected
-pad queues an account's job, one per revoke as its cutoff differs, and each
-lists four times, up to 15 s each, before it gives up.
+pad queues an account's job, a delete or a disable a second one a minute out.
+None merges with another revoke's, as its cutoff differs, and each lists four
+times, up to 15 s each, before it gives up.
 
 On the stack above, one run of the sweep took 1,000 rows of files deleted
 past the trash in about five seconds, with `listPads` and `deleteGroup`

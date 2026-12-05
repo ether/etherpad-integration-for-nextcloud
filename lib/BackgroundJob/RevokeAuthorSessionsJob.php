@@ -34,9 +34,10 @@ class RevokeAuthorSessionsJob extends ResumingJob {
 	/**
 	 * `opensUnderWay` marks a first pass that waits for opens under way
 	 * (AuthorSessionRevoker::queue()). Nextcloud keeps one row per argument,
-	 * and the last queueing sets when it is due: a logout in the same
-	 * second, queued at once, would otherwise end the wait. The passes
-	 * after it go without.
+	 * and the last queueing sets when it is due: without it, the same
+	 * revoke's row for its rest would wait with it, and a logout's in the
+	 * same second, queued at once, would end the wait. The passes after it
+	 * go without.
 	 *
 	 * @return array{authorId: string, expiryCutoff: int, listed?: true, opensUnderWay?: true}
 	 */
