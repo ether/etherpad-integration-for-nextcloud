@@ -1154,6 +1154,12 @@ msgstr ""
 msgid "Standalone Etherpad integration for Nextcloud with binding-based lifecycle and secure viewer flows."
 msgstr ""
 
+#: src/admin-settings.js:692
+msgid "Delete the pad of %n vanished file? Etherpad deletes it for good. A public pad imported from a .pad file in Ownpad's format stays there and only leaves this list."
+msgid_plural "Delete the pads of all %n vanished files? Etherpad deletes them for good. A public pad imported from a .pad file in Ownpad's format stays there and only leaves this list."
+msgstr[0] "Das Pad der einen verschwundenen Datei löschen? Etherpad löscht es endgültig. Ein aus einer .pad-Datei im Ownpad-Format importiertes öffentliches Pad bleibt dort und verschwindet nur aus dieser Liste."
+msgstr[1] "Die Pads aller %n verschwundenen Dateien löschen? Etherpad löscht sie endgültig. Ein aus einer .pad-Datei im Ownpad-Format importiertes öffentliches Pad bleibt dort und verschwindet nur aus dieser Liste."
+
 #: src/viewer-main.js:22
 msgid "Too many requests. Try again later."
 msgstr "Zu viele Anfragen. Versuche es später erneut."

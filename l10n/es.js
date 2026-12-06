@@ -250,6 +250,7 @@ OC.L10N.register(
     "Running consistency check..." : "Ejecutando comprobación de consistencia...",
     "Consistency check successful." : "Comprobación de consistencia correcta.",
     "Address of the pad on the other server, for example https://pad.example.org/p/notes" : "Dirección del pad en el otro servidor, por ejemplo https://pad.example.org/p/notas",
+    "_Delete the pad of %n vanished file? Etherpad deletes it for good. A public pad imported from a .pad file in Ownpad's format stays there and only leaves this list._::_Delete the pads of all %n vanished files? Etherpad deletes them for good. A public pad imported from a .pad file in Ownpad's format stays there and only leaves this list._" : ["¿Eliminar el pad del único archivo desaparecido? Etherpad lo elimina definitivamente. Un pad público importado de un archivo .pad en formato Ownpad permanece allí y solo sale de esta lista.","¿Eliminar los pads de los %n archivos desaparecidos? Etherpad los elimina definitivamente. Un pad público importado de un archivo .pad en formato Ownpad permanece allí y solo sale de esta lista."],
     "Too many requests. Try again later." : "Demasiadas solicitudes. Vuelve a intentarlo más tarde.",
     "No .pad file selected." : "No se ha seleccionado ningún archivo .pad.",
     "This file may have been moved or replaced since the list was loaded. Reload the page and open it again." : "Es posible que este archivo se haya movido o reemplazado desde que se cargó la lista. Recarga la página y vuelve a abrir el archivo.",
