@@ -978,14 +978,6 @@ msgstr "{shown} sur {total} affichés :"
 msgid "Delete the pads of all vanished files"
 msgstr "Supprimer les pads de tous les fichiers disparus"
 
-#: lib/Settings/AdminSettings.php:135
-msgid "Delete the pads of all {count} vanished files? Etherpad deletes them for good. A public pad imported from a .pad file in Ownpad's format stays there and only leaves this list."
-msgstr "Supprimer les pads des {count} fichiers disparus ? Etherpad les supprime définitivement. Un pad public importé d'un fichier .pad au format Ownpad y reste et quitte seulement cette liste."
-
-#: lib/Settings/AdminSettings.php:136
-msgid "Delete the pad of the one vanished file? Etherpad deletes it for good. A public pad imported from a .pad file in Ownpad's format stays there and only leaves this list."
-msgstr "Supprimer le pad de l'unique fichier disparu ? Etherpad le supprime définitivement. Un pad public importé d'un fichier .pad au format Ownpad y reste et quitte seulement cette liste."
-
 #: lib/Settings/AdminSettings.php:137
 msgid "Marking the pads of the vanished files for deletion..."
 msgstr "Marquage des pads des fichiers disparus pour suppression..."
