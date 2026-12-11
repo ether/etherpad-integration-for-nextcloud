@@ -978,14 +978,6 @@ msgstr "Se muestran {shown} de {total}:"
 msgid "Delete the pads of all vanished files"
 msgstr "Eliminar los pads de todos los archivos desaparecidos"
 
-#: lib/Settings/AdminSettings.php:135
-msgid "Delete the pads of all {count} vanished files? Etherpad deletes them for good. A public pad imported from a .pad file in Ownpad's format stays there and only leaves this list."
-msgstr "¿Eliminar los pads de los {count} archivos desaparecidos? Etherpad los elimina definitivamente. Un pad público importado de un archivo .pad en formato Ownpad permanece allí y solo sale de esta lista."
-
-#: lib/Settings/AdminSettings.php:136
-msgid "Delete the pad of the one vanished file? Etherpad deletes it for good. A public pad imported from a .pad file in Ownpad's format stays there and only leaves this list."
-msgstr "¿Eliminar el pad del único archivo desaparecido? Etherpad lo elimina definitivamente. Un pad público importado de un archivo .pad en formato Ownpad permanece allí y solo sale de esta lista."
-
 #: lib/Settings/AdminSettings.php:137
 msgid "Marking the pads of the vanished files for deletion..."
 msgstr "Marcando los pads de los archivos desaparecidos para eliminarlos..."
@@ -1161,6 +1153,12 @@ msgstr ""
 #: specialAppInfoFakeDummyForL10nScript.php:4
 msgid "Standalone Etherpad integration for Nextcloud with binding-based lifecycle and secure viewer flows."
 msgstr ""
+
+#: src/admin-settings.js:692
+msgid "Delete the pad of %n vanished file? Etherpad deletes it for good. A public pad imported from a .pad file in Ownpad's format stays there and only leaves this list."
+msgid_plural "Delete the pads of all %n vanished files? Etherpad deletes them for good. A public pad imported from a .pad file in Ownpad's format stays there and only leaves this list."
+msgstr[0] "¿Eliminar el pad del único archivo desaparecido? Etherpad lo elimina definitivamente. Un pad público importado de un archivo .pad en formato Ownpad permanece allí y solo sale de esta lista."
+msgstr[1] "¿Eliminar los pads de los %n archivos desaparecidos? Etherpad los elimina definitivamente. Un pad público importado de un archivo .pad en formato Ownpad permanece allí y solo sale de esta lista."
 
 #: src/viewer-main.js:22
 msgid "Too many requests. Try again later."

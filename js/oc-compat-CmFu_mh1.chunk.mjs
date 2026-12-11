@@ -1,0 +1,2 @@
+const w=n=>window.OC&&typeof window.OC.generateUrl=="function"?window.OC.generateUrl(n):"/index.php"+n,i=(n="")=>{const t=String(n||"").trim();return t!==""?t:String(window.OC&&window.OC.requestToken||"")},r=(n,t)=>typeof window.t=="function"?window.t(n,t):t,d=(n,t,o,e)=>typeof window.n=="function"?window.n(n,t,o,e):(e===1?t:o).replace(/%n/g,String(e));export{w as a,d as n,i as o,r as t};
+//# sourceMappingURL=oc-compat-CmFu_mh1.chunk.mjs.map

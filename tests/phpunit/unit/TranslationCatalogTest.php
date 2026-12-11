@@ -64,7 +64,8 @@ class TranslationCatalogTest extends TestCase {
 	}
 
 	/**
-	 * Every non-empty msgid of the template, continuation lines joined.
+	 * Every non-empty msgid of the template, continuation lines joined. A
+	 * plural entry is keyed as the catalog keys it: `_singular_::_plural_`.
 	 *
 	 * @return list<string>
 	 */
@@ -72,20 +73,35 @@ class TranslationCatalogTest extends TestCase {
 		$this->assertFileExists(self::POT);
 		$strings = [];
 		$current = null;
+		$plural = null;
+		$add = static function (?string $singular, ?string $plural) use (&$strings): void {
+			if ($singular !== null && $singular !== '') {
+				$strings[] = $plural === null ? $singular : '_' . $singular . '_::_' . $plural . '_';
+			}
+		};
 		foreach (explode("\n", (string)file_get_contents(self::POT)) as $line) {
 			if (str_starts_with($line, 'msgid ')) {
 				$current = $this->unquote(substr($line, 6));
+				$plural = null;
+				continue;
+			}
+			if ($current !== null && str_starts_with($line, 'msgid_plural ')) {
+				$plural = $this->unquote(substr($line, 13));
 				continue;
 			}
 			if ($current !== null && str_starts_with($line, '"')) {
-				$current .= $this->unquote($line);
+				if ($plural !== null) {
+					$plural .= $this->unquote($line);
+				} else {
+					$current .= $this->unquote($line);
+				}
 				continue;
 			}
-			if ($current !== null && $current !== '') {
-				$strings[] = $current;
-			}
+			$add($current, $plural);
 			$current = null;
+			$plural = null;
 		}
+		$add($current, $plural);
 		return $strings;
 	}
 

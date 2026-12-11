@@ -1,4 +1,6 @@
+import { APP_ID } from './lib/constants.js'
 import { handFocusTo } from './lib/hand-focus.js'
+import { n } from './lib/oc-compat.js'
 
 (function () {
 	'use strict'
@@ -63,8 +65,6 @@ import { handFocusTo } from './lib/hand-focus.js'
 		pendingDeleteLabel: root.getAttribute('data-l10n-pending-delete-label') || 'Pending Etherpad deletes',
 		settleFailed: root.getAttribute('data-l10n-settle-failed') || 'Pending pad check failed.',
 		vanishedShown: root.getAttribute('data-l10n-vanished-shown') || 'Showing {shown} of {total}:',
-		deleteVanishedConfirm: root.getAttribute('data-l10n-delete-vanished-confirm') || 'Delete the pads of all {count} vanished files? Etherpad deletes them for good. A public pad imported from a .pad file in Ownpad\'s format stays there and only leaves this list.',
-		deleteVanishedConfirmOne: root.getAttribute('data-l10n-delete-vanished-confirm-one') || 'Delete the pad of the one vanished file? Etherpad deletes it for good. A public pad imported from a .pad file in Ownpad\'s format stays there and only leaves this list.',
 		deleteVanishedRunning: root.getAttribute('data-l10n-delete-vanished-running') || 'Marking the pads of the vanished files for deletion...',
 		deleteVanishedFailed: root.getAttribute('data-l10n-delete-vanished-failed') || 'Could not delete the pads of the vanished files.',
 		vanishedDeleteOne: root.getAttribute('data-l10n-vanished-delete-one') || 'Delete',
@@ -688,9 +688,10 @@ import { handFocusTo } from './lib/hand-focus.js'
 
 	if (deleteVanishedButton instanceof HTMLElement && deleteAllVanishedUrl !== '') {
 		deleteVanishedButton.addEventListener('click', () => {
-			const confirm = vanishedTotal === 1
-				? l10n.deleteVanishedConfirmOne
-				: l10n.deleteVanishedConfirm.replace('{count}', String(vanishedTotal))
+			const confirm = n(APP_ID,
+				'Delete the pad of %n vanished file? Etherpad deletes it for good. A public pad imported from a .pad file in Ownpad\'s format stays there and only leaves this list.',
+				'Delete the pads of all %n vanished files? Etherpad deletes them for good. A public pad imported from a .pad file in Ownpad\'s format stays there and only leaves this list.',
+				vanishedTotal)
 			// The count the admin confirms is the count the server holds the
 			// action to: a list grown since is not taken.
 			void runVanishedAction(deleteAllVanishedUrl, { expected: vanishedTotal }, {
