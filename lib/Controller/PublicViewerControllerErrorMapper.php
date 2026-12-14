@@ -34,8 +34,9 @@ use OCP\Lock\LockedException;
 
 /**
  * Maps what a public share's endpoints throw to what an anonymous visitor
- * reads: one status and one translated sentence for each kind of trouble,
- * in answerFor(); an exception's message is for the log. The `code` comes
+ * reads: one status and one sentence for each kind of trouble, in
+ * answerFor(), translated unless the viewer never sends the request
+ * (docs/i18n.md); an exception's message is for the log. The `code` comes
  * from ApiErrorCode, less the codes whose action needs a signed-in user.
  *
  * Each is reported once through ApiErrorLog, which picks the level; a 500
@@ -83,7 +84,8 @@ class PublicViewerControllerErrorMapper {
 			$e instanceof ShareReadForbiddenException => [Http::STATUS_FORBIDDEN, $this->l10n->t('This share link does not allow reading files.')],
 			// By id, by path, or the two naming different files.
 			$e instanceof InvalidShareFilePathException => [Http::STATUS_BAD_REQUEST, $this->l10n->t('This link does not point to a valid file.')],
-			$e instanceof NoShareFileSelectedException => [Http::STATUS_BAD_REQUEST, $this->l10n->t('No .pad file selected. Open a .pad file from this shared folder.')],
+			// English: the viewer asks for a file before it calls.
+			$e instanceof NoShareFileSelectedException => [Http::STATUS_BAD_REQUEST, 'No .pad file selected. Open a .pad file from this shared folder.'],
 			// A folder too.
 			$e instanceof NotAPadFileException => [Http::STATUS_BAD_REQUEST, $this->l10n->t('Selected file is not a .pad file.')],
 			$e instanceof MissingFrontmatterException => [Http::STATUS_BAD_REQUEST, $this->l10n->t('The selected .pad file is missing required metadata.')],

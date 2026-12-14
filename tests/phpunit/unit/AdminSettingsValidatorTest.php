@@ -293,11 +293,14 @@ class AdminSettingsValidatorTest extends TestCase {
 		], $this->stored());
 	}
 
+	/** In English: the admin page sends no version, so only a hand-built request does. */
 	public function testValidateRejectsInvalidApiVersionFormat(): void {
+		$translating = $this->createMock(IL10N::class);
+		$translating->method('t')->willReturnCallback(static fn (string $text): string => '[de] ' . $text);
 		$this->expectException(AdminValidationException::class);
-		$this->expectExceptionMessage('Invalid Etherpad API version format.');
+		$this->expectExceptionMessageMatches('/^Invalid Etherpad API version format\.$/');
 
-		$this->buildValidator()->validateForSave([
+		$this->buildValidator(l10n: $translating)->validateForSave([
 			'etherpad_host' => 'https://pad.example.test',
 			'etherpad_api_key' => 'key',
 			'etherpad_api_version' => '1.3',
@@ -432,8 +435,8 @@ class AdminSettingsValidatorTest extends TestCase {
 		yield 'stored on' => [true];
 	}
 
-	private function buildValidator(?EtherpadClient $etherpadClient = null, ?LoggerInterface $logger = null): AdminSettingsValidator {
-		$l10n = $this->buildL10n();
+	private function buildValidator(?EtherpadClient $etherpadClient = null, ?LoggerInterface $logger = null, ?IL10N $l10n = null): AdminSettingsValidator {
+		$l10n ??= $this->buildL10n();
 		return new AdminSettingsValidator(
 			$l10n,
 			new AllowlistNormalizer($l10n),

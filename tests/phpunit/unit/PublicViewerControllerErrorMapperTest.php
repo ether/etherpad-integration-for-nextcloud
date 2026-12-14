@@ -59,7 +59,6 @@ class PublicViewerControllerErrorMapperTest extends TestCase {
 		yield 'a link that may not read' => [new ShareReadForbiddenException('internal wording'), Http::STATUS_FORBIDDEN, 'This share link does not allow reading files.'];
 		// By id, by path, or the two naming different files: not "the path".
 		yield 'a link that names no valid file' => [new InvalidShareFilePathException('Invalid file id.'), Http::STATUS_BAD_REQUEST, 'This link does not point to a valid file.'];
-		yield 'a folder without a file chosen' => [new NoShareFileSelectedException('internal wording'), Http::STATUS_BAD_REQUEST, 'No .pad file selected. Open a .pad file from this shared folder.'];
 		// A folder in the share too.
 		yield 'not a pad' => [new NotAPadFileException('internal wording'), Http::STATUS_BAD_REQUEST, 'Selected file is not a .pad file.'];
 		yield 'no metadata' => [new MissingFrontmatterException('internal wording'), Http::STATUS_BAD_REQUEST, 'The selected .pad file is missing required metadata.'];
@@ -92,6 +91,19 @@ class PublicViewerControllerErrorMapperTest extends TestCase {
 		$data = $this->buildMapper()->runForData(static fn (): array => throw $e, static fn (array $result): DataResponse => new DataResponse($result));
 
 		$this->assertSame([$status, '[de] ' . $sentence], [$data->getStatus(), $data->getData()['message']]);
+	}
+
+	/** The viewer asks for a file before it calls, so only a hand-built request meets this. */
+	public function testAFolderWithoutAFileChosenIsAnsweredInEnglish(): void {
+		$data = $this->buildMapper()->runForData(
+			static fn (): array => throw new NoShareFileSelectedException('internal wording'),
+			static fn (array $result): DataResponse => new DataResponse($result),
+		);
+
+		$this->assertSame(
+			[Http::STATUS_BAD_REQUEST, 'No .pad file selected. Open a .pad file from this shared folder.'],
+			[$data->getStatus(), $data->getData()['message']],
+		);
 	}
 
 	/**

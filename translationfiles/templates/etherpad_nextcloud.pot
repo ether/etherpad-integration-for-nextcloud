@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Nextcloud 3.14159\n"
 "Report-Msgid-Bugs-To: translations\\@example.com\n"
-"POT-Creation-Date: 2026-12-14 19:25+0100\n"
+"POT-Creation-Date: 2026-12-14 19:57+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -177,7 +177,7 @@ msgstr ""
 #: lib/Controller/EmbedController.php:53
 #: lib/Controller/EmbedControllerErrorMapper.php:69
 #: lib/Controller/PadControllerErrorMapper.php:100
-#: lib/Controller/PublicViewerControllerErrorMapper.php:88
+#: lib/Controller/PublicViewerControllerErrorMapper.php:90
 msgid "Selected file is not a .pad file."
 msgstr ""
 
@@ -191,7 +191,7 @@ msgstr ""
 #: lib/Controller/EmbedControllerErrorMapper.php:82
 #: lib/Controller/PadSessionController.php:59
 #: lib/Controller/PadSessionController.php:70
-#: lib/Controller/PublicViewerControllerErrorMapper.php:105
+#: lib/Controller/PublicViewerControllerErrorMapper.php:107
 #: lib/Controller/ViewerControllerErrorMapper.php:61
 #: src/viewer-main.js:503
 #: templates/noviewer.php:10
@@ -358,7 +358,7 @@ msgid ".pad file not found."
 msgstr ""
 
 #: lib/Controller/PadControllerErrorMapper.php:111
-#: lib/Controller/PublicViewerControllerErrorMapper.php:97
+#: lib/Controller/PublicViewerControllerErrorMapper.php:99
 msgid "Pad file is temporarily locked. Please retry."
 msgstr ""
 
@@ -396,7 +396,7 @@ msgid "This pad is already linked to another file you do not have access to."
 msgstr ""
 
 #: lib/Controller/PadControllerErrorMapper.php:161
-#: lib/Controller/PublicViewerControllerErrorMapper.php:100
+#: lib/Controller/PublicViewerControllerErrorMapper.php:102
 msgid "This pad is too large to show here. Open it in Etherpad instead."
 msgstr ""
 
@@ -409,7 +409,7 @@ msgid "This .pad file names a pad that cannot be linked to it."
 msgstr ""
 
 #: lib/Controller/PadControllerErrorMapper.php:171
-#: lib/Controller/PublicViewerControllerErrorMapper.php:90
+#: lib/Controller/PublicViewerControllerErrorMapper.php:92
 msgid "The selected .pad file has an invalid format."
 msgstr ""
 
@@ -418,7 +418,7 @@ msgid "Etherpad refused the request. Please contact your administrator."
 msgstr ""
 
 #: lib/Controller/PadControllerErrorMapper.php:184
-#: lib/Controller/PublicViewerControllerErrorMapper.php:104
+#: lib/Controller/PublicViewerControllerErrorMapper.php:106
 msgid "Etherpad cannot be reached right now. Try again later."
 msgstr ""
 
@@ -545,57 +545,53 @@ msgstr ""
 msgid "Could not resolve .pad file."
 msgstr ""
 
-#: lib/Controller/PublicViewerControllerErrorMapper.php:78
+#: lib/Controller/PublicViewerControllerErrorMapper.php:79
 msgid "This share link is invalid or has expired."
 msgstr ""
 
-#: lib/Controller/PublicViewerControllerErrorMapper.php:79
-#: lib/Controller/PublicViewerControllerErrorMapper.php:82
+#: lib/Controller/PublicViewerControllerErrorMapper.php:80
+#: lib/Controller/PublicViewerControllerErrorMapper.php:83
 msgid "This shared item is no longer available."
 msgstr ""
 
-#: lib/Controller/PublicViewerControllerErrorMapper.php:80
+#: lib/Controller/PublicViewerControllerErrorMapper.php:81
 msgid "The selected file is not part of this share."
 msgstr ""
 
-#: lib/Controller/PublicViewerControllerErrorMapper.php:83
+#: lib/Controller/PublicViewerControllerErrorMapper.php:84
 msgid "This share link does not allow reading files."
 msgstr ""
 
-#: lib/Controller/PublicViewerControllerErrorMapper.php:85
+#: lib/Controller/PublicViewerControllerErrorMapper.php:86
 msgid "This link does not point to a valid file."
 msgstr ""
 
-#: lib/Controller/PublicViewerControllerErrorMapper.php:86
-msgid "No .pad file selected. Open a .pad file from this shared folder."
-msgstr ""
-
-#: lib/Controller/PublicViewerControllerErrorMapper.php:89
+#: lib/Controller/PublicViewerControllerErrorMapper.php:91
 msgid "The selected .pad file is missing required metadata."
 msgstr ""
 
-#: lib/Controller/PublicViewerControllerErrorMapper.php:93
+#: lib/Controller/PublicViewerControllerErrorMapper.php:95
 msgid ""
 "This .pad file has no pad in this Nextcloud. Its owner can open it to "
 "restore the pad."
 msgstr ""
 
-#: lib/Controller/PublicViewerControllerErrorMapper.php:94
+#: lib/Controller/PublicViewerControllerErrorMapper.php:96
 msgid ""
 "This pad is no longer on the Etherpad server. Its owner can open the file to "
 "make a new pad from its content."
 msgstr ""
 
-#: lib/Controller/PublicViewerControllerErrorMapper.php:95
+#: lib/Controller/PublicViewerControllerErrorMapper.php:97
 msgid "Pad binding is inconsistent. Please contact the share owner."
 msgstr ""
 
-#: lib/Controller/PublicViewerControllerErrorMapper.php:101
+#: lib/Controller/PublicViewerControllerErrorMapper.php:103
 msgid ""
 "Etherpad refused to open this shared pad. Please contact the share owner."
 msgstr ""
 
-#: lib/Controller/PublicViewerControllerErrorMapper.php:102
+#: lib/Controller/PublicViewerControllerErrorMapper.php:104
 msgid "The pad this file links to on another server could not be read."
 msgstr ""
 
@@ -658,11 +654,7 @@ msgstr ""
 msgid "Cookie domain must be a valid shared hostname."
 msgstr ""
 
-#: lib/Service/AdminSettingsValidator.php:207
-msgid "Invalid Etherpad API version format."
-msgstr ""
-
-#: lib/Service/AdminSettingsValidator.php:219
+#: lib/Service/AdminSettingsValidator.php:221
 msgid "Sync interval must be between 5 and 3600 seconds."
 msgstr ""
 
