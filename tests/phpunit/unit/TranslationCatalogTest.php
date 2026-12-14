@@ -67,7 +67,8 @@ class TranslationCatalogTest extends TestCase {
 	/**
 	 * Every non-empty msgid of a gettext file, continuation lines joined; a
 	 * plural as the key Nextcloud's catalogs give it, `_singular_::_plural_`.
-	 * An entry starts at its msgid, blank line before it or not.
+	 * An entry starts at its msgid, blank line before it or not; space
+	 * around a line is ignored, as msgfmt ignores it.
 	 *
 	 * @return list<string>
 	 */
@@ -76,6 +77,7 @@ class TranslationCatalogTest extends TestCase {
 		$entries = [];
 		$field = null;
 		foreach (explode("\n", (string)file_get_contents($path)) as $line) {
+			$line = trim($line);
 			if (preg_match('/^(msgid|msgid_plural)\s+(".*")$/', $line, $match) === 1) {
 				if ($match[1] === 'msgid') {
 					$entries[] = ['msgid' => '', 'msgid_plural' => ''];
