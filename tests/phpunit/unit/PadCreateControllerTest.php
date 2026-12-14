@@ -84,8 +84,8 @@ class PadCreateControllerTest extends TestCase {
 		$urlGenerator = $this->createMock(IURLGenerator::class);
 		$appConfigService = $this->createMock(AppConfigService::class);
 		$l10n = $this->createMock(\OCP\IL10N::class);
-		// A translation that shows: a refusal reaches the client as it was
-		// thrown, so it has to be translated there.
+		// A translation that shows, to tell the mapper's translated sentences
+		// from a refused parameter, which reaches the client in English.
 		$l10n->method('t')->willReturnCallback(static fn (string $text, array $params = []): string => '[de] ' . $text);
 		$padResponseService = new PadResponseService($urlGenerator, $appConfigService, $l10n);
 		return new PadCreateController(
