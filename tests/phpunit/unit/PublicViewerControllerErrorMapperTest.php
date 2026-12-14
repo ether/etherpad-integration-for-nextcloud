@@ -60,7 +60,7 @@ class PublicViewerControllerErrorMapperTest extends TestCase {
 		// By id, by path, or the two naming different files: not "the path".
 		yield 'a link that names no valid file' => [new InvalidShareFilePathException('Invalid file id.'), Http::STATUS_BAD_REQUEST, 'This link does not point to a valid file.'];
 		// A folder in the share too.
-		yield 'not a pad' => [new NotAPadFileException('internal wording'), Http::STATUS_BAD_REQUEST, 'Selected file is not a .pad file.'];
+		yield 'not a pad' => [new NotAPadFileException('internal wording'), Http::STATUS_BAD_REQUEST, 'The selected item is not a .pad document.'];
 		yield 'no metadata' => [new MissingFrontmatterException('internal wording'), Http::STATUS_BAD_REQUEST, 'The selected .pad file is missing required metadata.'];
 		yield 'another format problem' => [new PadFileFormatException('internal wording'), Http::STATUS_BAD_REQUEST, 'The selected .pad file has an invalid format.'];
 		// Not missing metadata: a file that cannot be initialised.
@@ -77,7 +77,7 @@ class PublicViewerControllerErrorMapperTest extends TestCase {
 		// Not this instance's Etherpad: gone from its server, or that server down.
 		yield 'a pad on another server' => [new ExternalPadExportNotFoundException('internal wording'), Http::STATUS_BAD_REQUEST, 'The pad this file links to on another server could not be read.'];
 		// Worth trying again, as a locked file is.
-		yield 'Etherpad not reachable' => [new EtherpadClientException('internal wording'), Http::STATUS_SERVICE_UNAVAILABLE, 'Etherpad cannot be reached right now. Try again later.'];
+		yield 'Etherpad not reachable' => [new EtherpadClientException('internal wording'), Http::STATUS_SERVICE_UNAVAILABLE, 'Etherpad is currently unavailable for this shared pad.'];
 		yield 'Etherpad refusing' => [new EtherpadRefusedException('internal wording'), Http::STATUS_BAD_REQUEST, 'Etherpad refused to open this shared pad. Please contact the share owner.'];
 		yield 'anything else' => [new \RuntimeException('internal wording'), Http::STATUS_INTERNAL_SERVER_ERROR, 'Could not open pad'];
 	}

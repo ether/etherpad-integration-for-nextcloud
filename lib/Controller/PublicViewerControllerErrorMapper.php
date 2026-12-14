@@ -87,7 +87,7 @@ class PublicViewerControllerErrorMapper {
 			// English: the viewer asks for a file before it calls.
 			$e instanceof NoShareFileSelectedException => [Http::STATUS_BAD_REQUEST, 'No .pad file selected. Open a .pad file from this shared folder.'],
 			// A folder too.
-			$e instanceof NotAPadFileException => [Http::STATUS_BAD_REQUEST, $this->l10n->t('Selected file is not a .pad file.')],
+			$e instanceof NotAPadFileException => [Http::STATUS_BAD_REQUEST, $this->l10n->t('The selected item is not a .pad document.')],
 			$e instanceof MissingFrontmatterException => [Http::STATUS_BAD_REQUEST, $this->l10n->t('The selected .pad file is missing required metadata.')],
 			$e instanceof PadFileFormatException => [Http::STATUS_BAD_REQUEST, $this->l10n->t('The selected .pad file has an invalid format.')],
 			// A copy, or a file whose pad an earlier version's trash deleted:
@@ -102,8 +102,9 @@ class PublicViewerControllerErrorMapper {
 			$e instanceof EtherpadTooLargeException => [Http::STATUS_BAD_REQUEST, $this->l10n->t('This pad is too large to show here. Open it in Etherpad instead.')],
 			$e instanceof EtherpadRefusedException => [Http::STATUS_BAD_REQUEST, $this->l10n->t('Etherpad refused to open this shared pad. Please contact the share owner.')],
 			$e instanceof ExternalPadException => [Http::STATUS_BAD_REQUEST, $this->l10n->t('The pad this file links to on another server could not be read.')],
-			// Not reachable: worth trying again, as a locked file is.
-			$e instanceof EtherpadClientException => [Http::STATUS_SERVICE_UNAVAILABLE, $this->l10n->t('Etherpad cannot be reached right now. Try again later.')],
+			// Not reachable, or no proper answer, such as no read-only id:
+			// worth trying again, as a locked file is.
+			$e instanceof EtherpadClientException => [Http::STATUS_SERVICE_UNAVAILABLE, $this->l10n->t('Etherpad is currently unavailable for this shared pad.')],
 			default => [Http::STATUS_INTERNAL_SERVER_ERROR, $this->l10n->t('Could not open pad')],
 		};
 	}

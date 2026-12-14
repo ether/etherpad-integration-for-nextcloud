@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Nextcloud 3.14159\n"
 "Report-Msgid-Bugs-To: translations\\@example.com\n"
-"POT-Creation-Date: 2026-12-14 19:57+0100\n"
+"POT-Creation-Date: 2026-12-14 20:34+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -177,7 +177,6 @@ msgstr ""
 #: lib/Controller/EmbedController.php:53
 #: lib/Controller/EmbedControllerErrorMapper.php:69
 #: lib/Controller/PadControllerErrorMapper.php:100
-#: lib/Controller/PublicViewerControllerErrorMapper.php:90
 msgid "Selected file is not a .pad file."
 msgstr ""
 
@@ -191,7 +190,7 @@ msgstr ""
 #: lib/Controller/EmbedControllerErrorMapper.php:82
 #: lib/Controller/PadSessionController.php:59
 #: lib/Controller/PadSessionController.php:70
-#: lib/Controller/PublicViewerControllerErrorMapper.php:107
+#: lib/Controller/PublicViewerControllerErrorMapper.php:108
 #: lib/Controller/ViewerControllerErrorMapper.php:61
 #: src/viewer-main.js:503
 #: templates/noviewer.php:10
@@ -418,7 +417,6 @@ msgid "Etherpad refused the request. Please contact your administrator."
 msgstr ""
 
 #: lib/Controller/PadControllerErrorMapper.php:184
-#: lib/Controller/PublicViewerControllerErrorMapper.php:106
 msgid "Etherpad cannot be reached right now. Try again later."
 msgstr ""
 
@@ -566,6 +564,10 @@ msgstr ""
 msgid "This link does not point to a valid file."
 msgstr ""
 
+#: lib/Controller/PublicViewerControllerErrorMapper.php:90
+msgid "The selected item is not a .pad document."
+msgstr ""
+
 #: lib/Controller/PublicViewerControllerErrorMapper.php:91
 msgid "The selected .pad file is missing required metadata."
 msgstr ""
@@ -593,6 +595,10 @@ msgstr ""
 
 #: lib/Controller/PublicViewerControllerErrorMapper.php:104
 msgid "The pad this file links to on another server could not be read."
+msgstr ""
+
+#: lib/Controller/PublicViewerControllerErrorMapper.php:107
+msgid "Etherpad is currently unavailable for this shared pad."
 msgstr ""
 
 #: lib/Controller/ViewerController.php:86
