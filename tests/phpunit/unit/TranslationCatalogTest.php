@@ -100,6 +100,7 @@ class TranslationCatalogTest extends TestCase {
 			// msgfmt reads a singular with a plural form; the catalog key cannot say so.
 			'an empty plural' => ["msgid \"%n file\"\nmsgid_plural \"\"\nmsgstr[0] \"\"\n", 'empty msgid_plural'],
 			'a string left open' => ["msgid \"Open\nmsgstr \"\"\n", 'neither a gettext keyword nor a string'],
+			'a context' => ["msgctxt \"menu\"\nmsgid \"Open\"\nmsgstr \"\"\n", 'msgctxt'],
 		];
 	}
 
@@ -127,7 +128,8 @@ class TranslationCatalogTest extends TestCase {
 	/**
 	 * Read as gettext reads it, in keywords and quoted strings: space and
 	 * line breaks between them count for nothing. What is neither, outside a
-	 * comment, is refused rather than skipped, so no entry goes unread.
+	 * comment, is refused rather than skipped, so no entry goes unread; so is
+	 * a context, which a catalog key has no room for.
 	 *
 	 * @return list<string>
 	 */
@@ -146,6 +148,9 @@ class TranslationCatalogTest extends TestCase {
 		foreach ($tokens as [, $keyword, $string, $other]) {
 			if ($other !== null) {
 				throw new \UnexpectedValueException("$where: \"$other\" is neither a gettext keyword nor a string");
+			}
+			if ($keyword === 'msgctxt') {
+				throw new \UnexpectedValueException("$where: a msgctxt has no place in a catalog key");
 			}
 			if ($keyword !== null) {
 				if ($keyword === 'msgid') {
