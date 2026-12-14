@@ -54,6 +54,55 @@ class TranslationCatalogTest extends TestCase {
 		}
 	}
 
+	/**
+	 * Cases msgfmt reads, each of which a reader going by lines got wrong:
+	 * it made up a key, lost a plural or cut a msgid short.
+	 *
+	 * @param list<string> $expected
+	 */
+	#[\PHPUnit\Framework\Attributes\DataProvider('poSources')]
+	public function testAPoFileIsReadAsGettextReadsIt(string $source, array $expected): void {
+		$this->assertSame($expected, self::readMsgids($source, 'test.po'));
+	}
+
+	/** @return array<string, array{string, list<string>}> */
+	public static function poSources(): array {
+		$header = "msgid \"\"\nmsgstr \"\"\n\"Language: de\\n\"\n\n";
+		return [
+			'the header alone' => [$header, []],
+			'a plural, then an entry without a blank line' => [
+				$header . "msgid \"%n file\"\nmsgid_plural \"%n files\"\nmsgstr[0] \"\"\nmsgstr[1] \"\"\nmsgid \"Next\"\nmsgstr \"\"\n",
+				['_%n file_::_%n files_', 'Next'],
+			],
+			'a tab after the keyword' => [$header . "msgid \"%n file\"\nmsgid_plural\t\"%n files\"\nmsgstr[0] \"\"\n", ['_%n file_::_%n files_']],
+			'no space after the keyword' => [$header . "msgid \"%n file\"\nmsgid_plural\"%n files\"\nmsgstr[0] \"\"\n", ['_%n file_::_%n files_']],
+			'the keyword alone on its line' => [$header . "msgid \"%n file\"\nmsgid_plural\n\"%n files\"\nmsgstr[0] \"\"\n", ['_%n file_::_%n files_']],
+			'space around a line' => [$header . "  msgid \"Indented\" \n  \" more\"\nmsgstr \"\"\n", ['Indented more']],
+			'a blank line inside a msgid' => [$header . "msgid \"Wrapped \"\n\n\"text\"\nmsgstr \"\"\n", ['Wrapped text']],
+			'escapes' => [$header . 'msgid "\"Quoted\"\\\\\n\t\056\x2e"' . "\nmsgstr \"\"\n", ["\"Quoted\"\\\n\t.."]],
+			'comments and an obsolete entry' => [
+				$header . "# translator\n#. extracted\n#: lib/A.php:3\n#| msgid \"Earlier\"\nmsgid \"Now\"\nmsgstr \"\"\n\n#~ msgid \"Gone\"\n#~ msgstr \"\"\n",
+				['Now'],
+			],
+		];
+	}
+
+	#[\PHPUnit\Framework\Attributes\DataProvider('unreadablePoSources')]
+	public function testWhatGettextWouldReadOtherwiseIsRefused(string $source, string $why): void {
+		$this->expectException(\UnexpectedValueException::class);
+		$this->expectExceptionMessage($why);
+		self::readMsgids($source, 'test.po');
+	}
+
+	/** @return array<string, array{string, string}> */
+	public static function unreadablePoSources(): array {
+		return [
+			// msgfmt reads a singular with a plural form; the catalog key cannot say so.
+			'an empty plural' => ["msgid \"%n file\"\nmsgid_plural \"\"\nmsgstr[0] \"\"\n", 'empty msgid_plural'],
+			'a string left open' => ["msgid \"Open\nmsgstr \"\"\n", 'neither a gettext keyword nor a string'],
+		];
+	}
+
 	/** @return list<string> */
 	private function locales(): array {
 		$locales = [];
@@ -65,49 +114,63 @@ class TranslationCatalogTest extends TestCase {
 	}
 
 	/**
-	 * Every non-empty msgid of a gettext file, continuation lines joined; a
-	 * plural as the key Nextcloud's catalogs give it, `_singular_::_plural_`.
-	 * An entry starts at its msgid, blank line before it or not; space
-	 * around a line is ignored, as msgfmt ignores it.
+	 * Every non-empty msgid of a gettext file; a plural as the key
+	 * Nextcloud's catalogs give it, `_singular_::_plural_`.
 	 *
 	 * @return list<string>
 	 */
 	private function msgids(string $path): array {
 		$this->assertFileExists($path);
+		return self::readMsgids((string)file_get_contents($path), $path);
+	}
+
+	/**
+	 * Read as gettext reads it, in keywords and quoted strings: space and
+	 * line breaks between them count for nothing. What is neither, outside a
+	 * comment, is refused rather than skipped, so no entry goes unread.
+	 *
+	 * @return list<string>
+	 */
+	private static function readMsgids(string $source, string $where): array {
+		// A comment, an obsolete entry's too, runs to the end of its line.
+		$source = (string)preg_replace('/^[ \t]*#.*$/m', '', $source);
+		preg_match_all(
+			'/\s*(?:(msgctxt|msgid_plural|msgid|msgstr(?:\[\d+\])?)|"((?:[^"\\\\\n]|\\\\.)*)"|(\S+))/',
+			$source,
+			$tokens,
+			PREG_SET_ORDER | PREG_UNMATCHED_AS_NULL,
+		);
+		/** @var list<array{msgid: string, msgid_plural: ?string}> $entries */
 		$entries = [];
 		$field = null;
-		foreach (explode("\n", (string)file_get_contents($path)) as $line) {
-			$line = trim($line);
-			if (preg_match('/^(msgid|msgid_plural)\s+(".*")$/', $line, $match) === 1) {
-				if ($match[1] === 'msgid') {
-					$entries[] = ['msgid' => '', 'msgid_plural' => ''];
-				} elseif ($entries === []) {
-					$field = null;
-					continue;
+		foreach ($tokens as [, $keyword, $string, $other]) {
+			if ($other !== null) {
+				throw new \UnexpectedValueException("$where: \"$other\" is neither a gettext keyword nor a string");
+			}
+			if ($keyword !== null) {
+				if ($keyword === 'msgid') {
+					$entries[] = ['msgid' => '', 'msgid_plural' => null];
 				}
-				$field = $match[1];
-				$entries[count($entries) - 1][$field] = $this->unquote($match[2]);
-			} elseif ($field !== null && str_starts_with($line, '"')) {
-				$entries[count($entries) - 1][$field] .= $this->unquote($line);
-			} else {
-				$field = null;
+				$field = ($keyword === 'msgid' || $keyword === 'msgid_plural') && $entries !== [] ? $keyword : null;
+				if ($field !== null) {
+					$entries[array_key_last($entries)][$field] ??= '';
+				}
+			} elseif ($field !== null) {
+				// gettext's escapes are C's, octal and hex included.
+				$entries[array_key_last($entries)][$field] .= stripcslashes((string)$string);
 			}
 		}
 		$ids = [];
-		foreach ($entries as $fields) {
-			if ($fields['msgid'] !== '') {
-				$ids[] = $fields['msgid_plural'] === ''
-					? $fields['msgid']
-					: '_' . $fields['msgid'] . '_::_' . $fields['msgid_plural'] . '_';
+		foreach ($entries as ['msgid' => $msgid, 'msgid_plural' => $plural]) {
+			if ($msgid === '') {
+				continue;
 			}
+			if ($plural === '') {
+				throw new \UnexpectedValueException("$where: \"$msgid\" has an empty msgid_plural");
+			}
+			$ids[] = $plural === null ? $msgid : '_' . $msgid . '_::_' . $plural . '_';
 		}
 		return $ids;
-	}
-
-	private function unquote(string $quoted): string {
-		$decoded = json_decode($quoted, false, 512, JSON_THROW_ON_ERROR);
-		$this->assertIsString($decoded);
-		return $decoded;
 	}
 
 	/** @return array<string,string|list<string>> */
