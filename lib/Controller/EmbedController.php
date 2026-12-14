@@ -77,8 +77,14 @@ class EmbedController extends Controller {
 					'content_error' => $this->l10n->t('Could not load the pad content.'),
 					'content_no_url' => $this->l10n->t('The server did not say where to load this pad from.'),
 					'content_retry' => $this->l10n->t('Try again'),
+					// TRANSLATORS: Button that loads the content of a pad
+					// shown read-only again.
 					'content_refresh' => $this->l10n->t('Refresh'),
+					// TRANSLATORS: The same button while it loads.
 					'content_refreshing' => $this->l10n->t('Refreshing...'),
+					// TRANSLATORS: Link that opens the pad, whose content is
+					// shown here read-only, on the other Etherpad server it
+					// comes from.
 					'external_link' => $this->l10n->t('Open original pad'),
 					'recovery_checking' => $this->l10n->t('Checking for the original pad...'),
 					'recovery_copy_body' => $this->l10n->t('This file looks like a copy of an existing .pad file in your account. Open the original to keep editing the linked pad, or create a new pad to fork the content stored in this file.'),

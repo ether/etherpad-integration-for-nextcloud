@@ -210,6 +210,7 @@ class PadControllerErrorMapper {
 			ExternalPadException::UNREACHABLE => $this->l10n->t('The server of the pad could not be reached. Try again later.'),
 			ExternalPadException::UNTRUSTED_CERTIFICATE => $this->l10n->t('The server of the pad has no certificate this Nextcloud trusts.'),
 			ExternalPadException::REDIRECTED => $this->l10n->t('The server of the pad sent the request on elsewhere, usually to a sign-in page. Only pads that can be read without signing in can be linked.'),
+			// TRANSLATORS: {status} is the HTTP status code, such as 404.
 			ExternalPadException::HTTP_ERROR => str_replace('{status}', $e instanceof ExternalPadHttpErrorException ? (string)$e->httpStatus() : '', $this->l10n->t('The server of the pad answered with an error ({status}).')),
 			ExternalPadException::NOT_FOUND => $this->l10n->t('The pad was not found on the other server, or it cannot be exported there.'),
 			ExternalPadException::UNEXPECTED_ANSWER => $this->l10n->t('The server of the pad did not answer with the content of the pad.'),

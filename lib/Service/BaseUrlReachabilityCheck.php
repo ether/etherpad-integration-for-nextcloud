@@ -98,6 +98,8 @@ class BaseUrlReachabilityCheck {
 					HealthCheckItem::STATUS_WARNING,
 					$label,
 					$this->fill(
+						// TRANSLATORS: {url} is the Etherpad base URL; {error}
+						// says in English why the connection failed.
 						$this->l10n->t('{url} did not answer: {error}. If Nextcloud cannot reach the public URL by design, ignore this — but check the URL for typos, because pad links in the browser use it.'),
 						['url' => $trimmed, 'error' => DiagnosticText::shorten($e->getMessage())],
 					),

@@ -43,6 +43,8 @@ class AllowlistNormalizer {
 		if (!is_array($parts)) {
 			throw new AdminValidationException(
 				'external_pad_allowlist',
+				// TRANSLATORS: {host} is an entry of the allowlist as it was
+				// entered.
 				str_replace('{host}', $entry, $this->l10n->t('External allowlist URL must use https: {host}'))
 			);
 		}
@@ -79,6 +81,8 @@ class AllowlistNormalizer {
 	private function invalidHost(string $sourceToken): AdminValidationException {
 		return new AdminValidationException(
 			'external_pad_allowlist',
+			// TRANSLATORS: {host} is an entry of the allowlist as it was
+			// entered.
 			str_replace('{host}', $sourceToken, $this->l10n->t('External allowlist contains invalid host: {host}'))
 		);
 	}

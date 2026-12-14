@@ -105,19 +105,32 @@ class AdminSettings implements ISettings {
 			'templates_url' => $this->urlGenerator->linkToRoute('etherpad_nextcloud.admin.listPadTemplates'),
 			'templates_delete_url' => $this->urlGenerator->linkToRoute('etherpad_nextcloud.admin.deletePadTemplate'),
 			'l10n' => [
+				// TRANSLATORS: The app's section in Nextcloud's administration
+				// settings. A pad is a document on an Etherpad server that
+				// several people edit at once.
 				'section_title' => $this->l10n->t('Pads'),
 				'intro' => $this->l10n->t('Configure the Etherpad server and external pad security policy for the Etherpad Nextcloud app.'),
 				'section_server' => $this->l10n->t('Etherpad server'),
 				'section_pad_types' => $this->l10n->t('Pad types and behaviour'),
+				// TRANSLATORS: External pads are public pads on another
+				// Etherpad server that a .pad file links to; embedding shows
+				// pads inside another website.
 				'section_external' => $this->l10n->t('External pads and embedding'),
 				'section_templates' => $this->l10n->t('Shared pad templates'),
+				// TRANSLATORS: Keep {{date}} as it is: it is written in
+				// templates, and the app replaces it there.
 				'section_templates_hint' => $this->l10n->t('Templates offered to everyone when creating a pad. Upload a .pad file: its content becomes the new pad, and placeholders such as {{date}} are resolved on creation. The pad type of the template is used when that type is enabled; otherwise the pad is created with the type that is available, which can turn a protected template into a public pad.'),
 				'templates_none' => $this->l10n->t('No shared templates yet.'),
 				'templates_upload_button' => $this->l10n->t('Upload template'),
+				// TRANSLATORS: Button that deletes a shared template. The same
+				// word labels the button that deletes the pad of a vanished
+				// file.
 				'templates_delete_button' => $this->l10n->t('Delete'),
 				// Its own sentence: gluing the button label to the file name
 				// gives "Löschen Meeting.pad" in German, which no translator
 				// can fix from the parts.
+				// TRANSLATORS: Read out by screen readers for the delete
+				// button; {name} is the template's file name.
 				'templates_delete_label' => $this->l10n->t('Delete template {name}'),
 				// Same sentence the server answers with, so the page can say it
 				// before reading a file it would only be refused for.
@@ -129,13 +142,21 @@ class AdminSettings implements ISettings {
 				'section_connection_hint' => $this->l10n->t('Checks that Nextcloud reaches the Etherpad API with the values above.'),
 				'section_consistency_hint' => $this->l10n->t('Looks for pad links whose .pad file no longer exists.'),
 				'vanished_pads_hint' => $this->l10n->t('Pads whose .pad file is gone without a deletion the app saw, removed outside Nextcloud and dropped by a scan, say. The app leaves them in place until you delete them here. Delete them only when no .pad file names them any more: after the file cache was rebuilt, or files were restored from a backup, a file may still be there under a new id, and its pad would go with the others. A public pad imported from a .pad file in Ownpad\'s format can only be forgotten: the app does not delete it.'),
+				// TRANSLATORS: Above the list of vanished files: {shown} of
+				// the {total} found are listed.
 				'vanished_shown' => $this->l10n->t('Showing {shown} of {total}:'),
 				'delete_vanished_button' => $this->l10n->t('Delete the pads of all vanished files'),
 				'delete_vanished_running' => $this->l10n->t('Marking the pads of the vanished files for deletion...'),
 				'delete_vanished_failed' => $this->l10n->t('Could not delete the pads of the vanished files.'),
 				'vanished_delete_one' => $this->l10n->t('Delete'),
+				// TRANSLATORS: Button that takes the pad of a vanished file
+				// off the list and leaves it in Etherpad.
 				'vanished_forget_one' => $this->l10n->t('Forget'),
+				// TRANSLATORS: Read out by screen readers for the button that
+				// deletes the pad; {pad} is the pad's name.
 				'vanished_delete_label' => $this->l10n->t('Delete pad {pad}'),
+				// TRANSLATORS: Read out by screen readers for the button that
+				// forgets the pad; {pad} is the pad's name.
 				'vanished_forget_label' => $this->l10n->t('Forget pad {pad}'),
 				'delete_vanished_one_confirm' => $this->l10n->t('Delete the pad {pad}? Etherpad deletes it for good.'),
 				'forget_vanished_confirm' => $this->l10n->t('Take {pad} off this list and leave it in Etherpad? The app never cleans it up after that, and anyone with its link can still open it.'),
@@ -151,8 +172,13 @@ class AdminSettings implements ISettings {
 				'detected_api_version' => $this->l10n->t('Detected API version:'),
 				'copy_interval' => $this->l10n->t('.pad file sync interval (seconds)'),
 				'copy_interval_hint' => $this->l10n->t('Controls how often pad content is copied from Etherpad into the .pad file while the pad is open.'),
+				// TRANSLATORS: A pad type, named so throughout the app: only
+				// people who may open the pad's .pad file in Nextcloud can
+				// open the pad.
 				'enable_protected_pads' => $this->l10n->t('Protected pads'),
 				'enable_protected_pads_hint' => $this->l10n->t('Only people who can open the .pad file in Nextcloud can open the pad. Created as Etherpad group pads, which require a session issued by Nextcloud.'),
+				// TRANSLATORS: A pad type, named so throughout the app: anyone
+				// with the pad's link can open it.
 				'enable_public_pads' => $this->l10n->t('Public pads'),
 				'enable_public_pads_hint' => $this->l10n->t('Anyone with the pad link can open it, without a Nextcloud account. Created as ordinary Etherpad pads.'),
 				'pad_types_none_hint' => $this->l10n->t('With both types switched off, no new pads can be created. Existing pads keep working.'),
@@ -167,8 +193,14 @@ class AdminSettings implements ISettings {
 				'trusted_embed_origins_hint' => $this->l10n->t('Absolute https origins allowed to embed the /embed/by-id and /embed/create-by-parent routes. Leave empty to disable external embedding. An origin on another registrable domain also needs Nextcloud to authenticate without a cookie (proxy REMOTE_USER, Kerberos, SAML in environment mode) and the app setting etherpad_session_cookie_samesite=none; without both, the embedded pad has no Etherpad session.'),
 				'save_button' => $this->l10n->t('Save settings'),
 				'health_button' => $this->l10n->t('Test Etherpad connection'),
+				// TRANSLATORS: Button that looks for pads whose .pad file is
+				// gone.
 				'consistency_button' => $this->l10n->t('Consistency check'),
+				// TRANSLATORS: Button that deletes the pads waiting for
+				// deletion in Etherpad now, rather than within minutes.
 				'settle_pending_button' => $this->l10n->t('Check pending pads'),
+				// TRANSLATORS: Followed by a colon and the number of pads
+				// waiting for deletion in Etherpad.
 				'pending_delete_label' => $this->l10n->t('Pending Etherpad deletes'),
 				'saving' => $this->l10n->t('Saving settings...'),
 				'saved' => $this->l10n->t('Settings saved.'),
