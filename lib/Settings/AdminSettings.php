@@ -116,6 +116,8 @@ class AdminSettings implements ISettings {
 				// Etherpad server that a .pad file links to; embedding shows
 				// pads inside another website.
 				'section_external' => $this->l10n->t('External pads and embedding'),
+				// TRANSLATORS: Heading. The templates are shared: the
+				// administrator offers them to everyone who creates a pad.
 				'section_templates' => $this->l10n->t('Shared pad templates'),
 				// TRANSLATORS: Keep {{date}} as it is: it is written in
 				// templates, and the app replaces it there.
@@ -123,8 +125,8 @@ class AdminSettings implements ISettings {
 				'templates_none' => $this->l10n->t('No shared templates yet.'),
 				'templates_upload_button' => $this->l10n->t('Upload template'),
 				// TRANSLATORS: Button that deletes a shared template. The same
-				// word labels the button that deletes the pad of a vanished
-				// file.
+				// word labels the button that marks the pad of a vanished file
+				// for deletion.
 				'templates_delete_button' => $this->l10n->t('Delete'),
 				// Its own sentence: gluing the button label to the file name
 				// gives "Löschen Meeting.pad" in German, which no translator
@@ -139,12 +141,22 @@ class AdminSettings implements ISettings {
 				'templates_confirm_delete' => $this->l10n->t('Delete this template for everyone?'),
 				'templates_confirm_replace' => $this->l10n->t('Replace the existing template of that name?'),
 				'section_diagnostics' => $this->l10n->t('Diagnostics'),
+				// TRANSLATORS: Describes what the "Test Etherpad connection"
+				// button does.
 				'section_connection_hint' => $this->l10n->t('Checks that Nextcloud reaches the Etherpad API with the values above.'),
+				// TRANSLATORS: Describes what the "Consistency check" button
+				// does. A pad link is the app's record of which pad belongs to
+				// a .pad file, not a web address.
 				'section_consistency_hint' => $this->l10n->t('Looks for pad links whose .pad file no longer exists.'),
+				// TRANSLATORS: Ownpad is the name of another Nextcloud app;
+				// keep it.
 				'vanished_pads_hint' => $this->l10n->t('Pads whose .pad file is gone without a deletion the app saw, removed outside Nextcloud and dropped by a scan, say. The app leaves them in place until you delete them here. Delete them only when no .pad file names them any more: after the file cache was rebuilt, or files were restored from a backup, a file may still be there under a new id, and its pad would go with the others. A public pad imported from a .pad file in Ownpad\'s format can only be forgotten: the app does not delete it.'),
 				// TRANSLATORS: Above the list of vanished files: {shown} of
 				// the {total} found are listed.
 				'vanished_shown' => $this->l10n->t('Showing {shown} of {total}:'),
+				// TRANSLATORS: Button. A vanished file is a .pad file that is
+				// gone from Nextcloud without the app having seen it deleted;
+				// its pad is still in Etherpad.
 				'delete_vanished_button' => $this->l10n->t('Delete the pads of all vanished files'),
 				'delete_vanished_running' => $this->l10n->t('Marking the pads of the vanished files for deletion...'),
 				'delete_vanished_failed' => $this->l10n->t('Could not delete the pads of the vanished files.'),
@@ -163,8 +175,14 @@ class AdminSettings implements ISettings {
 				'delete_vanished_one_confirm' => $this->l10n->t('Delete the pad {pad}? Etherpad deletes it for good.'),
 				// TRANSLATORS: {pad} is the ID of the pad in Etherpad.
 				'forget_vanished_confirm' => $this->l10n->t('Take {pad} off this list and leave it in Etherpad? The app never cleans it up after that, and anyone with its link can still open it.'),
+				// TRANSLATORS: To forget a pad is what the "Forget" button
+				// does: the app takes the pad off its list and leaves it in
+				// Etherpad. Use the same word as for that button.
 				'forget_vanished_failed' => $this->l10n->t('Could not forget the pad of the vanished file.'),
 				'delete_vanished_one_running' => $this->l10n->t('Marking the pad for deletion...'),
+				// TRANSLATORS: To forget a pad is what the "Forget" button
+				// does: the app takes the pad off its list and leaves it in
+				// Etherpad. Use the same word as for that button.
 				'forget_vanished_running' => $this->l10n->t('Forgetting the pad...'),
 				'etherpad_base_url' => $this->l10n->t('Etherpad Base URL'),
 				'etherpad_api_url' => $this->l10n->t('Etherpad API URL (optional)'),
@@ -185,13 +203,23 @@ class AdminSettings implements ISettings {
 				'enable_public_pads' => $this->l10n->t('Public pads'),
 				'enable_public_pads_hint' => $this->l10n->t('Anyone with the pad link can open it, without a Nextcloud account. Created as ordinary Etherpad pads.'),
 				'pad_types_none_hint' => $this->l10n->t('With both types switched off, no new pads can be created. Existing pads keep working.'),
+				// TRANSLATORS: Ownpad is the name of another Nextcloud app;
+				// keep it.
 				'allow_legacy_protected_import' => $this->l10n->t('Allow importing protected pads from legacy Ownpad files'),
 				'allow_legacy_protected_import_hint' => $this->l10n->t('Safe only where this Nextcloud alone creates group pads on your Etherpad server. Anywhere else, a hand-written .pad file can reach another group while this is on.'),
 				'delete_pad_with_file' => $this->l10n->t('Delete the Etherpad pad when its .pad file is deleted permanently'),
+				// TRANSLATORS: "Past it" means deleted without going through
+				// the trash; "with its account" means deleted along with the
+				// account that owns the file. Ownpad is the name of another
+				// Nextcloud app; keep it.
 				'delete_pad_with_file_hint' => $this->l10n->t('The trash keeps a pad. If enabled, the pad is deleted once its file is deleted permanently: from the trash, past it, or with its account. A public pad imported from a .pad file in Ownpad\'s format stays in Etherpad.'),
 				'allow_external_pads' => $this->l10n->t('Allow linking external public pads'),
 				'external_allowlist' => $this->l10n->t('External Etherpad host allowlist (optional)'),
 				'external_allowlist_hint' => $this->l10n->t('Add trusted Etherpad hostnames or HTTPS origins. Leave empty only if all public HTTPS hosts should be trusted.'),
+				// TRANSLATORS: Label of a field for the websites that may show
+				// the app's pad pages inside their own. An origin is a
+				// website's address without a path, such as
+				// https://example.org.
 				'trusted_embed_origins' => $this->l10n->t('Trusted embed origins (optional)'),
 				// TRANSLATORS: Keep /embed/by-id, /embed/create-by-parent,
 				// REMOTE_USER and etherpad_session_cookie_samesite=none as they are.

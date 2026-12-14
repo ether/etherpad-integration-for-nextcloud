@@ -146,6 +146,8 @@ class PadControllerErrorMapper {
 			// 403, not 409: nothing conflicts, the instance does not offer
 			// this import at all.
 			return $this->answer($options, $e, [
+				// TRANSLATORS: Ownpad is the name of another Nextcloud app;
+				// keep it.
 				'message' => $this->l10n->t('This file is a legacy Ownpad link to a protected pad, and importing those is disabled on this server. Please contact your administrator.'),
 			], Http::STATUS_FORBIDDEN);
 		} catch (LegacyPadCollisionException $e) {

@@ -77,8 +77,8 @@ class EmbedController extends Controller {
 					'content_error' => $this->l10n->t('Could not load the pad content.'),
 					'content_no_url' => $this->l10n->t('The server did not say where to load this pad from.'),
 					'content_retry' => $this->l10n->t('Try again'),
-					// TRANSLATORS: Button that loads the content of a pad
-					// shown read-only again.
+					// TRANSLATORS: Button that reloads the content of a pad
+					// that is shown read-only.
 					'content_refresh' => $this->l10n->t('Refresh'),
 					// TRANSLATORS: Label of the button that loads the read-only pad
 					// content again, while it loads.
