@@ -33,13 +33,14 @@ TOOL_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/$APP_ID"
 TOOL="$TOOL_DIR/translationtool-$TOOL_COMMIT.phar"
 
 # Compares the printed hash: the sha256sum of recent macOS has no
-# --status, and older ones have only shasum.
+# --status, and older ones have only shasum. Read from stdin, as GNU
+# sha256sum and shasum escape the hash of a path that holds a backslash.
 verify_sha256() {
 	local sum
 	if command -v sha256sum >/dev/null; then
-		sum="$(sha256sum "$1")"
+		sum="$(sha256sum < "$1")"
 	else
-		sum="$(shasum -a 256 "$1")"
+		sum="$(shasum -a 256 < "$1")"
 	fi
 	[[ "${sum%% *}" == "$TOOL_SHA256" ]]
 }
