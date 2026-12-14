@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Nextcloud 3.14159\n"
 "Report-Msgid-Bugs-To: translations\\@example.com\n"
-"POT-Creation-Date: 2026-12-14 17:01+0100\n"
+"POT-Creation-Date: 2026-12-14 19:25+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -169,6 +169,11 @@ msgstr ""
 msgid "Request failed."
 msgstr ""
 
+#: lib/Controller/EmbedController.php:50
+#: lib/Controller/ViewerController.php:99
+msgid "Invalid file ID."
+msgstr ""
+
 #: lib/Controller/EmbedController.php:53
 #: lib/Controller/EmbedControllerErrorMapper.php:69
 #: lib/Controller/PadControllerErrorMapper.php:100
@@ -283,8 +288,12 @@ msgstr ""
 msgid "Nextcloud did not answer. Check your connection and try again."
 msgstr ""
 
+#: lib/Controller/EmbedController.php:102
+msgid "Invalid parent folder ID."
+msgstr ""
+
 #: lib/Controller/EmbedController.php:112
-#: lib/Controller/EmbedController.php:119
+#: lib/Controller/EmbedController.php:121
 #: lib/Controller/PadCreateController.php:48
 #: lib/Controller/PadCreateController.php:69
 msgid "Could not create pad"
@@ -295,20 +304,28 @@ msgid "Pad name is required."
 msgstr ""
 
 #: lib/Controller/EmbedController.php:114
-msgid "This page creates a pad only inside the page that embeds it."
+msgid "Invalid access mode."
 msgstr ""
 
 #: lib/Controller/EmbedController.php:115
+msgid "Embed configuration is incomplete."
+msgstr ""
+
+#: lib/Controller/EmbedController.php:116
+msgid "This page creates a pad only inside the page that embeds it."
+msgstr ""
+
+#: lib/Controller/EmbedController.php:117
 msgid ""
 "Nextcloud did not answer. The pad may have been created anyway; look in the "
 "folder before you try again."
 msgstr ""
 
-#: lib/Controller/EmbedController.php:116
+#: lib/Controller/EmbedController.php:118
 msgid "Pad creation failed."
 msgstr ""
 
-#: lib/Controller/EmbedController.php:120
+#: lib/Controller/EmbedController.php:122
 #: lib/Controller/PadControllerErrorMapper.php:124
 #: lib/Controller/PadCreateController.php:66
 msgid "Cannot resolve selected parent folder."

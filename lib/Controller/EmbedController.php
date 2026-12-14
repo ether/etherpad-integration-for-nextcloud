@@ -47,7 +47,7 @@ class EmbedController extends Controller {
 		return $this->errors->runForTemplate(
 			function () use ($fileId): array {
 				$user = $this->requireUser();
-				$id = $this->requirePositiveInt($fileId, 'Invalid file ID.');
+				$id = $this->requirePositiveInt($fileId, $this->l10n->t('Invalid file ID.'));
 				$fileNode = $this->userNodeResolver->resolveUserFileNodeById($user->getUID(), $id);
 				if (!PadFileType::isPad($fileNode->getName())) {
 					throw new NotAPadFileException($this->l10n->t('Selected file is not a .pad file.'));
@@ -99,7 +99,7 @@ class EmbedController extends Controller {
 		return $this->errors->runForTemplate(
 			function () use ($parentFolderId): array {
 				$user = $this->requireUser();
-				$id = $this->requirePositiveInt($parentFolderId, 'Invalid parent folder ID.');
+				$id = $this->requirePositiveInt($parentFolderId, $this->l10n->t('Invalid parent folder ID.'));
 				$parentFolder = $this->userNodeResolver->resolveUserFolderNodeById($user->getUID(), $id);
 				PadParentFolderNotWritableException::unlessCreatable($parentFolder);
 				return ['parent_folder_id' => $id];
@@ -111,6 +111,8 @@ class EmbedController extends Controller {
 					'loading' => $this->l10n->t('Creating new pad...'),
 					'error_title' => $this->l10n->t('Could not create pad'),
 					'missing_name' => $this->l10n->t('Pad name is required.'),
+					'invalid_access_mode' => $this->l10n->t('Invalid access mode.'),
+					'incomplete_config' => $this->l10n->t('Embed configuration is incomplete.'),
 					'not_embedded' => $this->l10n->t('This page creates a pad only inside the page that embeds it.'),
 					'unanswered' => $this->l10n->t('Nextcloud did not answer. The pad may have been created anyway; look in the folder before you try again.'),
 					'failed' => $this->l10n->t('Pad creation failed.'),

@@ -20,9 +20,9 @@ use OCA\EtherpadNextcloud\Util\PositiveIntParam;
  */
 trait ReadsPositiveIds {
 	/**
-	 * $message reaches the client as it is, in English: the app's own pages
-	 * send a valid id, so only a hand-built address or one an embedding site
-	 * got wrong is refused (docs/i18n.md).
+	 * $message reaches the client as it is: translated by the caller where a
+	 * page shows it, English where only an API answer carries it
+	 * (docs/i18n.md).
 	 */
 	protected function requirePositiveInt(mixed $value, string $message): int {
 		try {

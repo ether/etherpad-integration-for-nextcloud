@@ -130,10 +130,11 @@ class ViewerControllerTest extends TestCase {
 		$resolver = $this->createMock(UserNodeResolver::class);
 		$resolver->expects($this->never())->method('resolveUserFileNodeById');
 
-		$response = $this->buildController($resolver)->showPadById($fileId);
+		$response = $this->buildController($resolver, l10n: $this->translatingL10n())->showPadById($fileId);
 
+		// Shown on a page, so translated.
 		$this->assertSame('noviewer', $response->getTemplateName());
-		$this->assertSame('Invalid file ID.', $response->getParams()['error']);
+		$this->assertSame('[de] Invalid file ID.', $response->getParams()['error']);
 	}
 
 	/** @return array<string, array{string}> */
@@ -174,7 +175,7 @@ class ViewerControllerTest extends TestCase {
 		$this->assertSame('Invalid file ID.', $response->getParams()['error']);
 	}
 
-	private function buildController(UserNodeResolver $userNodeResolver, bool $anonymous = false): ViewerController {
+	private function buildController(UserNodeResolver $userNodeResolver, bool $anonymous = false, ?IL10N $l10n = null): ViewerController {
 		$request = $this->createConfiguredMock(IRequest::class, ['getParam' => '']);
 		$user = $this->createConfiguredMock(IUser::class, ['getUID' => 'alice']);
 		$userSession = $this->createConfiguredMock(IUserSession::class, [
@@ -184,8 +185,10 @@ class ViewerControllerTest extends TestCase {
 		$urlGenerator = $this->createMock(IURLGenerator::class);
 		$urlGenerator->method('linkToRoute')->with('files.view.index')->willReturn('/apps/files');
 
-		$l10n = $this->createMock(IL10N::class);
-		$l10n->method('t')->willReturnCallback(static fn (string $text): string => $text);
+		if ($l10n === null) {
+			$l10n = $this->createMock(IL10N::class);
+			$l10n->method('t')->willReturnCallback(static fn (string $text): string => $text);
+		}
 
 		$errorMapper = new ViewerControllerErrorMapper(
 			$l10n,
@@ -202,5 +205,12 @@ class ViewerControllerTest extends TestCase {
 			$userNodeResolver,
 			$errorMapper,
 		);
+	}
+
+	/** Marks what went through t(), so a test sees a sentence is translated. */
+	private function translatingL10n(): IL10N {
+		$l10n = $this->createMock(IL10N::class);
+		$l10n->method('t')->willReturnCallback(static fn (string $text): string => '[de] ' . $text);
+		return $l10n;
 	}
 }

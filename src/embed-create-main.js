@@ -16,6 +16,8 @@ import { fetchJsonWithTimeout as fetchJson, isUnanswered } from './lib/fetch-hel
 	const createByParentUrl = String(root.getAttribute('data-create-by-parent-url') || '').trim()
 	const templateRequestToken = String(root.getAttribute('data-request-token') || '').trim()
 	const missingNameMessage = String(root.getAttribute('data-l10n-missing-name') || 'Pad name is required.')
+	const invalidAccessModeMessage = String(root.getAttribute('data-l10n-invalid-access-mode') || 'Invalid access mode.')
+	const incompleteConfigMessage = String(root.getAttribute('data-l10n-incomplete-config') || 'Embed configuration is incomplete.')
 	const notEmbeddedMessage = String(root.getAttribute('data-l10n-not-embedded') || 'This page creates a pad only inside the page that embeds it.')
 	const unansweredMessage = String(root.getAttribute('data-l10n-unanswered') || 'Nextcloud did not answer. The pad may have been created anyway; look in the folder before you try again.')
 	const failedMessage = String(root.getAttribute('data-l10n-failed') || 'Pad creation failed.')
@@ -108,7 +110,7 @@ import { fetchJsonWithTimeout as fetchJson, isUnanswered } from './lib/fetch-hel
 			return
 		}
 		if (!Number.isFinite(parentFolderId) || parentFolderId <= 0 || createByParentUrl === '') {
-			failCreate('invalid', 'Embed configuration is incomplete.')
+			failCreate('invalid', incompleteConfigMessage)
 			return
 		}
 		if (requestToken() === '') {
@@ -122,7 +124,7 @@ import { fetchJsonWithTimeout as fetchJson, isUnanswered } from './lib/fetch-hel
 			return
 		}
 		if (!isPadAccessMode(accessMode)) {
-			failCreate('invalid', 'Invalid access mode.')
+			failCreate('invalid', invalidAccessModeMessage)
 			return
 		}
 
