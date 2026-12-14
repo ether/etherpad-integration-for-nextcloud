@@ -55,8 +55,8 @@ class TranslationCatalogTest extends TestCase {
 	}
 
 	/**
-	 * Cases msgfmt reads, each of which a reader going by lines got wrong:
-	 * it made up a key, lost a plural or cut a msgid short.
+	 * Cases msgfmt reads in which reading by lines would make up a key, lose
+	 * a plural or cut a msgid short.
 	 *
 	 * @param list<string> $expected
 	 */
