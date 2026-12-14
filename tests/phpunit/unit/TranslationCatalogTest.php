@@ -67,31 +67,37 @@ class TranslationCatalogTest extends TestCase {
 	/**
 	 * Every non-empty msgid of a gettext file, continuation lines joined; a
 	 * plural as the key Nextcloud's catalogs give it, `_singular_::_plural_`.
+	 * An entry starts at its msgid, blank line before it or not.
 	 *
 	 * @return list<string>
 	 */
 	private function msgids(string $path): array {
 		$this->assertFileExists($path);
-		$ids = [];
-		foreach (explode("\n\n", (string)file_get_contents($path)) as $entry) {
-			$fields = ['msgid' => '', 'msgid_plural' => ''];
-			$field = null;
-			foreach (explode("\n", $entry) as $line) {
-				if (preg_match('/^(msgid|msgid_plural) (".*")$/', $line, $match) === 1) {
-					$field = $match[1];
-					$fields[$field] = $this->unquote($match[2]);
-				} elseif ($field !== null && str_starts_with($line, '"')) {
-					$fields[$field] .= $this->unquote($line);
-				} else {
+		$entries = [];
+		$field = null;
+		foreach (explode("\n", (string)file_get_contents($path)) as $line) {
+			if (preg_match('/^(msgid|msgid_plural)\s+(".*")$/', $line, $match) === 1) {
+				if ($match[1] === 'msgid') {
+					$entries[] = ['msgid' => '', 'msgid_plural' => ''];
+				} elseif ($entries === []) {
 					$field = null;
+					continue;
 				}
+				$field = $match[1];
+				$entries[count($entries) - 1][$field] = $this->unquote($match[2]);
+			} elseif ($field !== null && str_starts_with($line, '"')) {
+				$entries[count($entries) - 1][$field] .= $this->unquote($line);
+			} else {
+				$field = null;
 			}
-			if ($fields['msgid'] === '') {
-				continue;
+		}
+		$ids = [];
+		foreach ($entries as $fields) {
+			if ($fields['msgid'] !== '') {
+				$ids[] = $fields['msgid_plural'] === ''
+					? $fields['msgid']
+					: '_' . $fields['msgid'] . '_::_' . $fields['msgid_plural'] . '_';
 			}
-			$ids[] = $fields['msgid_plural'] === ''
-				? $fields['msgid']
-				: '_' . $fields['msgid'] . '_::_' . $fields['msgid_plural'] . '_';
 		}
 		return $ids;
 	}
