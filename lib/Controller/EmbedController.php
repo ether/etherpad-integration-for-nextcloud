@@ -80,7 +80,8 @@ class EmbedController extends Controller {
 					// TRANSLATORS: Button that loads the content of a pad
 					// shown read-only again.
 					'content_refresh' => $this->l10n->t('Refresh'),
-					// TRANSLATORS: The same button while it loads.
+					// TRANSLATORS: Label of the button that loads the read-only pad
+					// content again, while it loads.
 					'content_refreshing' => $this->l10n->t('Refreshing...'),
 					// TRANSLATORS: Link that opens the pad, whose content is
 					// shown here read-only, on the other Etherpad server it

@@ -29,10 +29,8 @@ class CookieDomainMessages {
 		$hosts = $this->hostSentence($decision);
 
 		$suggestion = $decision->suggestedDomain !== ''
-			// TRANSLATORS: Follows "Nextcloud runs on {nextcloud_host},
-			// Etherpad on {etherpad_host}." and a problem with the cookie
-			// domain; {domain} is a domain that covers both hosts, such as
-			// example.org.
+			// TRANSLATORS: {domain} is a cookie domain, such as example.org,
+			// that would cover both the Nextcloud and the Etherpad host.
 			? ' ' . $this->fill($this->l10n->t('{domain} would cover both.'), ['domain' => $decision->suggestedDomain])
 			: '';
 
@@ -44,9 +42,8 @@ class CookieDomainMessages {
 				'IP addresses and single-label hosts cannot share a cookie domain. Use hostnames under a common domain, or serve both from the same host.'
 			),
 			CookieDomainDecision::REASON_CONFIGURED_DOMAIN_MISMATCH => $hosts . ' ' . $this->fill(
-				// TRANSLATORS: Follows "Nextcloud runs on {nextcloud_host},
-				// Etherpad on {etherpad_host}."; both of them are those two
-				// hosts.
+				// TRANSLATORS: "Both of them" are the Nextcloud and the Etherpad
+				// host.
 				$this->l10n->t('The configured cookie domain {domain} does not cover both of them, so the browser will reject the session cookie.'),
 				['domain' => $decision->effectiveDomain],
 			) . $suggestion,

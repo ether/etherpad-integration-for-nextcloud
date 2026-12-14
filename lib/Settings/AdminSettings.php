@@ -153,12 +153,15 @@ class AdminSettings implements ISettings {
 				// off the list and leaves it in Etherpad.
 				'vanished_forget_one' => $this->l10n->t('Forget'),
 				// TRANSLATORS: Read out by screen readers for the button that
-				// deletes the pad; {pad} is the pad's name.
+				// marks the pad for deletion; {pad} is its ID in Etherpad.
 				'vanished_delete_label' => $this->l10n->t('Delete pad {pad}'),
 				// TRANSLATORS: Read out by screen readers for the button that
-				// forgets the pad; {pad} is the pad's name.
+				// takes the pad off the list and leaves it in Etherpad; {pad} is
+				// its ID in Etherpad.
 				'vanished_forget_label' => $this->l10n->t('Forget pad {pad}'),
+				// TRANSLATORS: {pad} is the ID of the pad in Etherpad.
 				'delete_vanished_one_confirm' => $this->l10n->t('Delete the pad {pad}? Etherpad deletes it for good.'),
+				// TRANSLATORS: {pad} is the ID of the pad in Etherpad.
 				'forget_vanished_confirm' => $this->l10n->t('Take {pad} off this list and leave it in Etherpad? The app never cleans it up after that, and anyone with its link can still open it.'),
 				'forget_vanished_failed' => $this->l10n->t('Could not forget the pad of the vanished file.'),
 				'delete_vanished_one_running' => $this->l10n->t('Marking the pad for deletion...'),
@@ -190,14 +193,16 @@ class AdminSettings implements ISettings {
 				'external_allowlist' => $this->l10n->t('External Etherpad host allowlist (optional)'),
 				'external_allowlist_hint' => $this->l10n->t('Add trusted Etherpad hostnames or HTTPS origins. Leave empty only if all public HTTPS hosts should be trusted.'),
 				'trusted_embed_origins' => $this->l10n->t('Trusted embed origins (optional)'),
+				// TRANSLATORS: Keep /embed/by-id, /embed/create-by-parent,
+				// REMOTE_USER and etherpad_session_cookie_samesite=none as they are.
 				'trusted_embed_origins_hint' => $this->l10n->t('Absolute https origins allowed to embed the /embed/by-id and /embed/create-by-parent routes. Leave empty to disable external embedding. An origin on another registrable domain also needs Nextcloud to authenticate without a cookie (proxy REMOTE_USER, Kerberos, SAML in environment mode) and the app setting etherpad_session_cookie_samesite=none; without both, the embedded pad has no Etherpad session.'),
 				'save_button' => $this->l10n->t('Save settings'),
 				'health_button' => $this->l10n->t('Test Etherpad connection'),
 				// TRANSLATORS: Button that looks for pads whose .pad file is
 				// gone.
 				'consistency_button' => $this->l10n->t('Consistency check'),
-				// TRANSLATORS: Button that deletes the pads waiting for
-				// deletion in Etherpad now, rather than within minutes.
+				// TRANSLATORS: Button that starts deleting the pads waiting for
+				// deletion now, instead of leaving them to the background job.
 				'settle_pending_button' => $this->l10n->t('Check pending pads'),
 				// TRANSLATORS: Followed by a colon and the number of pads
 				// waiting for deletion in Etherpad.

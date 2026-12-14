@@ -86,7 +86,8 @@ class EtherpadHealthCheckService {
 			}
 			// Filled after translating: IL10N fills parameters with vsprintf(),
 			// which knows no {name}.
-			// TRANSLATORS: {detail} says in English what failed.
+			// TRANSLATORS: {detail} is the technical error message, sometimes
+			// followed by a translated hint.
 			$template = $this->l10n->t('Etherpad connection test failed: {detail}');
 			throw new AdminHealthCheckException(
 				str_replace('{detail}', $detail, $template),
@@ -129,7 +130,7 @@ class EtherpadHealthCheckService {
 				$this->l10n->t('Etherpad API reachable'),
 				$this->fill(
 					// TRANSLATORS: {target} is the Etherpad API address that
-					// was called, {latency} how long it took to answer.
+					// was called, {latency} how long the check took.
 					$this->l10n->t('{target} — {latency} ms'),
 					['target' => $target, 'latency' => (string)$latencyMs],
 				),
@@ -235,6 +236,7 @@ class EtherpadHealthCheckService {
 			return $this->sessionCookieItem(
 				HealthCheckItem::STATUS_SKIPPED,
 				$this->l10n->t('Session cookie: readable by scripts'),
+				// TRANSLATORS: /health is a path on the Etherpad server; keep it.
 				$this->l10n->t('The Etherpad release could not be read from /health, so the cookie is left readable.')
 					. ' ' . $this->describeProbeFailure($probeError),
 			);
@@ -252,8 +254,7 @@ class EtherpadHealthCheckService {
 				$this->fill(
 					EtherpadReleasePolicy::allowsHttpOnly($release)
 						// TRANSLATORS: HttpOnly is the name of a cookie
-						// attribute; keep it. {release} is the Etherpad
-						// version, such as 2.2.7.
+						// attribute; keep it. {release} is the Etherpad version.
 						? $this->l10n->t('Session cookie: this address reports Etherpad {release} and would be sent an HttpOnly cookie')
 						: $this->l10n->t('Session cookie: this address reports Etherpad {release} and would be sent a script-readable cookie'),
 					['release' => DiagnosticText::shorten($release)],
@@ -282,6 +283,7 @@ class EtherpadHealthCheckService {
 					$sending
 						// TRANSLATORS: {known} is the Etherpad version seen
 						// earlier, {release} the one this server reports now.
+						// HttpOnly is the name of a cookie attribute; keep it.
 						? $this->l10n->t('Pads are being sent an HttpOnly cookie, from Etherpad {known} seen earlier, but this server reports {release}, which reads the cookie in the browser. Protected pads will not open until that is checked again.')
 						// TRANSLATORS: {release} is the Etherpad version this
 						// server reports now, {known} the one seen earlier.
@@ -350,6 +352,7 @@ class EtherpadHealthCheckService {
 			return $this->embedOriginNote($settings, $cookieDomain);
 		}
 
+		// TRANSLATORS: Keep SameSite=None and REMOTE_USER as they are.
 		$note = $this->l10n->t('The session cookie is also sent to other sites (SameSite=None), set by hand so a foreign site can frame the embed routes. It only works where Nextcloud authenticates without a cookie — proxy REMOTE_USER, Kerberos, SAML in environment mode.');
 		$nextcloudSameSite = $this->nextcloudSessionSameSite();
 		if (in_array($nextcloudSameSite, ['lax', 'strict'], true)) {
@@ -397,7 +400,8 @@ class EtherpadHealthCheckService {
 		return $this->fill(
 			// TRANSLATORS: {origins} is one or more web addresses such as
 			// https://example.org, separated by commas; {domain} is the
-			// session cookie domain, or "(host-only)".
+			// session cookie domain, or "(host-only)". Keep
+			// etherpad_session_cookie_samesite and none as they are.
 			$this->l10n->t('{origins} may frame the embed routes but is not covered by the session cookie domain {domain}. If it is on another site, the embedded pad gets no Etherpad session unless etherpad_session_cookie_samesite is set to none.'),
 			['origins' => DiagnosticText::shorten(implode(', ', $outside)), 'domain' => $domain !== '' ? $domain : '(host-only)'],
 		);
@@ -453,6 +457,7 @@ class EtherpadHealthCheckService {
 		return $this->sessionCookieItem(
 			HealthCheckItem::STATUS_WARNING,
 			$this->l10n->t('Etherpad session cookie'),
+			// TRANSLATORS: HttpOnly is the name of a cookie attribute; keep it.
 			$this->l10n->t('HttpOnly is switched on by hand. An Etherpad below 3.0 cannot read the cookie, and no protected pad will open.') . ' ' . $serverReads,
 		);
 	}
@@ -526,6 +531,8 @@ class EtherpadHealthCheckService {
 	/** Empty when no hint applies — the bare error stays in the detail field. */
 	private function hintForReason(string $reason): string {
 		return match ($reason) {
+			// TRANSLATORS: Keep APIKEY.txt, settings.json, authenticationMethod
+			// and apikey as they are.
 			self::REASON_API_KEY_REJECTED => $this->l10n->t('Hint: Etherpad rejected the API key. Check that the key matches Etherpad\'s APIKEY.txt and that Etherpad\'s settings.json has "authenticationMethod": "apikey".'),
 			self::REASON_DENIED_IN_FRONT => $this->l10n->t('Hint: The request was refused, but not with Etherpad\'s answer to a wrong key. Check the access rules of Etherpad and of any proxy or firewall in front of it, then the API key.'),
 			self::REASON_API_NOT_FOUND => $this->l10n->t('Hint: API endpoint not found. Check the API host and that the configured API version is supported by your Etherpad.'),

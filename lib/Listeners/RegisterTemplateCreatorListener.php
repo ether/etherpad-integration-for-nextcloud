@@ -47,8 +47,8 @@ class RegisterTemplateCreatorListener implements IEventListener {
 
 		$event->getTemplateManager()->registerTemplateFileCreator(function (): TemplateFileCreator {
 			// TRANSLATORS: Entry of the New menu in Files that creates a .pad
-			// file and its pad. A pad is a document on an Etherpad server that
-			// several people edit at once.
+			// file, with a new pad or linked to one on another server. A pad is
+			// a document on an Etherpad server that several people edit at once.
 			$creator = new TemplateFileCreator(Application::APP_ID, $this->l10n->t('New pad'), PadFileType::SUFFIX);
 			$creator->addMimetype(PadFileType::MIME);
 			$creator->setActionLabel($this->l10n->t('New pad'));

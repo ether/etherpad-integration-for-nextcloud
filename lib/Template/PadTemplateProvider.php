@@ -113,6 +113,7 @@ class PadTemplateProvider implements ICustomTemplateProvider {
 		// The example belongs in the label, not in the value: the picker
 		// submits the value as typed, so a prefilled address would be sent for
 		// real by anyone who just confirms the dialog.
+		// TRANSLATORS: Keep the /p/ in the example address.
 		$field->alias = $l10n->t('Address of the pad on the other server, for example https://pad.example.org/p/notes');
 		$field->setValue('');
 		return [$field];
