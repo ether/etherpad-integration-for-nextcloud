@@ -178,6 +178,8 @@ class AdminController extends Controller {
 				return $this->withTheList([
 					'message' => match ($outcome) {
 						null => $this->deletingOff(),
+						// TRANSLATORS: Use the same translation for the quoted
+						// "Check pending pads" as for the button of that name.
 						ConsistencyCheckService::MARKED => $this->l10n->t('The pad of this vanished file is marked for deletion. It is deleted within minutes, or at once with "Check pending pads".'),
 						ConsistencyCheckService::PAD_STAYS => $this->l10n->t('The app does not delete this public pad, imported from a .pad file in Ownpad\'s format. Forget it instead.'),
 						default => $this->noLongerVanished(),
@@ -220,6 +222,8 @@ class AdminController extends Controller {
 					// files vanished since, which the admin was not shown.
 					$result['vanished_file_count'] > 0 => $this->l10n->t('The pads of the vanished files shown are marked for deletion. More files have vanished since: check the list before deleting their pads.'),
 					$marked === 0 => $this->l10n->t('No vanished file was left to mark for deletion.'),
+					// TRANSLATORS: Use the same translation for the quoted
+					// "Check pending pads" as for the button of that name.
 					default => $this->l10n->t('The pads of the vanished files are marked for deletion. They are deleted within minutes, or at once with "Check pending pads".'),
 				}] + $result;
 			},

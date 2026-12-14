@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Nextcloud 3.14159\n"
 "Report-Msgid-Bugs-To: translations\\@example.com\n"
-"POT-Creation-Date: 2026-12-14 23:50+0100\n"
+"POT-Creation-Date: 2026-12-15 00:34+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -48,107 +48,111 @@ msgstr ""
 msgid "Pending pad check failed."
 msgstr ""
 
-#: lib/Controller/AdminController.php:181
+#. TRANSLATORS: Use the same translation for the quoted
+#. "Check pending pads" as for the button of that name.
+#: lib/Controller/AdminController.php:183
 msgid ""
 "The pad of this vanished file is marked for deletion. It is deleted within "
 "minutes, or at once with \"Check pending pads\"."
 msgstr ""
 
-#: lib/Controller/AdminController.php:182
+#: lib/Controller/AdminController.php:184
 msgid ""
 "The app does not delete this public pad, imported from a .pad file in "
 "Ownpad's format. Forget it instead."
 msgstr ""
 
-#: lib/Controller/AdminController.php:190
+#: lib/Controller/AdminController.php:192
 #: lib/Settings/AdminSettings.php:150
 msgid "Could not delete the pads of the vanished files."
 msgstr ""
 
-#: lib/Controller/AdminController.php:214
+#: lib/Controller/AdminController.php:216
 msgid ""
 "The list of vanished files has changed since it was shown, so no pad was "
 "marked for deletion. Check it again."
 msgstr ""
 
-#: lib/Controller/AdminController.php:218
+#: lib/Controller/AdminController.php:220
 msgid ""
 "Not every vanished file could be marked in one go. Run it again for the rest."
 msgstr ""
 
-#: lib/Controller/AdminController.php:221
+#: lib/Controller/AdminController.php:223
 msgid ""
 "The pads of the vanished files shown are marked for deletion. More files "
 "have vanished since: check the list before deleting their pads."
 msgstr ""
 
-#: lib/Controller/AdminController.php:222
+#: lib/Controller/AdminController.php:224
 msgid "No vanished file was left to mark for deletion."
 msgstr ""
 
-#: lib/Controller/AdminController.php:223
+#. TRANSLATORS: Use the same translation for the quoted
+#. "Check pending pads" as for the button of that name.
+#: lib/Controller/AdminController.php:227
 msgid ""
 "The pads of the vanished files are marked for deletion. They are deleted "
 "within minutes, or at once with \"Check pending pads\"."
 msgstr ""
 
-#: lib/Controller/AdminController.php:229
+#: lib/Controller/AdminController.php:233
 msgid ""
 "Could not delete the pads of all vanished files. Some may be marked for "
 "deletion already: check the list again."
 msgstr ""
 
-#: lib/Controller/AdminController.php:246
+#: lib/Controller/AdminController.php:250
 msgid "The pad stays in Etherpad, and the app no longer looks after it."
 msgstr ""
 
-#: lib/Controller/AdminController.php:247
+#: lib/Controller/AdminController.php:251
 msgid "Only a public pad can be forgotten. Delete a protected one instead."
 msgstr ""
 
-#: lib/Controller/AdminController.php:255
+#: lib/Controller/AdminController.php:259
 #: lib/Settings/AdminSettings.php:166
 msgid "Could not forget the pad of the vanished file."
 msgstr ""
 
-#: lib/Controller/AdminController.php:303
+#: lib/Controller/AdminController.php:307
 msgid "Deleting pads is switched off, so no pad was marked for deletion."
 msgstr ""
 
-#: lib/Controller/AdminController.php:308
+#: lib/Controller/AdminController.php:312
 msgid "This file is no longer vanished; nothing was changed."
 msgstr ""
 
-#: lib/Controller/AdminController.php:322
+#: lib/Controller/AdminController.php:326
 #: lib/Settings/AdminSettings.php:218
 msgid "Consistency check failed."
 msgstr ""
 
-#: lib/Controller/AdminController.php:350
+#: lib/Controller/AdminController.php:354
 msgid "Could not read the templates."
 msgstr ""
 
-#: lib/Controller/AdminController.php:367
+#: lib/Controller/AdminController.php:371
 msgid "Template saved."
 msgstr ""
 
-#: lib/Controller/AdminController.php:370
+#: lib/Controller/AdminController.php:374
 msgid "Could not save the template."
 msgstr ""
 
-#: lib/Controller/AdminController.php:384
+#: lib/Controller/AdminController.php:388
 msgid "Template deleted."
 msgstr ""
 
-#: lib/Controller/AdminController.php:387
+#: lib/Controller/AdminController.php:391
 msgid "Could not delete the template."
 msgstr ""
 
-#: lib/Controller/AdminController.php:398
+#: lib/Controller/AdminController.php:402
 msgid "All checks passed."
 msgstr ""
 
-#: lib/Controller/AdminController.php:399
+#: lib/Controller/AdminController.php:403
 msgid "Check finished. Some settings need attention."
 msgstr ""
 
@@ -186,11 +190,11 @@ msgid "Loading pad..."
 msgstr ""
 
 #: lib/Controller/EmbedController.php:74
-#: lib/Controller/EmbedController.php:99
+#: lib/Controller/EmbedController.php:101
 #: lib/Controller/EmbedControllerErrorMapper.php:82
 #: lib/Controller/PadSessionController.php:59
 #: lib/Controller/PadSessionController.php:70
-#: lib/Controller/PublicViewerControllerErrorMapper.php:108
+#: lib/Controller/PublicViewerControllerErrorMapper.php:110
 #: lib/Controller/ViewerControllerErrorMapper.php:61
 #: src/viewer-main.js:503
 #: templates/noviewer.php:10
@@ -248,12 +252,14 @@ msgstr ""
 msgid "Open original pad"
 msgstr ""
 
-#: lib/Controller/EmbedController.php:90
+#. TRANSLATORS: Shown while looking for another .pad file
+#. in Nextcloud that is linked to the pad this file names.
+#: lib/Controller/EmbedController.php:92
 #: src/viewer-main.js:536
 msgid "Checking for the original pad..."
 msgstr ""
 
-#: lib/Controller/EmbedController.php:91
+#: lib/Controller/EmbedController.php:93
 #: src/viewer-main.js:541
 msgid ""
 "This file looks like a copy of an existing .pad file in your account. Open "
@@ -261,7 +267,7 @@ msgid ""
 "content stored in this file."
 msgstr ""
 
-#: lib/Controller/EmbedController.php:92
+#: lib/Controller/EmbedController.php:94
 #: src/viewer-main.js:555
 msgid ""
 "We couldn't find a matching pad in this Nextcloud. You can create a new pad "
@@ -269,69 +275,69 @@ msgid ""
 "the new pad."
 msgstr ""
 
-#: lib/Controller/EmbedController.php:93
+#: lib/Controller/EmbedController.php:95
 #: src/viewer-main.js:545
 msgid "Open the original .pad file"
 msgstr ""
 
-#: lib/Controller/EmbedController.php:94
+#: lib/Controller/EmbedController.php:96
 #: src/viewer-main.js:529
 #: src/viewer-main.js:550
 #: src/viewer-main.js:560
 msgid "Create new pad from this file"
 msgstr ""
 
-#: lib/Controller/EmbedController.php:95
-#: lib/Controller/EmbedController.php:118
+#: lib/Controller/EmbedController.php:97
+#: lib/Controller/EmbedController.php:120
 #: src/viewer-main.js:529
 #: src/viewer-main.js:550
 #: src/viewer-main.js:560
 msgid "Creating new pad..."
 msgstr ""
 
-#: lib/Controller/EmbedController.php:96
+#: lib/Controller/EmbedController.php:98
 #: src/viewer-main.js:23
 msgid "Nextcloud did not answer. Check your connection and try again."
 msgstr ""
 
-#: lib/Controller/EmbedController.php:109
+#: lib/Controller/EmbedController.php:111
 msgid "Invalid parent folder ID."
 msgstr ""
 
-#: lib/Controller/EmbedController.php:119
-#: lib/Controller/EmbedController.php:128
+#: lib/Controller/EmbedController.php:121
+#: lib/Controller/EmbedController.php:130
 #: lib/Controller/PadCreateController.php:48
 #: lib/Controller/PadCreateController.php:69
 msgid "Could not create pad"
 msgstr ""
 
-#: lib/Controller/EmbedController.php:120
+#: lib/Controller/EmbedController.php:122
 msgid "Pad name is required."
 msgstr ""
 
-#: lib/Controller/EmbedController.php:121
+#: lib/Controller/EmbedController.php:123
 msgid "Invalid access mode."
 msgstr ""
 
-#: lib/Controller/EmbedController.php:122
+#: lib/Controller/EmbedController.php:124
 msgid "Embed configuration is incomplete."
 msgstr ""
 
-#: lib/Controller/EmbedController.php:123
+#: lib/Controller/EmbedController.php:125
 msgid "This page creates a pad only inside the page that embeds it."
 msgstr ""
 
-#: lib/Controller/EmbedController.php:124
+#: lib/Controller/EmbedController.php:126
 msgid ""
 "Nextcloud did not answer. The pad may have been created anyway; look in the "
 "folder before you try again."
 msgstr ""
 
-#: lib/Controller/EmbedController.php:125
+#: lib/Controller/EmbedController.php:127
 msgid "Pad creation failed."
 msgstr ""
 
-#: lib/Controller/EmbedController.php:129
+#: lib/Controller/EmbedController.php:131
 #: lib/Controller/PadControllerErrorMapper.php:124
 #: lib/Controller/PadCreateController.php:66
 msgid "Cannot resolve selected parent folder."
@@ -364,7 +370,7 @@ msgid ".pad file not found."
 msgstr ""
 
 #: lib/Controller/PadControllerErrorMapper.php:111
-#: lib/Controller/PublicViewerControllerErrorMapper.php:99
+#: lib/Controller/PublicViewerControllerErrorMapper.php:101
 msgid "Pad file is temporarily locked. Please retry."
 msgstr ""
 
@@ -402,7 +408,7 @@ msgid "This pad is already linked to another file you do not have access to."
 msgstr ""
 
 #: lib/Controller/PadControllerErrorMapper.php:161
-#: lib/Controller/PublicViewerControllerErrorMapper.php:102
+#: lib/Controller/PublicViewerControllerErrorMapper.php:104
 msgid "This pad is too large to show here. Open it in Etherpad instead."
 msgstr ""
 
@@ -535,7 +541,9 @@ msgstr ""
 msgid "Could not check pad sync status."
 msgstr ""
 
-#: lib/Controller/PadLifecycleController.php:124
+#. TRANSLATORS: The original pad is another .pad file in
+#. Nextcloud that is linked to the pad this file names.
+#: lib/Controller/PadLifecycleController.php:126
 msgid "Could not look up the original pad."
 msgstr ""
 
@@ -593,20 +601,22 @@ msgid ""
 "make a new pad from its content."
 msgstr ""
 
-#: lib/Controller/PublicViewerControllerErrorMapper.php:97
+#. TRANSLATORS: The pad binding is the link between the .pad file
+#. and its pad in Etherpad.
+#: lib/Controller/PublicViewerControllerErrorMapper.php:99
 msgid "Pad binding is inconsistent. Please contact the share owner."
 msgstr ""
 
-#: lib/Controller/PublicViewerControllerErrorMapper.php:103
+#: lib/Controller/PublicViewerControllerErrorMapper.php:105
 msgid ""
 "Etherpad refused to open this shared pad. Please contact the share owner."
 msgstr ""
 
-#: lib/Controller/PublicViewerControllerErrorMapper.php:104
+#: lib/Controller/PublicViewerControllerErrorMapper.php:106
 msgid "The pad this file links to on another server could not be read."
 msgstr ""
 
-#: lib/Controller/PublicViewerControllerErrorMapper.php:107
+#: lib/Controller/PublicViewerControllerErrorMapper.php:109
 msgid "Etherpad is currently unavailable for this shared pad."
 msgstr ""
 
@@ -693,7 +703,8 @@ msgstr ""
 msgid "Etherpad base URL reachable"
 msgstr ""
 
-#: lib/Service/BaseUrlReachabilityCheck.php:83
+#. TRANSLATORS: {url} is the Etherpad base URL.
+#: lib/Service/BaseUrlReachabilityCheck.php:84
 msgid ""
 "{url} was not contacted: Nextcloud blocks requests into its own network. "
 "Check that your users' browsers can reach this address."
@@ -701,14 +712,15 @@ msgstr ""
 
 #. TRANSLATORS: {url} is the Etherpad base URL; {error}
 #. is the error message of the failed connection.
-#: lib/Service/BaseUrlReachabilityCheck.php:103
+#: lib/Service/BaseUrlReachabilityCheck.php:104
 msgid ""
 "{url} did not answer: {error}. If Nextcloud cannot reach the public URL by "
 "design, ignore this — but check the URL for typos, because pad links in the "
 "browser use it."
 msgstr ""
 
-#: lib/Service/BaseUrlReachabilityCheck.php:120
+#. TRANSLATORS: {url} is the Etherpad base URL.
+#: lib/Service/BaseUrlReachabilityCheck.php:122
 msgid "{url} answered with HTTP {status}."
 msgstr ""
 

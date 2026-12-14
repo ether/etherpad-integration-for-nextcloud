@@ -87,6 +87,8 @@ class EmbedController extends Controller {
 					// shown here read-only, on the other Etherpad server it
 					// comes from.
 					'external_link' => $this->l10n->t('Open original pad'),
+					// TRANSLATORS: Shown while looking for another .pad file
+					// in Nextcloud that is linked to the pad this file names.
 					'recovery_checking' => $this->l10n->t('Checking for the original pad...'),
 					'recovery_copy_body' => $this->l10n->t('This file looks like a copy of an existing .pad file in your account. Open the original to keep editing the linked pad, or create a new pad to fork the content stored in this file.'),
 					'recovery_orphan_body' => $this->l10n->t("We couldn't find a matching pad in this Nextcloud. You can create a new pad from the text stored in this file; from then on, opening this file will load the new pad."),

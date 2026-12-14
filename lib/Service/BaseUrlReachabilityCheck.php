@@ -80,6 +80,7 @@ class BaseUrlReachabilityCheck {
 				HealthCheckItem::STATUS_WARNING,
 				$label,
 				$this->fill(
+					// TRANSLATORS: {url} is the Etherpad base URL.
 					$this->l10n->t('{url} was not contacted: Nextcloud blocks requests into its own network. Check that your users\' browsers can reach this address.'),
 					['url' => $trimmed],
 				),
@@ -117,6 +118,7 @@ class BaseUrlReachabilityCheck {
 				'base_url',
 				HealthCheckItem::STATUS_WARNING,
 				$label,
+				// TRANSLATORS: {url} is the Etherpad base URL.
 				$this->fill($this->l10n->t('{url} answered with HTTP {status}.'), ['url' => $trimmed, 'status' => (string)$status]),
 				self::FIELD,
 			);
