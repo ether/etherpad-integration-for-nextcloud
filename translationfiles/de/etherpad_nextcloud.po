@@ -625,7 +625,7 @@ msgstr "{url} wurde nicht kontaktiert: Nextcloud blockiert Anfragen in das eigen
 
 #: lib/Service/BaseUrlReachabilityCheck.php:101
 msgid "{url} did not answer: {error}. If Nextcloud cannot reach the public URL by design, ignore this — but check the URL for typos, because pad links in the browser use it."
-msgstr "{url} hat nicht geantwortet: {error}. Wenn Nextcloud die öffentliche URL bewusst nicht erreichen kann, ignorieren – prüfe die URL aber auf Tippfehler, denn die Pad-Links im Browser verwenden sie."
+msgstr "{url} hat nicht geantwortet: {error}. Wenn Nextcloud die öffentliche URL bewusst nicht erreichen kann, ignoriere das – prüfe die URL aber auf Tippfehler, denn die Pad-Links im Browser verwenden sie."
 
 #: lib/Service/BaseUrlReachabilityCheck.php:118
 msgid "{url} answered with HTTP {status}."
