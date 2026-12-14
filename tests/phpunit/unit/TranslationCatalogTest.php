@@ -17,7 +17,7 @@ class TranslationCatalogTest extends TestCase {
 	private const ROOT = __DIR__ . '/../../..';
 	private const POT = self::ROOT . '/translationfiles/templates/etherpad_nextcloud.pot';
 	/** Locales seeded before translatewiki.net; losing one is a regression, not a sync. */
-	private const SEEDED = ['de', 'es', 'fr', 'it'];
+	private const SEEDED = ['de', 'de_DE', 'es', 'fr', 'it'];
 
 	public function testTheTemplateHoldsStrings(): void {
 		$this->assertNotSame([], $this->msgids(self::POT), 'no msgid was read from the template');
