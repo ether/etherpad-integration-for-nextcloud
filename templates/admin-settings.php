@@ -25,8 +25,6 @@
 	data-l10n-pending-delete-label="<?php p((string)$_['l10n']['pending_delete_label']); ?>"
 	data-l10n-settle-failed="<?php p((string)$_['l10n']['settle_failed']); ?>"
 	data-l10n-vanished-shown="<?php p((string)$_['l10n']['vanished_shown']); ?>"
-	data-l10n-delete-vanished-confirm="<?php p((string)$_['l10n']['delete_vanished_confirm']); ?>"
-	data-l10n-delete-vanished-confirm-one="<?php p((string)$_['l10n']['delete_vanished_confirm_one']); ?>"
 	data-l10n-delete-vanished-running="<?php p((string)$_['l10n']['delete_vanished_running']); ?>"
 	data-l10n-delete-vanished-failed="<?php p((string)$_['l10n']['delete_vanished_failed']); ?>"
 	data-l10n-vanished-delete-one="<?php p((string)$_['l10n']['vanished_delete_one']); ?>"

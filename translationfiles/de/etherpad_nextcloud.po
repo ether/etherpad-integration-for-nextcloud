@@ -978,14 +978,6 @@ msgstr "{shown} von {total} angezeigt:"
 msgid "Delete the pads of all vanished files"
 msgstr "Pads aller verschwundenen Dateien löschen"
 
-#: lib/Settings/AdminSettings.php:135
-msgid "Delete the pads of all {count} vanished files? Etherpad deletes them for good. A public pad imported from a .pad file in Ownpad's format stays there and only leaves this list."
-msgstr "Die Pads aller {count} verschwundenen Dateien löschen? Etherpad löscht sie endgültig. Ein aus einer .pad-Datei im Ownpad-Format importiertes öffentliches Pad bleibt dort und verschwindet nur aus dieser Liste."
-
-#: lib/Settings/AdminSettings.php:136
-msgid "Delete the pad of the one vanished file? Etherpad deletes it for good. A public pad imported from a .pad file in Ownpad's format stays there and only leaves this list."
-msgstr "Das Pad der einen verschwundenen Datei löschen? Etherpad löscht es endgültig. Ein aus einer .pad-Datei im Ownpad-Format importiertes öffentliches Pad bleibt dort und verschwindet nur aus dieser Liste."
-
 #: lib/Settings/AdminSettings.php:137
 msgid "Marking the pads of the vanished files for deletion..."
 msgstr "Die Pads der verschwundenen Dateien werden zum Löschen vorgemerkt..."
@@ -1161,6 +1153,12 @@ msgstr ""
 #: specialAppInfoFakeDummyForL10nScript.php:4
 msgid "Standalone Etherpad integration for Nextcloud with binding-based lifecycle and secure viewer flows."
 msgstr ""
+
+#: src/admin-settings.js:692
+msgid "Delete the pad of %n vanished file? Etherpad deletes it for good. A public pad imported from a .pad file in Ownpad's format stays there and only leaves this list."
+msgid_plural "Delete the pads of all %n vanished files? Etherpad deletes them for good. A public pad imported from a .pad file in Ownpad's format stays there and only leaves this list."
+msgstr[0] "Das Pad der einen verschwundenen Datei löschen? Etherpad löscht es endgültig. Ein aus einer .pad-Datei im Ownpad-Format importiertes öffentliches Pad bleibt dort und verschwindet nur aus dieser Liste."
+msgstr[1] "Die Pads aller %n verschwundenen Dateien löschen? Etherpad löscht sie endgültig. Ein aus einer .pad-Datei im Ownpad-Format importiertes öffentliches Pad bleibt dort und verschwindet nur aus dieser Liste."
 
 #: src/viewer-main.js:22
 msgid "Too many requests. Try again later."

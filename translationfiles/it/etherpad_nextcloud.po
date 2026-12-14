@@ -978,14 +978,6 @@ msgstr "Mostrati {shown} di {total}:"
 msgid "Delete the pads of all vanished files"
 msgstr "Elimina i pad di tutti i file scomparsi"
 
-#: lib/Settings/AdminSettings.php:135
-msgid "Delete the pads of all {count} vanished files? Etherpad deletes them for good. A public pad imported from a .pad file in Ownpad's format stays there and only leaves this list."
-msgstr "Eliminare i pad di tutti i {count} file scomparsi? Etherpad li elimina definitivamente. Un pad pubblico importato da un file .pad in formato Ownpad resta lì ed esce solo da questo elenco."
-
-#: lib/Settings/AdminSettings.php:136
-msgid "Delete the pad of the one vanished file? Etherpad deletes it for good. A public pad imported from a .pad file in Ownpad's format stays there and only leaves this list."
-msgstr "Eliminare il pad dell'unico file scomparso? Etherpad lo elimina definitivamente. Un pad pubblico importato da un file .pad in formato Ownpad resta lì ed esce solo da questo elenco."
-
 #: lib/Settings/AdminSettings.php:137
 msgid "Marking the pads of the vanished files for deletion..."
 msgstr "Contrassegno dei pad dei file scomparsi per l'eliminazione..."
@@ -1161,6 +1153,12 @@ msgstr ""
 #: specialAppInfoFakeDummyForL10nScript.php:4
 msgid "Standalone Etherpad integration for Nextcloud with binding-based lifecycle and secure viewer flows."
 msgstr ""
+
+#: src/admin-settings.js:692
+msgid "Delete the pad of %n vanished file? Etherpad deletes it for good. A public pad imported from a .pad file in Ownpad's format stays there and only leaves this list."
+msgid_plural "Delete the pads of all %n vanished files? Etherpad deletes them for good. A public pad imported from a .pad file in Ownpad's format stays there and only leaves this list."
+msgstr[0] "Eliminare il pad dell'unico file scomparso? Etherpad lo elimina definitivamente. Un pad pubblico importato da un file .pad in formato Ownpad resta lì ed esce solo da questo elenco."
+msgstr[1] "Eliminare i pad di tutti i %n file scomparsi? Etherpad li elimina definitivamente. Un pad pubblico importato da un file .pad in formato Ownpad resta lì ed esce solo da questo elenco."
 
 #: src/viewer-main.js:22
 msgid "Too many requests. Try again later."

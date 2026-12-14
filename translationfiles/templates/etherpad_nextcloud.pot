@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Nextcloud 3.14159\n"
 "Report-Msgid-Bugs-To: translations\\@example.com\n"
-"POT-Creation-Date: 2026-11-27 09:26+0000\n"
+"POT-Creation-Date: 2026-12-06 17:12+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -16,6 +16,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 
 #: lib/Controller/AbstractPadController.php:84
 #: lib/Controller/AdminController.php:280
@@ -33,17 +34,17 @@ msgid "Invalid accessMode. Use public or protected."
 msgstr ""
 
 #: lib/Controller/AdminController.php:82
-#: lib/Settings/AdminSettings.php:177
+#: lib/Settings/AdminSettings.php:175
 msgid "Settings saved."
 msgstr ""
 
 #: lib/Controller/AdminController.php:90
-#: lib/Settings/AdminSettings.php:182
+#: lib/Settings/AdminSettings.php:180
 msgid "Failed to save settings."
 msgstr ""
 
 #: lib/Controller/AdminController.php:128
-#: lib/Settings/AdminSettings.php:183
+#: lib/Settings/AdminSettings.php:181
 msgid "Etherpad connection test failed."
 msgstr ""
 
@@ -58,7 +59,7 @@ msgid ""
 msgstr ""
 
 #: lib/Controller/AdminController.php:157
-#: lib/Settings/AdminSettings.php:185
+#: lib/Settings/AdminSettings.php:183
 msgid "Pending pad check failed."
 msgstr ""
 
@@ -75,7 +76,7 @@ msgid ""
 msgstr ""
 
 #: lib/Controller/AdminController.php:190
-#: lib/Settings/AdminSettings.php:138
+#: lib/Settings/AdminSettings.php:136
 msgid "Could not delete the pads of the vanished files."
 msgstr ""
 
@@ -121,7 +122,7 @@ msgid "Only a public pad can be forgotten. Delete a protected one instead."
 msgstr ""
 
 #: lib/Controller/AdminController.php:255
-#: lib/Settings/AdminSettings.php:145
+#: lib/Settings/AdminSettings.php:143
 msgid "Could not forget the pad of the vanished file."
 msgstr ""
 
@@ -138,7 +139,7 @@ msgid "This file is no longer vanished; nothing was changed."
 msgstr ""
 
 #: lib/Controller/AdminController.php:322
-#: lib/Settings/AdminSettings.php:184
+#: lib/Settings/AdminSettings.php:182
 msgid "Consistency check failed."
 msgstr ""
 
@@ -183,7 +184,7 @@ msgstr ""
 
 #: lib/Controller/AdminControllerErrorMapper.php:88
 #: lib/Controller/PadControllerErrorMapper.php:188
-#: lib/Settings/AdminSettings.php:181
+#: lib/Settings/AdminSettings.php:179
 msgid "Request failed."
 msgstr ""
 
@@ -1098,7 +1099,7 @@ msgid "Upload template"
 msgstr ""
 
 #: lib/Settings/AdminSettings.php:117
-#: lib/Settings/AdminSettings.php:139
+#: lib/Settings/AdminSettings.php:137
 msgid "Delete"
 msgstr ""
 
@@ -1154,163 +1155,149 @@ msgid "Delete the pads of all vanished files"
 msgstr ""
 
 #: lib/Settings/AdminSettings.php:135
-msgid ""
-"Delete the pads of all {count} vanished files? Etherpad deletes them for "
-"good. A public pad imported from a .pad file in Ownpad's format stays there "
-"and only leaves this list."
-msgstr ""
-
-#: lib/Settings/AdminSettings.php:136
-msgid ""
-"Delete the pad of the one vanished file? Etherpad deletes it for good. A "
-"public pad imported from a .pad file in Ownpad's format stays there and only "
-"leaves this list."
-msgstr ""
-
-#: lib/Settings/AdminSettings.php:137
 msgid "Marking the pads of the vanished files for deletion..."
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:140
+#: lib/Settings/AdminSettings.php:138
 msgid "Forget"
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:141
+#: lib/Settings/AdminSettings.php:139
 msgid "Delete pad {pad}"
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:142
+#: lib/Settings/AdminSettings.php:140
 msgid "Forget pad {pad}"
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:143
+#: lib/Settings/AdminSettings.php:141
 msgid "Delete the pad {pad}? Etherpad deletes it for good."
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:144
+#: lib/Settings/AdminSettings.php:142
 msgid ""
 "Take {pad} off this list and leave it in Etherpad? The app never cleans it "
 "up after that, and anyone with its link can still open it."
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:146
+#: lib/Settings/AdminSettings.php:144
 msgid "Marking the pad for deletion..."
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:147
+#: lib/Settings/AdminSettings.php:145
 msgid "Forgetting the pad..."
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:148
+#: lib/Settings/AdminSettings.php:146
 msgid "Etherpad Base URL"
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:149
+#: lib/Settings/AdminSettings.php:147
 msgid "Etherpad API URL (optional)"
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:150
+#: lib/Settings/AdminSettings.php:148
 msgid ""
 "Optional internal URL for server-side API calls. Leave empty to use Etherpad "
 "Base URL."
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:151
+#: lib/Settings/AdminSettings.php:149
 msgid "Etherpad session cookie domain"
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:152
+#: lib/Settings/AdminSettings.php:150
 msgid ""
 "Required for protected pads unless Nextcloud and Etherpad run on the same "
 "host: the session cookie must be valid for both. Auto-filled from the two "
 "hosts when they share a parent domain. Leave empty for a host-only cookie."
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:153
+#: lib/Settings/AdminSettings.php:151
 msgid "Etherpad API key"
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:154
+#: lib/Settings/AdminSettings.php:152
 msgid "Detected API version:"
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:155
+#: lib/Settings/AdminSettings.php:153
 msgid ".pad file sync interval (seconds)"
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:156
+#: lib/Settings/AdminSettings.php:154
 msgid ""
 "Controls how often pad content is copied from Etherpad into the .pad file "
 "while the pad is open."
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:157
+#: lib/Settings/AdminSettings.php:155
 msgid "Protected pads"
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:158
+#: lib/Settings/AdminSettings.php:156
 msgid ""
 "Only people who can open the .pad file in Nextcloud can open the pad. "
 "Created as Etherpad group pads, which require a session issued by Nextcloud."
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:159
+#: lib/Settings/AdminSettings.php:157
 msgid "Public pads"
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:160
+#: lib/Settings/AdminSettings.php:158
 msgid ""
 "Anyone with the pad link can open it, without a Nextcloud account. Created "
 "as ordinary Etherpad pads."
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:161
+#: lib/Settings/AdminSettings.php:159
 msgid ""
 "With both types switched off, no new pads can be created. Existing pads keep "
 "working."
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:162
+#: lib/Settings/AdminSettings.php:160
 msgid "Allow importing protected pads from legacy Ownpad files"
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:163
+#: lib/Settings/AdminSettings.php:161
 msgid ""
 "Safe only where this Nextcloud alone creates group pads on your Etherpad "
 "server. Anywhere else, a hand-written .pad file can reach another group "
 "while this is on."
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:164
+#: lib/Settings/AdminSettings.php:162
 msgid "Delete the Etherpad pad when its .pad file is deleted permanently"
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:165
+#: lib/Settings/AdminSettings.php:163
 msgid ""
 "The trash keeps a pad. If enabled, the pad is deleted once its file is "
 "deleted permanently: from the trash, past it, or with its account. A public "
 "pad imported from a .pad file in Ownpad's format stays in Etherpad."
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:166
+#: lib/Settings/AdminSettings.php:164
 msgid "Allow linking external public pads"
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:167
+#: lib/Settings/AdminSettings.php:165
 msgid "External Etherpad host allowlist (optional)"
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:168
+#: lib/Settings/AdminSettings.php:166
 msgid ""
 "Add trusted Etherpad hostnames or HTTPS origins. Leave empty only if all "
 "public HTTPS hosts should be trusted."
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:169
+#: lib/Settings/AdminSettings.php:167
 msgid "Trusted embed origins (optional)"
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:170
+#: lib/Settings/AdminSettings.php:168
 msgid ""
 "Absolute https origins allowed to embed the /embed/by-id and /embed/create-"
 "by-parent routes. Leave empty to disable external embedding. An origin on "
@@ -1320,39 +1307,39 @@ msgid ""
 "pad has no Etherpad session."
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:171
+#: lib/Settings/AdminSettings.php:169
 msgid "Save settings"
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:172
+#: lib/Settings/AdminSettings.php:170
 msgid "Test Etherpad connection"
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:173
+#: lib/Settings/AdminSettings.php:171
 msgid "Consistency check"
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:174
+#: lib/Settings/AdminSettings.php:172
 msgid "Check pending pads"
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:175
+#: lib/Settings/AdminSettings.php:173
 msgid "Pending Etherpad deletes"
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:176
+#: lib/Settings/AdminSettings.php:174
 msgid "Saving settings..."
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:178
+#: lib/Settings/AdminSettings.php:176
 msgid "Testing Etherpad connection..."
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:179
+#: lib/Settings/AdminSettings.php:177
 msgid "Running consistency check..."
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:180
+#: lib/Settings/AdminSettings.php:178
 msgid "Consistency check successful."
 msgstr ""
 
@@ -1375,6 +1362,18 @@ msgid ""
 "Standalone Etherpad integration for Nextcloud with binding-based lifecycle "
 "and secure viewer flows."
 msgstr ""
+
+#: src/admin-settings.js:692
+msgid ""
+"Delete the pad of %n vanished file? Etherpad deletes it for good. A public "
+"pad imported from a .pad file in Ownpad's format stays there and only leaves "
+"this list."
+msgid_plural ""
+"Delete the pads of all %n vanished files? Etherpad deletes them for good. A "
+"public pad imported from a .pad file in Ownpad's format stays there and only "
+"leaves this list."
+msgstr[0] ""
+msgstr[1] ""
 
 #: src/viewer-main.js:22
 msgid "Too many requests. Try again later."

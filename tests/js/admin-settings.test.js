@@ -16,13 +16,11 @@ const setupAdminDom = () => {
 			data-settle-pending-url="/settle"
 			data-delete-vanished-url="/delete-vanished"
 			data-delete-all-vanished-url="/delete-all-vanished"
-			data-l10n-delete-vanished-confirm-one="Das Pad der einen verschwundenen Datei löschen?"
 			data-forget-vanished-url="/forget-vanished"
 			data-l10n-vanished-delete-label="Pad {pad} löschen"
 			data-l10n-delete-vanished-one-confirm="Pad {pad} löschen?"
 			data-l10n-forget-vanished-confirm="{pad} vergessen?"
 			data-l10n-vanished-shown="{shown} von {total}:"
-			data-l10n-delete-vanished-confirm="Pads aller {count} verschwundenen Dateien löschen?"
 			data-l10n-saving="Saving..."
 			data-l10n-saved="Saved."
 			data-l10n-checking="Checking..."
@@ -340,6 +338,11 @@ describe('admin settings status areas', () => {
 		vi.stubGlobal('fetch', fetchMock)
 		const confirm = vi.fn(() => false)
 		vi.stubGlobal('confirm', confirm)
+		// Nextcloud's n(): the language, not the code, picks the form.
+		const plural = vi.fn((app, singular, pluralText, count) => (count === 1
+			? 'Das Pad der einen verschwundenen Datei löschen?'
+			: 'Pads aller %n verschwundenen Dateien löschen?').replace('%n', String(count)))
+		vi.stubGlobal('n', plural)
 		await import(MODULE)
 		const posted = () => fetchMock.mock.calls.filter(([url]) => url === '/delete-all-vanished').map(([, init]) => new URLSearchParams(init.body).get('expected'))
 		const deleteAll = document.getElementById('etherpad-nextcloud-delete-vanished')
@@ -351,6 +354,7 @@ describe('admin settings status areas', () => {
 		deleteAll.click()
 		await flushAsyncWork()
 		expect(confirm).toHaveBeenCalledWith('Pads aller 30 verschwundenen Dateien löschen?')
+		expect(plural).toHaveBeenLastCalledWith('etherpad_nextcloud', expect.stringContaining('%n vanished file?'), expect.stringContaining('%n vanished files?'), 30)
 		expect(posted()).toEqual([])
 
 		answer = { message: 'Changed.', marked: 0, vanished_file_count: 1, pending_delete_count: 0, samples: { vanished_files: [{ file_id: 8, pad_id: 'late', access_mode: 'public' }] } }
