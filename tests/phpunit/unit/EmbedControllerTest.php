@@ -139,10 +139,11 @@ class EmbedControllerTest extends TestCase {
 		$resolver = $this->createMock(UserNodeResolver::class);
 		$resolver->expects($this->never())->method('resolveUserFileNodeById');
 		$resolver->expects($this->never())->method('resolveUserFolderNodeById');
-		$controller = $this->buildController($resolver);
+		$controller = $this->buildController($resolver, l10n: $this->translatingL10n());
 
-		$this->assertSame('Invalid file ID.', $controller->showById($id)->getParams()['error']);
-		$this->assertSame('Invalid parent folder ID.', $controller->createByParent($id)->getParams()['error']);
+		// Shown on a page the embedding site's visitors read, so translated.
+		$this->assertSame('[de] Invalid file ID.', $controller->showById($id)->getParams()['error']);
+		$this->assertSame('[de] Invalid parent folder ID.', $controller->createByParent($id)->getParams()['error']);
 	}
 
 	/** @return array<string, array{string}> */
@@ -207,7 +208,7 @@ class EmbedControllerTest extends TestCase {
 		$resolver = $this->createMock(UserNodeResolver::class);
 		$resolver->method('resolveUserFolderNodeById')->with('alice', 99)->willReturn($folder);
 
-		$controller = $this->buildController($resolver);
+		$controller = $this->buildController($resolver, l10n: $this->translatingL10n());
 
 		$response = $controller->createByParent(99);
 		$params = $response->getParams();
@@ -217,12 +218,15 @@ class EmbedControllerTest extends TestCase {
 		$this->assertSame('/create-by-parent', $params['create_by_parent_url']);
 		$this->assertSame('csrf-token-value', $params['requesttoken']);
 		// No answer to a create leaves its outcome open, and the page says so.
-		$this->assertSame('Nextcloud did not answer. The pad may have been created anyway; look in the folder before you try again.', $params['l10n']['unanswered']);
-		$this->assertSame('Pad creation failed.', $params['l10n']['failed']);
-		$this->assertSame('This page creates a pad only inside the page that embeds it.', $params['l10n']['not_embedded']);
+		$this->assertSame('[de] Nextcloud did not answer. The pad may have been created anyway; look in the folder before you try again.', $params['l10n']['unanswered']);
+		$this->assertSame('[de] Pad creation failed.', $params['l10n']['failed']);
+		$this->assertSame('[de] This page creates a pad only inside the page that embeds it.', $params['l10n']['not_embedded']);
+		// What the embedding site sent wrong, read by its visitors.
+		$this->assertSame('[de] Invalid access mode.', $params['l10n']['invalid_access_mode']);
+		$this->assertSame('[de] Embed configuration is incomplete.', $params['l10n']['incomplete_config']);
 	}
 
-	private function buildController(UserNodeResolver $userNodeResolver, bool $anonymous = false): EmbedController {
+	private function buildController(UserNodeResolver $userNodeResolver, bool $anonymous = false, ?IL10N $l10n = null): EmbedController {
 		$request = $this->createMock(IRequest::class);
 
 		$user = $this->createConfiguredMock(IUser::class, ['getUID' => 'alice']);
@@ -239,8 +243,10 @@ class EmbedControllerTest extends TestCase {
 			['etherpad_nextcloud.padCreate.createByParent', [], '/create-by-parent'],
 		]);
 
-		$l10n = $this->createMock(IL10N::class);
-		$l10n->method('t')->willReturnCallback(static fn (string $text): string => $text);
+		if ($l10n === null) {
+			$l10n = $this->createMock(IL10N::class);
+			$l10n->method('t')->willReturnCallback(static fn (string $text): string => $text);
+		}
 
 		$appConfigService = $this->createMock(AppConfigService::class);
 		$appConfigService->method('getTrustedEmbedOrigins')->willReturn(['https://portal.example.test']);
@@ -265,5 +271,12 @@ class EmbedControllerTest extends TestCase {
 			$userNodeResolver,
 			$errorMapper,
 		);
+	}
+
+	/** Marks what went through t(), so a test sees a sentence is translated. */
+	private function translatingL10n(): IL10N {
+		$l10n = $this->createMock(IL10N::class);
+		$l10n->method('t')->willReturnCallback(static fn (string $text): string => '[de] ' . $text);
+		return $l10n;
 	}
 }

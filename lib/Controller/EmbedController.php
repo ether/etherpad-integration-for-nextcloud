@@ -108,7 +108,7 @@ class EmbedController extends Controller {
 				'parent_folder_id' => $resolved['parent_folder_id'],
 				'create_by_parent_url' => $this->urlGenerator->linkToRoute($this->appName . '.padCreate.createByParent'),
 				'l10n' => [
-					'loading' => $this->l10n->t('Creating pad...'),
+					'loading' => $this->l10n->t('Creating new pad...'),
 					'error_title' => $this->l10n->t('Could not create pad'),
 					'missing_name' => $this->l10n->t('Pad name is required.'),
 					'invalid_access_mode' => $this->l10n->t('Invalid access mode.'),

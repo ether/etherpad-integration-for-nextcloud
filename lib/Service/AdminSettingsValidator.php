@@ -204,7 +204,9 @@ class AdminSettingsValidator {
 			return EtherpadClient::DEFAULT_API_VERSION;
 		}
 		if (!self::isApiVersion($version)) {
-			throw new AdminValidationException('etherpad_api_version', $this->l10n->t('Invalid Etherpad API version format.'));
+			// English: the admin page sends no version, it has one detected
+			// (docs/i18n.md).
+			throw new AdminValidationException('etherpad_api_version', 'Invalid Etherpad API version format.');
 		}
 		return $version;
 	}

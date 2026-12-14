@@ -43,11 +43,11 @@ use OCP\Lock\LockedException;
  * Maps what the signed-in pad API throws to the response a client gets.
  *
  * The sentence is this mapper's own, translated; an exception's message is
- * for the log. Two pass their message on: a controller's own refusal of a
- * parameter and a refused name, both translated where they are thrown. A
- * pad on another server that cannot be linked or read is told by the
- * reason it carries, in a sentence of this mapper's. The `code` and
- * `retryable` come from ApiErrorCode.
+ * for the log. Two pass their message on as worded where they are thrown:
+ * a controller's own refusal of a parameter, in English (docs/i18n.md),
+ * and a refused name, translated. A pad on another server that cannot be
+ * linked or read is told by the reason it carries, in a sentence of this
+ * mapper's. The `code` and `retryable` come from ApiErrorCode.
  *
  * An endpoint passes wording only where it means something else by the
  * same exception. Every error answered is reported once through
@@ -88,7 +88,7 @@ class PadControllerErrorMapper {
 		} catch (UnauthorizedRequestException $e) {
 			return $this->answer($options, $e, ['message' => $this->l10n->t('Authentication required.')], Http::STATUS_UNAUTHORIZED);
 		} catch (ControllerBadRequestException $e) {
-			// Which parameter, translated where it was refused.
+			// Which parameter, worded where it was refused.
 			return $this->answer($options, $e, [
 				'message' => $e->getMessage() !== '' ? $e->getMessage() : $this->l10n->t('Invalid input.'),
 			], Http::STATUS_BAD_REQUEST);

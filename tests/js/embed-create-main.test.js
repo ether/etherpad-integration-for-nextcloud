@@ -11,6 +11,10 @@ import { brokenBody, errorResponse, jsonResponse, pageResponse } from './respons
 const NO_ANSWER = 'No answer; look in the folder first.'
 const CREATE_FAILED = 'Anlegen fehlgeschlagen.'
 const NOT_EMBEDDED = 'Only embedded.'
+// The page's sentences for what the embedding site sent wrong: its visitors
+// read them, so they come from the page, in the user's language.
+const INVALID_ACCESS_MODE = 'Ungültiger Zugriffsmodus.'
+const INCOMPLETE_CONFIG = 'Einbettung unvollständig.'
 
 const setupEmbedCreateDom = () => {
 	document.body.innerHTML = `
@@ -20,8 +24,8 @@ const setupEmbedCreateDom = () => {
 			data-create-by-parent-url="/api/create-by-parent"
 			data-request-token="csrf"
 			data-l10n-missing-name="Pad name is required."
-			data-l10n-invalid-access-mode="Invalid access mode."
-			data-l10n-incomplete-config="Embed configuration is incomplete."
+			data-l10n-invalid-access-mode="${INVALID_ACCESS_MODE}"
+			data-l10n-incomplete-config="${INCOMPLETE_CONFIG}"
 			data-l10n-not-embedded="${NOT_EMBEDDED}"
 			data-l10n-unanswered="${NO_ANSWER}"
 			data-l10n-failed="${CREATE_FAILED}">
@@ -262,7 +266,8 @@ describe('embed-create-main', () => {
 		const payload = parentPostSpy.mock.calls[0][0]
 		expect(payload.type).toBe('epnc:create-failed')
 		expect(payload.reason).toBe('invalid')
-		expect(payload.message).toBe('Invalid access mode.')
+		expect(payload.message).toBe(INVALID_ACCESS_MODE)
+		expect(errorMessageText()).toBe(INVALID_ACCESS_MODE)
 	})
 
 	it('emits epnc:create-failed with reason=invalid when embed config is incomplete', async () => {
@@ -277,8 +282,7 @@ describe('embed-create-main', () => {
 				data-create-by-parent-url=""
 				data-request-token="csrf"
 				data-l10n-missing-name="Pad name is required."
-				data-l10n-invalid-access-mode="Invalid access mode."
-				data-l10n-incomplete-config="Embed configuration is incomplete.">
+				data-l10n-incomplete-config="${INCOMPLETE_CONFIG}">
 				<div data-epnc-embed-create-loading>loading</div>
 				<div data-epnc-embed-create-error hidden>
 					<p data-epnc-embed-create-error-message></p>
@@ -295,7 +299,8 @@ describe('embed-create-main', () => {
 		expect(payload.type).toBe('epnc:create-failed')
 		expect(payload.reason).toBe('invalid')
 		expect(payload.status).toBe(null)
-		expect(payload.message).toBe('Embed configuration is incomplete.')
+		expect(payload.message).toBe(INCOMPLETE_CONFIG)
+		expect(errorMessageText()).toBe(INCOMPLETE_CONFIG)
 	})
 
 	it('emits epnc:create-failed with reason=invalid when the CSRF token is missing', async () => {
@@ -308,9 +313,7 @@ describe('embed-create-main', () => {
 				data-parent-folder-id="42"
 				data-create-by-parent-url="/api/create-by-parent"
 				data-request-token=""
-				data-l10n-missing-name="Pad name is required."
-				data-l10n-invalid-access-mode="Invalid access mode."
-				data-l10n-incomplete-config="Embed configuration is incomplete.">
+				data-l10n-missing-name="Pad name is required.">
 				<div data-epnc-embed-create-loading>loading</div>
 				<div data-epnc-embed-create-error hidden>
 					<p data-epnc-embed-create-error-message></p>

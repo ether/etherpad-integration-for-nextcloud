@@ -34,8 +34,9 @@ use OCP\Lock\LockedException;
 
 /**
  * Maps what a public share's endpoints throw to what an anonymous visitor
- * reads: one status and one translated sentence for each kind of trouble,
- * in answerFor(); an exception's message is for the log. The `code` comes
+ * reads: one status and one sentence for each kind of trouble, in
+ * answerFor(), translated unless the viewer never sends the request
+ * (docs/i18n.md); an exception's message is for the log. The `code` comes
  * from ApiErrorCode, less the codes whose action needs a signed-in user.
  *
  * Each is reported once through ApiErrorLog, which picks the level; a 500
@@ -83,7 +84,8 @@ class PublicViewerControllerErrorMapper {
 			$e instanceof ShareReadForbiddenException => [Http::STATUS_FORBIDDEN, $this->l10n->t('This share link does not allow reading files.')],
 			// By id, by path, or the two naming different files.
 			$e instanceof InvalidShareFilePathException => [Http::STATUS_BAD_REQUEST, $this->l10n->t('This link does not point to a valid file.')],
-			$e instanceof NoShareFileSelectedException => [Http::STATUS_BAD_REQUEST, $this->l10n->t('No .pad file selected. Open a .pad file from this shared folder.')],
+			// English: the viewer asks for a file before it calls.
+			$e instanceof NoShareFileSelectedException => [Http::STATUS_BAD_REQUEST, 'No .pad file selected. Open a .pad file from this shared folder.'],
 			// A folder too.
 			$e instanceof NotAPadFileException => [Http::STATUS_BAD_REQUEST, $this->l10n->t('The selected item is not a .pad document.')],
 			$e instanceof MissingFrontmatterException => [Http::STATUS_BAD_REQUEST, $this->l10n->t('The selected .pad file is missing required metadata.')],
@@ -100,7 +102,8 @@ class PublicViewerControllerErrorMapper {
 			$e instanceof EtherpadTooLargeException => [Http::STATUS_BAD_REQUEST, $this->l10n->t('This pad is too large to show here. Open it in Etherpad instead.')],
 			$e instanceof EtherpadRefusedException => [Http::STATUS_BAD_REQUEST, $this->l10n->t('Etherpad refused to open this shared pad. Please contact the share owner.')],
 			$e instanceof ExternalPadException => [Http::STATUS_BAD_REQUEST, $this->l10n->t('The pad this file links to on another server could not be read.')],
-			// Not reachable: worth trying again, as a locked file is.
+			// Not reachable, or no proper answer, such as no read-only id:
+			// worth trying again, as a locked file is.
 			$e instanceof EtherpadClientException => [Http::STATUS_SERVICE_UNAVAILABLE, $this->l10n->t('Etherpad is currently unavailable for this shared pad.')],
 			default => [Http::STATUS_INTERNAL_SERVER_ERROR, $this->l10n->t('Could not open pad')],
 		};

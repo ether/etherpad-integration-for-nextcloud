@@ -310,7 +310,8 @@ class AdminControllerTest extends TestCase {
 	/**
 	 * Each action names what it takes, or is refused before anything is
 	 * marked: none sent, or one that is no positive whole number - which
-	 * those are is PositiveIntParam's, tested there.
+	 * those are is PositiveIntParam's, tested there. The refusal stays
+	 * English: the admin page never sends such a request (docs/i18n.md).
 	 */
 	public function testTheActionsRefuseWhatNamesNothing(): void {
 		$consistency = $this->createMock(ConsistencyCheckService::class);
@@ -325,7 +326,7 @@ class AdminControllerTest extends TestCase {
 			'delete all, no count' => ['deleteAllVanished', [], 'Invalid count.'],
 		];
 		foreach ($refusals as $case => [$action, $payload, $message]) {
-			$response = $this->buildController(request: $this->request($payload), consistencyCheck: $consistency)->$action();
+			$response = $this->buildController(request: $this->request($payload), consistencyCheck: $consistency, l10n: $this->translatingL10n())->$action();
 			$this->assertSame([Http::STATUS_BAD_REQUEST, $message], [$response->getStatus(), $response->getData()['message']], $case);
 		}
 	}
@@ -422,8 +423,9 @@ class AdminControllerTest extends TestCase {
 		?FixedClock $clock = null,
 		?BindingService $bindings = null,
 		?AppConfigService $appConfig = null,
+		?IL10N $l10n = null,
 	): AdminController {
-		$l10n = $this->buildL10n();
+		$l10n ??= $this->buildL10n();
 		$logger = $this->createMock(LoggerInterface::class);
 		return new AdminController(
 			'etherpad_nextcloud',
@@ -507,6 +509,13 @@ class AdminControllerTest extends TestCase {
 				return $text;
 			}
 		);
+		return $l10n;
+	}
+
+	/** Marks what went through t(), so a test sees a sentence is translated. */
+	private function translatingL10n(): IL10N {
+		$l10n = $this->createMock(IL10N::class);
+		$l10n->method('t')->willReturnCallback(static fn (string $text): string => '[de] ' . $text);
 		return $l10n;
 	}
 

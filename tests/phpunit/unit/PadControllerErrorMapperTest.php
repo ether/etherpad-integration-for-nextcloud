@@ -130,12 +130,13 @@ class PadControllerErrorMapperTest extends TestCase {
 	}
 
 	/**
-	 * Two pass their message on: a controller's refusal of a parameter and
-	 * a refused name, each translated where it is thrown.
+	 * Two pass their message on as worded where they are thrown: a
+	 * controller's refusal of a parameter, in English, and a refused name,
+	 * translated.
 	 */
-	public function testWhatItPassesOnIsTranslatedWhereItIsThrown(): void {
+	public function testWhatItPassesOnReachesTheClientAsItWasThrown(): void {
 		foreach ([
-			'a parameter refused' => new ControllerBadRequestException('Ungültige Datei-ID.'),
+			'a parameter refused' => new ControllerBadRequestException('Invalid file ID.'),
 			'a name refused' => new InvalidPadNameException('„COM1“ ist ein reservierter Name'),
 		] as $case => $e) {
 			$response = $this->buildMapper()->run(

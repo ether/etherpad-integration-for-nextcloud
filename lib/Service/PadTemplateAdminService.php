@@ -146,7 +146,7 @@ class PadTemplateAdminService {
 			$message = trim($e->getMessage());
 			throw new AdminValidationException('template', $message !== ''
 				? $message
-				: $this->l10n->t('That template name is not allowed on this server.'));
+				: $this->l10n->t('That file name is not allowed on this server.'));
 		}
 		return $trimmed;
 	}

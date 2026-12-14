@@ -51,7 +51,7 @@ class PadCreateControllerTest extends TestCase {
 		$response = $controller->createByParent(0, 'Test');
 
 		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
-		$this->assertSame('[de] Invalid parentFolderId.', $response->getData()['message']);
+		$this->assertSame('Invalid parentFolderId.', $response->getData()['message']);
 	}
 
 	public function testCreateByParentRejectsInvalidAccessMode(): void {
@@ -63,7 +63,7 @@ class PadCreateControllerTest extends TestCase {
 		$response = $controller->createByParent(12, 'Test', 'invalid');
 
 		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
-		$this->assertSame('[de] Invalid accessMode. Use public or protected.', $response->getData()['message']);
+		$this->assertSame('Invalid accessMode. Use public or protected.', $response->getData()['message']);
 	}
 
 	public function testCreateFromTemplateRejectsInvalidTemplateFileId(): void {
@@ -72,7 +72,7 @@ class PadCreateControllerTest extends TestCase {
 
 		$response = $this->buildController($this->createMock(IRequest::class), $userSession)->createFromTemplate('/New.pad', 0);
 
-		$this->assertSame([Http::STATUS_BAD_REQUEST, '[de] Invalid file ID.'], [$response->getStatus(), $response->getData()['message']]);
+		$this->assertSame([Http::STATUS_BAD_REQUEST, 'Invalid file ID.'], [$response->getStatus(), $response->getData()['message']]);
 	}
 
 	private function buildController(
@@ -84,8 +84,8 @@ class PadCreateControllerTest extends TestCase {
 		$urlGenerator = $this->createMock(IURLGenerator::class);
 		$appConfigService = $this->createMock(AppConfigService::class);
 		$l10n = $this->createMock(\OCP\IL10N::class);
-		// A translation that shows: a refusal reaches the client as it was
-		// thrown, so it has to be translated there.
+		// A translation that shows, to tell the mapper's translated sentences
+		// from a refused parameter, which reaches the client in English.
 		$l10n->method('t')->willReturnCallback(static fn (string $text, array $params = []): string => '[de] ' . $text);
 		$padResponseService = new PadResponseService($urlGenerator, $appConfigService, $l10n);
 		return new PadCreateController(

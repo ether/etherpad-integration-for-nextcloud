@@ -8,9 +8,10 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * l10n/ is generated from translationfiles/ by scripts/l10n.sh (see
- * docs/i18n.md). A locale may be partly translated, but it must not carry
- * a string the gettext template no longer has, and its `.js` and `.json`
- * must agree.
+ * docs/i18n.md). A locale may be partly translated, and may still carry a
+ * string the gettext template dropped: its .po keeps it until the next
+ * export from translatewiki.net. What a catalog holds comes from its .po,
+ * and its `.js` and `.json` must agree.
  */
 class TranslationCatalogTest extends TestCase {
 	private const ROOT = __DIR__ . '/../../..';
@@ -19,7 +20,7 @@ class TranslationCatalogTest extends TestCase {
 	private const SEEDED = ['de', 'es', 'fr', 'it'];
 
 	public function testTheTemplateHoldsStrings(): void {
-		$this->assertNotSame([], $this->templateStrings(), 'no msgid was read from the template');
+		$this->assertNotSame([], $this->msgids(self::POT), 'no msgid was read from the template');
 	}
 
 	public function testEveryCatalogHasAPoFile(): void {
@@ -35,11 +36,11 @@ class TranslationCatalogTest extends TestCase {
 		$this->assertSame([], array_values(array_diff(self::SEEDED, $this->locales())), 'a seeded locale has no l10n/*.json');
 	}
 
-	public function testNoCatalogCarriesAStringTheTemplateDropped(): void {
-		$template = array_flip($this->templateStrings());
+	public function testEveryCatalogStringComesFromItsPoFile(): void {
 		foreach ($this->locales() as $locale) {
-			$orphans = array_keys(array_diff_key($this->readJson($locale), $template));
-			$this->assertSame([], $orphans, "l10n/$locale.json holds strings the template does not");
+			$po = array_flip($this->msgids(self::ROOT . "/translationfiles/$locale/etherpad_nextcloud.po"));
+			$strays = array_keys(array_diff_key($this->readJson($locale), $po));
+			$this->assertSame([], $strays, "l10n/$locale.json holds strings its .po does not");
 		}
 	}
 
@@ -53,6 +54,56 @@ class TranslationCatalogTest extends TestCase {
 		}
 	}
 
+	/**
+	 * Cases msgfmt reads in which reading by lines would make up a key, lose
+	 * a plural or cut a msgid short.
+	 *
+	 * @param list<string> $expected
+	 */
+	#[\PHPUnit\Framework\Attributes\DataProvider('poSources')]
+	public function testAPoFileIsReadAsGettextReadsIt(string $source, array $expected): void {
+		$this->assertSame($expected, self::readMsgids($source, 'test.po'));
+	}
+
+	/** @return array<string, array{string, list<string>}> */
+	public static function poSources(): array {
+		$header = "msgid \"\"\nmsgstr \"\"\n\"Language: de\\n\"\n\n";
+		return [
+			'the header alone' => [$header, []],
+			'a plural, then an entry without a blank line' => [
+				$header . "msgid \"%n file\"\nmsgid_plural \"%n files\"\nmsgstr[0] \"\"\nmsgstr[1] \"\"\nmsgid \"Next\"\nmsgstr \"\"\n",
+				['_%n file_::_%n files_', 'Next'],
+			],
+			'a tab after the keyword' => [$header . "msgid \"%n file\"\nmsgid_plural\t\"%n files\"\nmsgstr[0] \"\"\n", ['_%n file_::_%n files_']],
+			'no space after the keyword' => [$header . "msgid \"%n file\"\nmsgid_plural\"%n files\"\nmsgstr[0] \"\"\n", ['_%n file_::_%n files_']],
+			'the keyword alone on its line' => [$header . "msgid \"%n file\"\nmsgid_plural\n\"%n files\"\nmsgstr[0] \"\"\n", ['_%n file_::_%n files_']],
+			'space around a line' => [$header . "  msgid \"Indented\" \n  \" more\"\nmsgstr \"\"\n", ['Indented more']],
+			'a blank line inside a msgid' => [$header . "msgid \"Wrapped \"\n\n\"text\"\nmsgstr \"\"\n", ['Wrapped text']],
+			'escapes' => [$header . 'msgid "\"Quoted\"\\\\\n\t\056\x2e"' . "\nmsgstr \"\"\n", ["\"Quoted\"\\\n\t.."]],
+			'comments and an obsolete entry' => [
+				$header . "# translator\n#. extracted\n#: lib/A.php:3\n#| msgid \"Earlier\"\nmsgid \"Now\"\nmsgstr \"\"\n\n#~ msgid \"Gone\"\n#~ msgstr \"\"\n",
+				['Now'],
+			],
+		];
+	}
+
+	#[\PHPUnit\Framework\Attributes\DataProvider('unreadablePoSources')]
+	public function testWhatGettextWouldReadOtherwiseIsRefused(string $source, string $why): void {
+		$this->expectException(\UnexpectedValueException::class);
+		$this->expectExceptionMessage($why);
+		self::readMsgids($source, 'test.po');
+	}
+
+	/** @return array<string, array{string, string}> */
+	public static function unreadablePoSources(): array {
+		return [
+			// msgfmt reads a singular with a plural form; the catalog key cannot say so.
+			'an empty plural' => ["msgid \"%n file\"\nmsgid_plural \"\"\nmsgstr[0] \"\"\n", 'empty msgid_plural'],
+			'a string left open' => ["msgid \"Open\nmsgstr \"\"\n", 'neither a gettext keyword nor a string'],
+			'a context' => ["msgctxt \"menu\"\nmsgid \"Open\"\nmsgstr \"\"\n", 'msgctxt'],
+		];
+	}
+
 	/** @return list<string> */
 	private function locales(): array {
 		$locales = [];
@@ -64,61 +115,77 @@ class TranslationCatalogTest extends TestCase {
 	}
 
 	/**
-	 * Every non-empty msgid of the template, continuation lines joined. A
-	 * plural entry is keyed as the catalog keys it: `_singular_::_plural_`.
+	 * Every non-empty msgid of a gettext file; a plural as the key
+	 * Nextcloud's catalogs give it, `_singular_::_plural_`.
 	 *
 	 * @return list<string>
 	 */
-	private function templateStrings(): array {
-		$this->assertFileExists(self::POT);
-		$strings = [];
-		$current = null;
-		$plural = null;
-		$add = static function (?string $singular, ?string $plural) use (&$strings): void {
-			if ($singular !== null && $singular !== '') {
-				$strings[] = $plural === null ? $singular : '_' . $singular . '_::_' . $plural . '_';
+	private function msgids(string $path): array {
+		$this->assertFileExists($path);
+		return self::readMsgids((string)file_get_contents($path), $path);
+	}
+
+	/**
+	 * Read as gettext reads it, in keywords and quoted strings: space and
+	 * line breaks between them count for nothing. What is neither, outside a
+	 * comment, is refused rather than skipped, so no entry goes unread; so is
+	 * a context, which a catalog key has no room for.
+	 *
+	 * @return list<string>
+	 */
+	private static function readMsgids(string $source, string $where): array {
+		// A comment, an obsolete entry's too, runs to the end of its line.
+		$source = (string)preg_replace('/^[ \t]*#.*$/m', '', $source);
+		preg_match_all(
+			'/\s*(?:(msgctxt|msgid_plural|msgid|msgstr(?:\[\d+\])?)|"((?:[^"\\\\\n]|\\\\.)*)"|(\S+))/',
+			$source,
+			$tokens,
+			PREG_SET_ORDER | PREG_UNMATCHED_AS_NULL,
+		);
+		/** @var list<array{msgid: string, msgid_plural: ?string}> $entries */
+		$entries = [];
+		$field = null;
+		foreach ($tokens as [, $keyword, $string, $other]) {
+			if ($other !== null) {
+				throw new \UnexpectedValueException("$where: \"$other\" is neither a gettext keyword nor a string");
 			}
-		};
-		foreach (explode("\n", (string)file_get_contents(self::POT)) as $line) {
-			if (str_starts_with($line, 'msgid ')) {
-				$current = $this->unquote(substr($line, 6));
-				$plural = null;
-				continue;
+			if ($keyword === 'msgctxt') {
+				throw new \UnexpectedValueException("$where: a msgctxt has no place in a catalog key");
 			}
-			if ($current !== null && str_starts_with($line, 'msgid_plural ')) {
-				$plural = $this->unquote(substr($line, 13));
-				continue;
-			}
-			if ($current !== null && str_starts_with($line, '"')) {
-				if ($plural !== null) {
-					$plural .= $this->unquote($line);
-				} else {
-					$current .= $this->unquote($line);
+			if ($keyword !== null) {
+				if ($keyword === 'msgid') {
+					$entries[] = ['msgid' => '', 'msgid_plural' => null];
 				}
+				$field = ($keyword === 'msgid' || $keyword === 'msgid_plural') && $entries !== [] ? $keyword : null;
+				if ($field !== null) {
+					$entries[array_key_last($entries)][$field] ??= '';
+				}
+			} elseif ($field !== null) {
+				// gettext's escapes are C's, octal and hex included.
+				$entries[array_key_last($entries)][$field] .= stripcslashes((string)$string);
+			}
+		}
+		$ids = [];
+		foreach ($entries as ['msgid' => $msgid, 'msgid_plural' => $plural]) {
+			if ($msgid === '') {
 				continue;
 			}
-			$add($current, $plural);
-			$current = null;
-			$plural = null;
+			if ($plural === '') {
+				throw new \UnexpectedValueException("$where: \"$msgid\" has an empty msgid_plural");
+			}
+			$ids[] = $plural === null ? $msgid : '_' . $msgid . '_::_' . $plural . '_';
 		}
-		$add($current, $plural);
-		return $strings;
+		return $ids;
 	}
 
-	private function unquote(string $quoted): string {
-		$decoded = json_decode($quoted, false, 512, JSON_THROW_ON_ERROR);
-		$this->assertIsString($decoded);
-		return $decoded;
-	}
-
-	/** @return array<string,string> */
+	/** @return array<string,string|list<string>> */
 	private function readJson(string $locale): array {
 		$path = self::ROOT . "/l10n/$locale.json";
 		$this->assertFileExists($path);
 		$decoded = json_decode((string)file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
 		$this->assertIsArray($decoded);
 		$this->assertArrayHasKey('translations', $decoded);
-		/** @var array<string,string> $translations */
+		/** @var array<string,string|list<string>> $translations */
 		$translations = $decoded['translations'];
 		ksort($translations);
 		return $translations;
@@ -128,7 +195,7 @@ class TranslationCatalogTest extends TestCase {
 	 * The `.js` catalog is an `OC.L10N.register(...)` call, so the object
 	 * literal is lifted out and read as JSON rather than executed.
 	 *
-	 * @return array<string,string>
+	 * @return array<string,string|list<string>>
 	 */
 	private function readJs(string $locale): array {
 		$path = self::ROOT . "/l10n/$locale.js";
@@ -140,7 +207,7 @@ class TranslationCatalogTest extends TestCase {
 		$this->assertIsInt($close);
 		$decoded = json_decode(substr($source, $open, $close - $open + 1), true, 512, JSON_THROW_ON_ERROR);
 		$this->assertIsArray($decoded);
-		/** @var array<string,string> $decoded */
+		/** @var array<string,string|list<string>> $decoded */
 		ksort($decoded);
 		return $decoded;
 	}

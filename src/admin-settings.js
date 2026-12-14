@@ -57,7 +57,7 @@ import { n } from './lib/oc-compat.js'
 		saved: root.getAttribute('data-l10n-saved') || 'Settings saved.',
 		checking: root.getAttribute('data-l10n-checking') || 'Testing Etherpad connection...',
 		consistencyRunning: root.getAttribute('data-l10n-consistency-running') || 'Running consistency check...',
-		consistencyOk: root.getAttribute('data-l10n-consistency-ok') || 'Consistency check successful.',
+		consistencyOk: root.getAttribute('data-l10n-consistency-ok') || 'Consistency check successful. No issues found.',
 		requestFailed: root.getAttribute('data-l10n-request-failed') || 'Request failed.',
 		savingFailed: root.getAttribute('data-l10n-saving-failed') || 'Failed to save settings.',
 		healthFailed: root.getAttribute('data-l10n-health-failed') || 'Etherpad connection test failed.',
@@ -81,7 +81,6 @@ import { n } from './lib/oc-compat.js'
 		templateTooLarge: root.getAttribute('data-l10n-template-too-large') || 'Template file is too large.',
 		templateDeleteLabel: root.getAttribute('data-l10n-template-delete-label') || 'Delete template {name}',
 		templateConfirmDelete: root.getAttribute('data-l10n-template-confirm-delete') || 'Delete this template for everyone?',
-		templateFailed: root.getAttribute('data-l10n-template-failed') || 'Template request failed.',
 		templateConfirmReplace: root.getAttribute('data-l10n-template-confirm-replace') || 'Replace the existing template of that name?',
 	}
 	const templatesUrl = root.getAttribute('data-templates-url') || ''
@@ -296,7 +295,7 @@ import { n } from './lib/oc-compat.js'
 				return
 			}
 			showTemplateEmptyState(false)
-			setStatus(error instanceof Error ? error.message : l10n.templateFailed, 'error', templateStatusNode)
+			setStatus(error instanceof Error ? error.message : l10n.requestFailed, 'error', templateStatusNode)
 		}
 	}
 
@@ -327,7 +326,7 @@ import { n } from './lib/oc-compat.js'
 				setStatus('', null, templateStatusNode)
 				return
 			}
-			setStatus(error instanceof Error ? error.message : l10n.templateFailed, 'error', templateStatusNode)
+			setStatus(error instanceof Error ? error.message : l10n.requestFailed, 'error', templateStatusNode)
 		}
 	}
 
@@ -337,7 +336,7 @@ import { n } from './lib/oc-compat.js'
 			setStatus(String(data.message || ''), 'success', templateStatusNode)
 			await loadTemplates()
 		} catch (error) {
-			setStatus(error instanceof Error ? error.message : l10n.templateFailed, 'error', templateStatusNode)
+			setStatus(error instanceof Error ? error.message : l10n.requestFailed, 'error', templateStatusNode)
 		}
 	}
 
