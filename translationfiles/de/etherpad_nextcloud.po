@@ -538,7 +538,7 @@ msgstr "Das Pad auf einem anderen Server, auf das diese Datei verweist, konnte n
 
 #: lib/Controller/PublicViewerControllerErrorMapper.php:104
 msgid "Etherpad is currently unavailable for this shared pad."
-msgstr "Etherpad ist für dieses freigegebene Pad gerade nicht erreichbar."
+msgstr "Etherpad ist für dieses freigegebene Pad gerade nicht verfügbar."
 
 #: lib/Controller/ViewerController.php:86
 msgid "Cannot resolve file path for file ID."

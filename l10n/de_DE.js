@@ -118,7 +118,7 @@ OC.L10N.register(
     "Pad binding is inconsistent. Please contact the share owner." : "Die Verknüpfung des Pads ist inkonsistent. Wenden Sie sich an die Person, die es freigegeben hat.",
     "Etherpad refused to open this shared pad. Please contact the share owner." : "Etherpad hat das Öffnen dieses freigegebenen Pads abgelehnt. Wenden Sie sich an die Person, die es freigegeben hat.",
     "The pad this file links to on another server could not be read." : "Das Pad auf einem anderen Server, auf das diese Datei verweist, konnte nicht gelesen werden.",
-    "Etherpad is currently unavailable for this shared pad." : "Etherpad ist für dieses freigegebene Pad gerade nicht erreichbar.",
+    "Etherpad is currently unavailable for this shared pad." : "Etherpad ist für dieses freigegebene Pad gerade nicht verfügbar.",
     "Cannot resolve file path for file ID." : "Dateipfad zur Datei-ID konnte nicht ermittelt werden.",
     "New pad" : "Neues Pad",
     "Consistency check finished with issues." : "Konsistenzprüfung mit Problemen abgeschlossen.",
