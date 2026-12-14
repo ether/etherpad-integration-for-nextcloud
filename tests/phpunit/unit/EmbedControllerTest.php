@@ -208,7 +208,7 @@ class EmbedControllerTest extends TestCase {
 		$resolver = $this->createMock(UserNodeResolver::class);
 		$resolver->method('resolveUserFolderNodeById')->with('alice', 99)->willReturn($folder);
 
-		$controller = $this->buildController($resolver);
+		$controller = $this->buildController($resolver, l10n: $this->translatingL10n());
 
 		$response = $controller->createByParent(99);
 		$params = $response->getParams();
@@ -218,9 +218,12 @@ class EmbedControllerTest extends TestCase {
 		$this->assertSame('/create-by-parent', $params['create_by_parent_url']);
 		$this->assertSame('csrf-token-value', $params['requesttoken']);
 		// No answer to a create leaves its outcome open, and the page says so.
-		$this->assertSame('Nextcloud did not answer. The pad may have been created anyway; look in the folder before you try again.', $params['l10n']['unanswered']);
-		$this->assertSame('Pad creation failed.', $params['l10n']['failed']);
-		$this->assertSame('This page creates a pad only inside the page that embeds it.', $params['l10n']['not_embedded']);
+		$this->assertSame('[de] Nextcloud did not answer. The pad may have been created anyway; look in the folder before you try again.', $params['l10n']['unanswered']);
+		$this->assertSame('[de] Pad creation failed.', $params['l10n']['failed']);
+		$this->assertSame('[de] This page creates a pad only inside the page that embeds it.', $params['l10n']['not_embedded']);
+		// What the embedding site sent wrong, read by its visitors.
+		$this->assertSame('[de] Invalid access mode.', $params['l10n']['invalid_access_mode']);
+		$this->assertSame('[de] Embed configuration is incomplete.', $params['l10n']['incomplete_config']);
 	}
 
 	private function buildController(UserNodeResolver $userNodeResolver, bool $anonymous = false, ?IL10N $l10n = null): EmbedController {
