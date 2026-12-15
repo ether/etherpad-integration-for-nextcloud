@@ -131,8 +131,9 @@ class AdminSettings implements ISettings {
 				// Its own sentence: gluing the button label to the file name
 				// gives "Löschen Meeting.pad" in German, which no translator
 				// can fix from the parts.
-				// TRANSLATORS: Read out by screen readers for the delete
-				// button; {name} is the template's file name.
+				// TRANSLATORS: Read out by screen readers in place of the label
+				// of the "Delete" button of a shared template; {name} is the
+				// template's file name. Use the same word as for that button.
 				'templates_delete_label' => $this->l10n->t('Delete template {name}'),
 				// Same sentence the server answers with, so the page can say it
 				// before reading a file it would only be refused for.
@@ -145,8 +146,8 @@ class AdminSettings implements ISettings {
 				// button does.
 				'section_connection_hint' => $this->l10n->t('Checks that Nextcloud reaches the Etherpad API with the values above.'),
 				// TRANSLATORS: Describes what the "Consistency check" button
-				// does. A pad link is the app's record of which pad belongs to
-				// a .pad file, not a web address.
+				// does. Here a pad link is the app's record of which pad
+				// belongs to a .pad file, not a web address.
 				'section_consistency_hint' => $this->l10n->t('Looks for pad links whose .pad file no longer exists.'),
 				// TRANSLATORS: Ownpad is the name of another Nextcloud app;
 				// keep it. To forget a pad is what the "Forget" button does:
@@ -166,12 +167,15 @@ class AdminSettings implements ISettings {
 				// TRANSLATORS: Button that takes the pad of a vanished file
 				// off the list and leaves it in Etherpad.
 				'vanished_forget_one' => $this->l10n->t('Forget'),
-				// TRANSLATORS: Read out by screen readers for the button that
-				// marks the pad for deletion; {pad} is its ID in Etherpad.
+				// TRANSLATORS: Read out by screen readers in place of the label
+				// of the "Delete" button, which marks the pad for deletion;
+				// {pad} is the pad's ID in Etherpad. Use the same word as for
+				// that button.
 				'vanished_delete_label' => $this->l10n->t('Delete pad {pad}'),
-				// TRANSLATORS: Read out by screen readers for the button that
-				// takes the pad off the list and leaves it in Etherpad; {pad} is
-				// its ID in Etherpad.
+				// TRANSLATORS: Read out by screen readers in place of the label
+				// of the "Forget" button, which takes the pad off the list and
+				// leaves it in Etherpad; {pad} is the pad's ID in Etherpad. Use
+				// the same word as for that button.
 				'vanished_forget_label' => $this->l10n->t('Forget pad {pad}'),
 				// TRANSLATORS: {pad} is the ID of the pad in Etherpad.
 				'delete_vanished_one_confirm' => $this->l10n->t('Delete the pad {pad}? Etherpad deletes it for good.'),
@@ -208,6 +212,12 @@ class AdminSettings implements ISettings {
 				// TRANSLATORS: Ownpad is the name of another Nextcloud app;
 				// keep it.
 				'allow_legacy_protected_import' => $this->l10n->t('Allow importing protected pads from legacy Ownpad files'),
+				// TRANSLATORS: Hint under the setting "Allow importing
+				// protected pads from legacy Ownpad files"; "this" is that
+				// setting. The groups are Etherpad groups, not Nextcloud's user
+				// groups: a hand-written .pad file could open the pads of a
+				// group that something other than this Nextcloud created on the
+				// same Etherpad server.
 				'allow_legacy_protected_import_hint' => $this->l10n->t('Safe only where this Nextcloud alone creates group pads on your Etherpad server. Anywhere else, a hand-written .pad file can reach another group while this is on.'),
 				'delete_pad_with_file' => $this->l10n->t('Delete the Etherpad pad when its .pad file is deleted permanently'),
 				// TRANSLATORS: "Past it" means deleted without going through

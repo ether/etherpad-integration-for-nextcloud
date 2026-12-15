@@ -130,7 +130,7 @@ class EtherpadHealthCheckService {
 				$this->l10n->t('Etherpad API reachable'),
 				$this->fill(
 					// TRANSLATORS: {target} is the Etherpad API address that
-					// was called, {latency} how long the check took.
+					// was called, {latency} how long that call took.
 					$this->l10n->t('{target} — {latency} ms'),
 					['target' => $target, 'latency' => (string)$latencyMs],
 				),
@@ -239,7 +239,8 @@ class EtherpadHealthCheckService {
 				HealthCheckItem::STATUS_SKIPPED,
 				$this->l10n->t('Session cookie: readable by scripts'),
 				// TRANSLATORS: /health is a path on the Etherpad server; keep
-				// it. The release is the version of Etherpad.
+				// it. The release is the version of Etherpad. "Left readable"
+				// means that scripts in the browser can still read the cookie.
 				$this->l10n->t('The Etherpad release could not be read from /health, so the cookie is left readable.')
 					. ' ' . $this->describeProbeFailure($probeError),
 			);
@@ -274,9 +275,9 @@ class EtherpadHealthCheckService {
 			return $this->sessionCookieItem(
 				HealthCheckItem::STATUS_OK,
 				$this->fill(
-					// TRANSLATORS: Not checked yet: the app checks the cookie
-					// the first time someone opens a protected pad. "Open" is a
-					// noun here.
+					// TRANSLATORS: Not checked recently: the app reads the
+					// Etherpad version, which decides the cookie, when a
+					// protected pad is opened. "Open" is a noun here.
 					$this->l10n->t('Session cookie: Etherpad {release}, checked on the first protected pad open'),
 					['release' => DiagnosticText::shorten($release)],
 				),
@@ -290,12 +291,18 @@ class EtherpadHealthCheckService {
 				$this->l10n->t('Etherpad session cookie'),
 				$this->fill(
 					$sending
-						// TRANSLATORS: {known} is the Etherpad version seen
-						// earlier, {release} the one this server reports now.
-						// HttpOnly is the name of a cookie attribute; keep it.
+						// TRANSLATORS: "This server" is the Etherpad server at
+						// the address tested, not Nextcloud. {known} is the
+						// Etherpad version seen earlier, {release} the one it
+						// reports now. HttpOnly is the name of a cookie
+						// attribute; keep it. "That" is the Etherpad version,
+						// which the app reads again when a protected pad is
+						// opened.
 						? $this->l10n->t('Pads are being sent an HttpOnly cookie, from Etherpad {known} seen earlier, but this server reports {release}, which reads the cookie in the browser. Protected pads will not open until that is checked again.')
-						// TRANSLATORS: {release} is the Etherpad version this
-						// server reports now, {known} the one seen earlier.
+						// TRANSLATORS: "This server" is the Etherpad server at
+						// the address tested, not Nextcloud. {release} is the
+						// Etherpad version it reports now, {known} the one seen
+						// earlier.
 						: $this->l10n->t('This server reports Etherpad {release}, which reads the session server-side, but pads are still being sent a script-readable cookie from Etherpad {known} seen earlier.'),
 					['release' => DiagnosticText::shorten($release), 'known' => DiagnosticText::shorten($knownRelease)],
 				),
@@ -458,10 +465,13 @@ class EtherpadHealthCheckService {
 			? $this->l10n->t('The pad server did not report its release.')
 			: $this->fill(
 				EtherpadReleasePolicy::allowsHttpOnly($release)
-					// TRANSLATORS: What automatic detection would set is an
-					// HttpOnly cookie, one that scripts in the browser cannot
-					// read.
+					// TRANSLATORS: "This server" is the Etherpad server at the
+					// address tested, not Nextcloud. What automatic detection
+					// would set is an HttpOnly cookie, one that scripts in the
+					// browser cannot read.
 					? $this->l10n->t('This server reports Etherpad {release}, which reads the session server-side — automatic detection would set the same thing.')
+					// TRANSLATORS: "This server" is the Etherpad server at the
+					// address tested, not Nextcloud.
 					: $this->l10n->t('This server reports Etherpad {release}, which reads the session in the browser.'),
 				['release' => DiagnosticText::shorten($release)],
 			);

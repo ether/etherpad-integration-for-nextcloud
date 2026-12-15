@@ -185,6 +185,8 @@ class AdminController extends Controller {
 						null => $this->deletingOff(),
 						// TRANSLATORS: Use the same translation for the quoted
 						// "Check pending pads" as for the button of that name.
+						// A vanished file is a .pad file that is gone from
+						// Nextcloud without the app having seen it deleted.
 						ConsistencyCheckService::MARKED => $this->l10n->t('The pad of this vanished file is marked for deletion. It is deleted within minutes, or at once with "Check pending pads".'),
 						// TRANSLATORS: Ownpad is the name of another Nextcloud
 						// app; keep it. To forget a pad is what the "Forget"
@@ -227,6 +229,9 @@ class AdminController extends Controller {
 					// Some of those confirmed are left - the budget ran out,
 					// before the first mark even - and none left to mark is
 					// said only of none.
+					// TRANSLATORS: Answer of the "Delete the pads of all
+					// vanished files" button. "Marked" means marked for
+					// deletion; "run it again" means press that button again.
 					$result['vanished_file_count'] > 0 && $marked < $expected => $this->l10n->t('Not every vanished file could be marked in one go. Run it again for the rest.'),
 					// All confirmed are marked, and the list is not empty:
 					// files vanished since, which the admin was not shown.
@@ -323,6 +328,10 @@ class AdminController extends Controller {
 
 	/** The answer for a file named that is no longer vanished. */
 	private function noLongerVanished(): string {
+		// TRANSLATORS: Answer of the "Delete" and "Forget" buttons of a
+		// vanished file when the file is back or its pad was dealt with
+		// already. A vanished file is a .pad file that is gone from Nextcloud
+		// without the app having seen it deleted.
 		return $this->l10n->t('This file is no longer vanished; nothing was changed.');
 	}
 
