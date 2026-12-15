@@ -102,9 +102,10 @@ class EtherpadHealthCheckService {
 		// The submitted settings, not the stored ones: the health check tests
 		// the form as it stands, so a toggle the admin just flipped has to
 		// count before it is saved.
+		$nextcloudUrl = $this->urlGenerator->getBaseUrl();
 		$cookieDomain = $settings->enableProtectedPads
 			? $this->cookieDomainPolicy->decide(
-				$this->urlGenerator->getBaseUrl(),
+				$nextcloudUrl,
 				$settings->etherpadHost,
 				$this->cookieDomainPolicy->storedValue($settings->etherpadCookieDomain, $settings->cookieDomainConfigured),
 			)
@@ -144,7 +145,7 @@ class EtherpadHealthCheckService {
 				'etherpad_api_key',
 			),
 			$this->baseUrlCheck->check($settings->etherpadHost),
-			$this->sessionCookieCheck($settings, $cookieDomain),
+			$this->sessionCookieCheck($settings, $cookieDomain, $nextcloudUrl),
 		];
 
 		return new HealthCheckResult(
@@ -177,7 +178,7 @@ class EtherpadHealthCheckService {
 	 * highest severity per field, so sharing one with the API lines means
 	 * losing to them.
 	 */
-	private function sessionCookieCheck(ValidatedAdminSettings $settings, ?CookieDomainDecision $cookieDomain): HealthCheckItem {
+	private function sessionCookieCheck(ValidatedAdminSettings $settings, ?CookieDomainDecision $cookieDomain, string $nextcloudUrl): HealthCheckItem {
 		// check() decides the cookie domain exactly when protected pads are on.
 		if ($cookieDomain === null) {
 			return $this->sessionCookieItem(
@@ -186,10 +187,41 @@ class EtherpadHealthCheckService {
 			);
 		}
 
+		// Nothing else on the line matters while no browser keeps the cookie.
+		if ($this->refusesSecureCookie($nextcloudUrl)) {
+			return $this->sessionCookieItem(
+				HealthCheckItem::STATUS_WARNING,
+				$this->l10n->t('Etherpad session cookie'),
+				$this->fill(
+					// TRANSLATORS: {url} is the address Nextcloud reports for
+					// itself, such as http://cloud.example.org. Secure is the
+					// name of a cookie attribute; keep it. Keep overwriteprotocol
+					// and https as they are: a Nextcloud setting and its value.
+					// Opening for editing is the open that needs an Etherpad
+					// session; readers still see the pad.
+					$this->l10n->t('Nextcloud reports its address as {url}. Over plain HTTP, browsers refuse the Secure session cookie and protected pads will not open for editing. Serve Nextcloud over HTTPS; if an HTTPS proxy already does, set overwriteprotocol to https.'),
+					['url' => $nextcloudUrl],
+				),
+			);
+		}
+
 		return $this->withCrossSiteNote(
 			$this->sessionCookieDiagnosis($settings),
 			$this->crossSiteNote($settings, $cookieDomain),
 		);
+	}
+
+	/**
+	 * Whether every browser refuses a Secure cookie from this address: plain
+	 * HTTP off loopback. On loopback some accept one, so the line stays quiet.
+	 */
+	private function refusesSecureCookie(string $nextcloudUrl): bool {
+		$host = strtolower(trim((string)parse_url($nextcloudUrl, PHP_URL_HOST), '[]'));
+		$loopback = $host === 'localhost'
+			|| str_ends_with($host, '.localhost')
+			|| (filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) !== false && str_starts_with($host, '127.'))
+			|| inet_pton($host) === inet_pton('::1');
+		return parse_url($nextcloudUrl, PHP_URL_SCHEME) === 'http' && !$loopback;
 	}
 
 	private function sessionCookieDiagnosis(ValidatedAdminSettings $settings): HealthCheckItem {
@@ -227,7 +259,7 @@ class EtherpadHealthCheckService {
 
 		$override = $this->releasePolicy->overrideMode();
 		if ($override !== EtherpadReleasePolicy::OVERRIDE_AUTO) {
-			return $this->overriddenSessionCookieItem($override, $release);
+			return $this->overriddenSessionCookieItem($override, $release, $settings);
 		}
 
 		if ($release === '') {
@@ -482,10 +514,37 @@ class EtherpadHealthCheckService {
 	 * symmetric: `yes` below 3.0 stops every protected pad and has to
 	 * shout, `no` only gives up a hardening — warning on that teaches an
 	 * admin to ignore the line that matters. Both name the release, so
-	 * somebody who reached for the escape hatch can see if they may stop.
+	 * somebody who reached for the escape hatch can see if they may stop;
+	 * `no` warns when stopping now would lock pads out.
 	 */
-	private function overriddenSessionCookieItem(string $override, string $release): HealthCheckItem {
+	private function overriddenSessionCookieItem(string $override, string $release, ValidatedAdminSettings $settings): HealthCheckItem {
 		if ($override !== EtherpadReleasePolicy::OVERRIDE_YES) {
+			// Nothing reads the release while this is no, so "auto" would go
+			// by the stored one until it expires. That record is about the
+			// saved address only.
+			$known = $this->etherpadClient->configuredApiHost() === $settings->effectiveApiHost()
+				? $this->releasePolicy->freshRelease($settings->effectiveApiHost())
+				: '';
+			if ($release !== '' && EtherpadReleasePolicy::allowsHttpOnly($known) && !EtherpadReleasePolicy::allowsHttpOnly($release)) {
+				return $this->sessionCookieItem(
+					HealthCheckItem::STATUS_WARNING,
+					$this->l10n->t('Etherpad session cookie'),
+					$this->fill(
+						// TRANSLATORS: "This address" is the Etherpad address
+						// tested, the one pads use. {known} is the Etherpad
+						// version the app saw earlier, {release} the one this
+						// address reports now; the release is the Etherpad
+						// version. Keep etherpad_http_only_session_cookie=no and
+						// auto as they are: the app setting and its values.
+						// HttpOnly is the name of a cookie attribute; keep it.
+						// Opening for editing is the open that needs an Etherpad
+						// session; readers still see the pad.
+						$this->l10n->t('Keep etherpad_http_only_session_cookie=no for now: on auto, pads would get an HttpOnly cookie for Etherpad {known} seen earlier, though this address reports Etherpad {release}, and protected pads would not open for editing until the app reads the release again.'),
+						['release' => DiagnosticText::shorten($release), 'known' => DiagnosticText::shorten($known)],
+					),
+				);
+			}
+
 			// A passing line shows only its label, so the verdict goes there.
 			return $this->sessionCookieItem(
 				HealthCheckItem::STATUS_OK,

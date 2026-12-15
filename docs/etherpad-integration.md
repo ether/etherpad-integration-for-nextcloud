@@ -100,7 +100,10 @@ a cookie and takes away again: [sessions.md](sessions.md). What follows is how t
 cookie has to be set up.
 
 - Name: `sessionID`
-- `secure: true`
+- `secure: true`, so Nextcloud has to be served over HTTPS: browsers refuse a
+  `Secure` cookie from a plain-HTTP response; only some, such as Chrome and
+  Firefox, accept one from a loopback host. The connection test warns about
+  plain HTTP on any other host.
 - `samesite: Lax`
 - `http_only`: depends on the Etherpad release, see below
 - Domain: `etherpad_cookie_domain` and `etherpad_cookie_domain_configured` in `docs/api-reference.md` ("App Config Keys") say which one, and when there is none

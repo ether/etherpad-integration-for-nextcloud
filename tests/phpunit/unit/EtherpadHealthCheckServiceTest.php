@@ -138,6 +138,7 @@ class EtherpadHealthCheckServiceTest extends TestCase {
 		string $sameSiteSetting = 'lax',
 		string $unrecognisedSameSite = '',
 		string $nextcloudSameSite = '',
+		string $freshRelease = '',
 	): EtherpadHealthCheckService {
 		$urlGenerator = $this->createMock(IURLGenerator::class);
 		$urlGenerator->method('getBaseUrl')->willReturn($nextcloudUrl);
@@ -155,6 +156,7 @@ class EtherpadHealthCheckServiceTest extends TestCase {
 		// be saved.
 		$releasePolicy->expects(self::never())->method('supportsHttpOnlySessionCookie');
 		$releasePolicy->method('knownRelease')->willReturn($knownRelease);
+		$releasePolicy->method('freshRelease')->willReturn($freshRelease);
 		$padSessions = $this->createMock(\OCA\EtherpadNextcloud\Service\PadSessionService::class);
 		$padSessions->method('sameSiteMode')->willReturn(
 			$sameSiteSetting === 'none'
@@ -215,6 +217,7 @@ class EtherpadHealthCheckServiceTest extends TestCase {
 		string $nextcloudSameSite = '',
 		string $nextcloudUrl = 'https://cloud.example.test',
 		?ValidatedAdminSettings $settings = null,
+		string $freshRelease = '',
 	): HealthCheckItem {
 		$result = $this->buildService(
 			$etherpad,
@@ -227,6 +230,7 @@ class EtherpadHealthCheckServiceTest extends TestCase {
 			sameSiteSetting: $sameSiteSetting,
 			unrecognisedSameSite: $unrecognisedSameSite,
 			nextcloudSameSite: $nextcloudSameSite,
+			freshRelease: $freshRelease,
 		)->check($settings ?? $this->settings());
 		foreach ($result->checks as $item) {
 			if ($item->id === 'session_cookie') {
@@ -601,6 +605,118 @@ class EtherpadHealthCheckServiceTest extends TestCase {
 		$line = $this->sessionCookieLine($etherpad, unrecognisedOverride: 'true');
 		self::assertSame(HealthCheckItem::STATUS_WARNING, $line->status);
 		self::assertStringContainsString('true', $line->detail);
+	}
+
+	/**
+	 * Nothing reads the release while the override is no, so a record of
+	 * an earlier 3.x stands until it expires. Going back to auto before
+	 * then sends this 2.x a cookie it cannot read.
+	 */
+	public function testForcedOffWarnsWhileAutoWouldGoByAnEarlierRelease(): void {
+		$etherpad = $this->createMock(EtherpadClient::class);
+		$etherpad->method('detectReleaseVersion')->willReturn('2.7.3');
+
+		$line = $this->sessionCookieLine($etherpad, 'no', freshRelease: '3.3.3');
+		self::assertSame(HealthCheckItem::STATUS_WARNING, $line->status);
+		self::assertSame('Etherpad session cookie', $line->label);
+		self::assertSame('Keep etherpad_http_only_session_cookie=no for now: on auto, pads would get an HttpOnly cookie for Etherpad 3.3.3 seen earlier, though this address reports Etherpad 2.7.3, and protected pads would not open for editing until the app reads the release again.', $line->detail);
+	}
+
+	public static function forcedOffWithNothingAutoWouldGetWrong(): iterable {
+		yield 'both allow HttpOnly' => ['3.3.3', '3.3.3', 'https://pad-api.example.test'];
+		yield 'only the address allows it' => ['2.7.3', '3.3.3', 'https://pad-api.example.test'];
+		// freshRelease() answers '' once its record is an hour old.
+		yield 'no record from the last hour' => ['', '2.7.3', 'https://pad-api.example.test'];
+		// The record is about the saved address, not the one in the form.
+		yield 'an unsaved address' => ['3.3.3', '2.7.3', 'https://old-api.example.test'];
+		yield 'a release the address does not report' => ['3.3.3', '', 'https://pad-api.example.test'];
+	}
+
+	#[DataProvider('forcedOffWithNothingAutoWouldGetWrong')]
+	public function testForcedOffStaysQuietWhenAutoWouldNotLockPadsOut(string $freshRelease, string $release, string $configuredApiHost): void {
+		$etherpad = $this->createMock(EtherpadClient::class);
+		if ($release === '') {
+			$etherpad->method('detectReleaseVersion')->willThrowException(new \RuntimeException('no answer'));
+		} else {
+			$etherpad->method('detectReleaseVersion')->willReturn($release);
+		}
+
+		$line = $this->sessionCookieLine($etherpad, 'no', configuredApiHost: $configuredApiHost, freshRelease: $freshRelease);
+		self::assertSame(HealthCheckItem::STATUS_OK, $line->status);
+		self::assertStringStartsWith('Session cookie readable by scripts (set by hand;', $line->label);
+	}
+
+	public static function plainHttpAddresses(): iterable {
+		yield 'an address on the LAN' => ['http://192.168.1.10'];
+		yield 'a host with a path' => ['http://cloud.example.org/nextcloud'];
+		// Names, however they start, resolve wherever DNS says.
+		yield 'a loopback address as a label' => ['http://127.0.0.1.nip.io'];
+		yield 'localhost as a label' => ['http://localhost.example.org'];
+	}
+
+	/**
+	 * The session cookie is always Secure, and no browser keeps a Secure
+	 * cookie from a plain-HTTP response off loopback. Nothing else the line
+	 * could say helps then, so it is not worked out.
+	 */
+	#[DataProvider('plainHttpAddresses')]
+	public function testPlainHttpWarnsThatBrowsersRefuseTheCookie(string $nextcloudUrl): void {
+		$etherpad = $this->createMock(EtherpadClient::class);
+		$etherpad->expects(self::never())->method('detectReleaseVersion');
+
+		$line = $this->sessionCookieLine($etherpad, nextcloudUrl: $nextcloudUrl);
+		self::assertSame(HealthCheckItem::STATUS_WARNING, $line->status);
+		self::assertSame('Etherpad session cookie', $line->label);
+		self::assertSame('Nextcloud reports its address as ' . $nextcloudUrl . '. Over plain HTTP, browsers refuse the Secure session cookie and protected pads will not open for editing. Serve Nextcloud over HTTPS; if an HTTPS proxy already does, set overwriteprotocol to https.', $line->detail);
+	}
+
+	public static function addressesSomeBrowserTakesTheCookieFrom(): iterable {
+		yield 'localhost with a port' => ['http://localhost:8080'];
+		yield 'localhost in capitals' => ['http://LocalHost'];
+		yield 'IPv4 loopback' => ['http://127.0.0.1'];
+		yield 'IPv6 loopback' => ['http://[::1]'];
+		yield 'a name under localhost' => ['http://cloud.localhost'];
+		yield 'HTTPS' => ['https://192.168.1.10'];
+	}
+
+	/** Some browsers accept it from loopback, and HTTPS needs nothing. */
+	#[DataProvider('addressesSomeBrowserTakesTheCookieFrom')]
+	public function testPlainHttpIsNotNamedWhereSomeBrowserKeepsTheCookie(string $nextcloudUrl): void {
+		$etherpad = $this->createMock(EtherpadClient::class);
+		$etherpad->method('detectReleaseVersion')->willReturn('2.7.3');
+
+		$line = $this->sessionCookieLine($etherpad, knownRelease: '2.7.3', nextcloudUrl: $nextcloudUrl);
+		self::assertSame(HealthCheckItem::STATUS_OK, $line->status);
+		self::assertSame('Session cookie readable by scripts (Etherpad 2.7.3)', $line->label);
+	}
+
+	public function testPlainHttpIsNotNamedWhileProtectedPadsAreOff(): void {
+		$etherpad = $this->createMock(EtherpadClient::class);
+
+		$line = $this->sessionCookieLine($etherpad, nextcloudUrl: 'http://192.168.1.10', settings: $this->settings(enableProtectedPads: false));
+		self::assertSame(HealthCheckItem::STATUS_SKIPPED, $line->status);
+	}
+
+	/** It comes first: the lockout, a forced HttpOnly and the embed note are all moot. */
+	public function testPlainHttpOutranksTheRestOfTheLine(): void {
+		$etherpad = $this->createMock(EtherpadClient::class);
+		$etherpad->method('detectReleaseVersion')->willReturn('2.7.3');
+		$http = 'Nextcloud reports its address as http://cloud.example.test. Over plain HTTP,';
+
+		$lockout = $this->sessionCookieLine($etherpad, knownRelease: '3.3.3', nextcloudUrl: 'http://cloud.example.test');
+		self::assertStringStartsWith($http, $lockout->detail);
+
+		$forced = $this->sessionCookieLine($etherpad, 'yes', nextcloudUrl: 'http://cloud.example.test');
+		self::assertStringStartsWith($http, $forced->detail);
+
+		$embedded = $this->sessionCookieLine(
+			$etherpad,
+			knownRelease: '2.7.3',
+			nextcloudUrl: 'http://cloud.example.test',
+			settings: $this->settings(trustedEmbedOrigins: 'https://partner.example.com'),
+		);
+		self::assertStringStartsWith($http, $embedded->detail);
+		self::assertStringNotContainsString('Trusted embed origins', $embedded->detail);
 	}
 
 	/**
