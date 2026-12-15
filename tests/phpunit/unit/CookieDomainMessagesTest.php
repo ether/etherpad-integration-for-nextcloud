@@ -43,7 +43,7 @@ class CookieDomainMessagesTest extends TestCase {
 		];
 		yield 'shared parent may be a public suffix' => [
 			'https://cloud.github.io', 'https://pad.github.io', null,
-			['cloud.github.io', '.github.io', 'looks like a public suffix'],
+			['cloud.github.io', 'pad.github.io. .github.io looks like a public suffix', 'will not open for editing.'],
 		];
 	}
 

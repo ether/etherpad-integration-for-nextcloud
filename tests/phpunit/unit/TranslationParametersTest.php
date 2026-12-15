@@ -27,7 +27,7 @@ class TranslationParametersTest extends TestCase {
 	public function testNoTranslationIsHandedParameters(): void {
 		// The rule finds what it is for, and not the right way of doing it.
 		foreach ([
-			"\$this->l10n->t('External allowlist URL must use https: {host}', ['host' => \$entry]);",
+			"\$this->l10n->t('The external Etherpad host allowlist contains an invalid host: {entry}', ['entry' => \$entry]);",
 			"\$this->l10n->t(\$message, \$parameters);",
 			"\$this->l10n->t(\$message, array(\$origin));",
 			"\$l->t(sprintf('%s', strtoupper(trim(\$a))), [\$b]);",
@@ -37,7 +37,7 @@ class TranslationParametersTest extends TestCase {
 			$this->assertSame([1], self::linesHandingParameters('<?php ' . $wrong), $wrong);
 		}
 		foreach ([
-			"str_replace('{host}', \$entry, \$this->l10n->t('External allowlist URL must use https: {host}'));",
+			"str_replace('{entry}', \$entry, \$this->l10n->t('The external Etherpad host allowlist contains an invalid host: {entry}'));",
 			"\$this->l10n->t(\$sentences[\$key]('a', 'b'));",
 			"\$this->l10n->t('A list, a call: ' . implode(', ', [\$a, \$b]),);",
 			"\$this->l10n->n('%n pad', '%n pads', \$count);",

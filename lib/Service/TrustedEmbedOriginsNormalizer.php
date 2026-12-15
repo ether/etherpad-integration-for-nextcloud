@@ -48,18 +48,43 @@ class TrustedEmbedOriginsNormalizer {
 	private function normalizeOrigin(string $entry, bool $throwOnInvalid): string {
 		$parts = parse_url($entry);
 		if (!is_array($parts) || !isset($parts['scheme'], $parts['host'])) {
-			return $this->invalid($throwOnInvalid, 'Trusted embed origins must be absolute origins: {origin}', $entry);
+			return $this->invalid(
+				$throwOnInvalid,
+				// TRANSLATORS: "Trusted embed origins" is the setting of that
+				// name; {origin} is one of its entries as it was entered. Keep
+				// https://portal.example.org as it is.
+				$this->l10n->t('Trusted embed origins must look like https://portal.example.org: {origin}'),
+				$entry,
+			);
 		}
 		if (isset($parts['path']) && trim($parts['path'], '/') !== '') {
-			return $this->invalid($throwOnInvalid, 'Trusted embed origins must not include a path: {origin}', $entry);
+			return $this->invalid(
+				$throwOnInvalid,
+				// TRANSLATORS: "Trusted embed origins" is the setting of that
+				// name; {origin} is one of its entries as it was entered.
+				$this->l10n->t('Trusted embed origins must not include a path: {origin}'),
+				$entry,
+			);
 		}
 		if (isset($parts['query']) || isset($parts['fragment']) || isset($parts['user']) || isset($parts['pass'])) {
-			return $this->invalid($throwOnInvalid, 'Trusted embed origins must not include credentials, query, or fragment: {origin}', $entry);
+			return $this->invalid(
+				$throwOnInvalid,
+				// TRANSLATORS: "Trusted embed origins" is the setting of that
+				// name; {origin} is one of its entries as it was entered.
+				$this->l10n->t('Trusted embed origins must not include credentials, query, or fragment: {origin}'),
+				$entry,
+			);
 		}
 
 		$scheme = strtolower($parts['scheme']);
 		if ($scheme !== 'https') {
-			return $this->invalid($throwOnInvalid, 'Trusted embed origins must use https: {origin}', $entry);
+			return $this->invalid(
+				$throwOnInvalid,
+				// TRANSLATORS: "Trusted embed origins" is the setting of that
+				// name; {origin} is one of its entries as it was entered.
+				$this->l10n->t('Trusted embed origins must use https: {origin}'),
+				$entry,
+			);
 		}
 
 		$host = strtolower($parts['host']);
@@ -70,7 +95,14 @@ class TrustedEmbedOriginsNormalizer {
 		if (isset($parts['port'])) {
 			$port = $parts['port'];
 			if ($port < 1 || $port > 65535) {
-				return $this->invalid($throwOnInvalid, 'Trusted embed origins must use a valid TCP port: {origin}', $entry);
+				return $this->invalid(
+					$throwOnInvalid,
+					// TRANSLATORS: "Trusted embed origins" is the setting of
+					// that name; {origin} is one of its entries as it was
+					// entered.
+					$this->l10n->t('Trusted embed origins must use a valid TCP port: {origin}'),
+					$entry,
+				);
 			}
 			// A browser leaves the default port out of an origin, and the
 			// embed page compares the host's messages with these as they are.
@@ -81,14 +113,13 @@ class TrustedEmbedOriginsNormalizer {
 		return $origin;
 	}
 
-	/** @param non-empty-string $message */
 	private function invalid(bool $throwOnInvalid, string $message, string $origin): string {
 		if ($throwOnInvalid) {
 			throw new AdminValidationException(
 				'trusted_embed_origins',
 				// Filled after translating: Nextcloud fills parameters with
 				// vsprintf(), which knows no {name}.
-				str_replace('{origin}', $origin, $this->l10n->t($message))
+				str_replace('{origin}', $origin, $message)
 			);
 		}
 		return '';

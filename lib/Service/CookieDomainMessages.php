@@ -51,7 +51,11 @@ class CookieDomainMessages {
 				'The cookie domain is empty, so the session cookie stays on the Nextcloud host and never reaches Etherpad.'
 			) . $suggestion,
 			CookieDomainDecision::REASON_MAY_BE_PUBLIC_SUFFIX => $hosts . ' ' . $this->fill(
-				$this->l10n->t('{domain} looks like a public suffix such as co.uk, which browsers refuse as a cookie domain. If it is one, protected pads will not open.'),
+				// TRANSLATORS: {domain} is the session cookie domain. A public
+				// suffix is a domain under which anyone can register, such as
+				// co.uk; keep co.uk as it is. Opening for editing is the open
+				// that needs an Etherpad session; readers still see the pad.
+				$this->l10n->t('{domain} looks like a public suffix such as co.uk, which browsers refuse as a cookie domain. If it is one, protected pads will not open for editing.'),
 				['domain' => $decision->effectiveDomain],
 			),
 			CookieDomainDecision::REASON_INVALID_HOST => $this->l10n->t(

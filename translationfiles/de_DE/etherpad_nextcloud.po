@@ -581,14 +581,14 @@ msgstr "Cookie-Domain muss ein gültiger gemeinsamer Hostname sein."
 msgid "Sync interval must be between 5 and 3600 seconds."
 msgstr "Das Intervall muss zwischen 5 und 3600 Sekunden liegen."
 
-#: lib/Service/AllowlistNormalizer.php:46
-#: lib/Service/AllowlistNormalizer.php:60
-msgid "External allowlist URL must use https: {host}"
-msgstr "Die externe Allowlist-URL muss HTTPS verwenden: {host}"
+#: lib/Service/AllowlistNormalizer.php:50
+#: lib/Service/AllowlistNormalizer.php:64
+msgid "Entries of the external Etherpad host allowlist must be hostnames or HTTPS origins like https://pad.example.org: {entry}"
+msgstr "Einträge unter „Erlaubte externe Etherpad-Hosts“ müssen Hostnamen oder HTTPS-Origins wie https://pad.example.org sein: {entry}"
 
-#: lib/Service/AllowlistNormalizer.php:82
-msgid "External allowlist contains invalid host: {host}"
-msgstr "Die externe Allowlist enthält einen ungültigen Host: {host}"
+#: lib/Service/AllowlistNormalizer.php:88
+msgid "The external Etherpad host allowlist contains an invalid host: {entry}"
+msgstr "„Erlaubte externe Etherpad-Hosts“ enthält einen ungültigen Host: {entry}"
 
 #: lib/Service/BaseUrlReachabilityCheck.php:53
 msgid "Etherpad base URL reachable"
@@ -626,9 +626,9 @@ msgstr "Die konfigurierte Cookie-Domain {domain} deckt nicht beide ab, daher leh
 msgid "The cookie domain is empty, so the session cookie stays on the Nextcloud host and never reaches Etherpad."
 msgstr "Die Cookie-Domain ist leer, daher bleibt das Sitzungscookie beim Nextcloud-Host und erreicht Etherpad nie."
 
-#: lib/Service/CookieDomainMessages.php:50
-msgid "{domain} looks like a public suffix such as co.uk, which browsers refuse as a cookie domain. If it is one, protected pads will not open."
-msgstr "{domain} sieht aus wie ein öffentliches Suffix wie co.uk, das Browser als Cookie-Domain ablehnen. Falls es eines ist, lassen sich geschützte Pads nicht öffnen."
+#: lib/Service/CookieDomainMessages.php:58
+msgid "{domain} looks like a public suffix such as co.uk, which browsers refuse as a cookie domain. If it is one, protected pads will not open for editing."
+msgstr "{domain} sieht aus wie ein öffentliches Suffix wie co.uk, das Browser als Cookie-Domain ablehnen. Falls es eines ist, lassen sich geschützte Pads nicht zum Bearbeiten öffnen."
 
 #: lib/Service/CookieDomainMessages.php:54
 msgid "The Etherpad base URL could not be read as a hostname, so the session cookie domain cannot be checked."
@@ -696,28 +696,24 @@ msgstr ""
 msgid "The Etherpad release could not be read from /health, so the cookie is left readable."
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:246
-msgid "Session cookie: this address reports Etherpad {release} and would be sent an HttpOnly cookie"
+#: lib/Service/EtherpadHealthCheckService.php:267
+msgid "Session cookie: Etherpad {release} at this unsaved address allows HttpOnly"
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:247
-msgid "Session cookie: this address reports Etherpad {release} and would be sent a script-readable cookie"
+#: lib/Service/EtherpadHealthCheckService.php:275
+msgid "Session cookie: Etherpad {release} at this unsaved address rules out HttpOnly"
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:250
-msgid "Not the address currently in use — save the settings to switch pads over to it."
+#: lib/Service/EtherpadHealthCheckService.php:293
+msgid "Session cookie decided when a protected pad is next opened for editing (Etherpad {release})"
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:259
-msgid "Session cookie: Etherpad {release}, checked on the first protected pad open"
+#: lib/Service/EtherpadHealthCheckService.php:314
+msgid "Pads get an HttpOnly cookie for Etherpad {known} seen earlier, but this address reports Etherpad {release}, which reads the cookie in the browser. Protected pads will not open for editing for up to six hours, until the app reads the release again. To open them now, set etherpad_http_only_session_cookie=no."
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:272
-msgid "Pads are being sent an HttpOnly cookie, from Etherpad {known} seen earlier, but this server reports {release}, which reads the cookie in the browser. Protected pads will not open until that is checked again."
-msgstr ""
-
-#: lib/Service/EtherpadHealthCheckService.php:273
-msgid "This server reports Etherpad {release}, which reads the session server-side, but pads are still being sent a script-readable cookie from Etherpad {known} seen earlier."
+#: lib/Service/EtherpadHealthCheckService.php:314
+msgid "This address reports Etherpad {release}, which reads the session server-side, but pads still get a script-readable cookie for Etherpad {known} seen earlier."
 msgstr ""
 
 #: lib/Service/EtherpadHealthCheckService.php:283
@@ -740,28 +736,40 @@ msgstr ""
 msgid "Nextcloud sends its own session cookie as {samesite}, so a cross-site frame is not logged in through it."
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:378
-msgid "{origins} may frame the embed routes but is not covered by the session cookie domain {domain}. If it is on another site, the embedded pad gets no Etherpad session unless etherpad_session_cookie_samesite is set to none."
+#: lib/Service/EtherpadHealthCheckService.php:441
+msgid "Trusted embed origins outside the session cookie domain {domain}: {origins}. Pads embedded on another registrable domain get no Etherpad session unless etherpad_session_cookie_samesite=none."
+msgstr ""
+
+#: lib/Service/EtherpadHealthCheckService.php:455
+msgid "Trusted embed origins not covered by the host-only session cookie: {origins}. Pads embedded on another registrable domain get no Etherpad session unless etherpad_session_cookie_samesite=none."
+msgstr ""
+
+#: lib/Service/EtherpadHealthCheckService.php:497
+msgid "Session cookie readable by scripts (set by hand; Etherpad release unknown)"
+msgstr ""
+
+#: lib/Service/EtherpadHealthCheckService.php:512
+msgid "Session cookie readable by scripts (set by hand; Etherpad {release} allows HttpOnly)"
+msgstr ""
+
+#: lib/Service/EtherpadHealthCheckService.php:523
+msgid "Session cookie readable by scripts (set by hand; Etherpad {release} rules out HttpOnly)"
 msgstr ""
 
 #: lib/Service/EtherpadHealthCheckService.php:414
-msgid "The pad server did not report its release."
+msgid "This address did not report an Etherpad release."
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:417
-msgid "This server reports Etherpad {release}, which reads the session server-side — automatic detection would set the same thing."
+#: lib/Service/EtherpadHealthCheckService.php:539
+msgid "This address reports Etherpad {release}, which reads the session server-side and allows HttpOnly."
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:418
-msgid "This server reports Etherpad {release}, which reads the session in the browser."
+#: lib/Service/EtherpadHealthCheckService.php:543
+msgid "This address reports Etherpad {release}, which reads the session in the browser and rules out HttpOnly."
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:425
-msgid "Session cookie readable by scripts (set by hand)"
-msgstr ""
-
-#: lib/Service/EtherpadHealthCheckService.php:433
-msgid "HttpOnly is switched on by hand. An Etherpad below 3.0 cannot read the cookie, and no protected pad will open."
+#: lib/Service/EtherpadHealthCheckService.php:553
+msgid "HttpOnly is switched on by hand. An Etherpad below 3.0 cannot read the cookie, and no protected pad will open for editing."
 msgstr ""
 
 #: lib/Service/EtherpadHealthCheckService.php:506
@@ -865,6 +873,26 @@ msgstr "Der Vorlagenname darf keinen Pfad enthalten."
 #: lib/Service/PadTemplateAdminService.php:136
 msgid "That name is reserved for the app's own tiles."
 msgstr "Dieser Name ist für die eigenen Kacheln der App reserviert."
+
+#: lib/Service/TrustedEmbedOriginsNormalizer.php:56
+msgid "Trusted embed origins must look like https://portal.example.org: {origin}"
+msgstr "Vertrauenswürdige Embed-Origins müssen wie https://portal.example.org aussehen: {origin}"
+
+#: lib/Service/TrustedEmbedOriginsNormalizer.php:64
+msgid "Trusted embed origins must not include a path: {origin}"
+msgstr "Vertrauenswürdige Embed-Origins dürfen keinen Pfad enthalten: {origin}"
+
+#: lib/Service/TrustedEmbedOriginsNormalizer.php:73
+msgid "Trusted embed origins must not include credentials, query, or fragment: {origin}"
+msgstr "Vertrauenswürdige Embed-Origins dürfen keine Zugangsdaten, keinen Query-String und kein Fragment enthalten: {origin}"
+
+#: lib/Service/TrustedEmbedOriginsNormalizer.php:84
+msgid "Trusted embed origins must use https: {origin}"
+msgstr "Vertrauenswürdige Embed-Origins müssen HTTPS verwenden: {origin}"
+
+#: lib/Service/TrustedEmbedOriginsNormalizer.php:102
+msgid "Trusted embed origins must use a valid TCP port: {origin}"
+msgstr "Vertrauenswürdige Embed-Origins müssen einen gültigen TCP-Port verwenden: {origin}"
 
 #: lib/Settings/AdminSection.php:30 lib/Settings/AdminSettings.php:108
 msgid "Pads"
@@ -1060,7 +1088,7 @@ msgstr "Erlaubte externe Etherpad-Hosts (optional)"
 
 #: lib/Settings/AdminSettings.php:165
 msgid "Add trusted Etherpad hostnames or HTTPS origins. Leave empty only if all public HTTPS hosts should be trusted."
-msgstr "Vertrauenswürdige Etherpad-Hostnamen oder HTTPS-Ursprünge eintragen. Nur leer lassen, wenn alle öffentlichen HTTPS-Hosts vertrauenswürdig sein sollen."
+msgstr "Vertrauenswürdige Etherpad-Hostnamen oder HTTPS-Origins eintragen. Nur leer lassen, wenn alle öffentlichen HTTPS-Hosts vertrauenswürdig sein sollen."
 
 #: lib/Settings/AdminSettings.php:166
 msgid "Trusted embed origins (optional)"

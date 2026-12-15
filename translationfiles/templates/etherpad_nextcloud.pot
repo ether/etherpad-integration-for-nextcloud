@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Nextcloud 3.14159\n"
 "Report-Msgid-Bugs-To: translations\\@example.com\n"
-"POT-Creation-Date: 2026-12-15 01:43+0100\n"
+"POT-Creation-Date: 2026-12-15 04:33+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -19,17 +19,17 @@ msgstr ""
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 
 #: lib/Controller/AdminController.php:82
-#: lib/Settings/AdminSettings.php:251
+#: lib/Settings/AdminSettings.php:253
 msgid "Settings saved."
 msgstr ""
 
 #: lib/Controller/AdminController.php:90
-#: lib/Settings/AdminSettings.php:256
+#: lib/Settings/AdminSettings.php:258
 msgid "Failed to save settings."
 msgstr ""
 
 #: lib/Controller/AdminController.php:128
-#: lib/Settings/AdminSettings.php:257
+#: lib/Settings/AdminSettings.php:259
 msgid "Etherpad connection test failed."
 msgstr ""
 
@@ -49,7 +49,7 @@ msgstr ""
 #. TRANSLATORS: Answer of the "Check pending pads" button. The
 #. pads are pending, waiting for deletion, not the check.
 #: lib/Controller/AdminController.php:162
-#: lib/Settings/AdminSettings.php:259
+#: lib/Settings/AdminSettings.php:261
 msgid "Pending pad check failed."
 msgstr ""
 
@@ -150,7 +150,7 @@ msgid "This file is no longer vanished; nothing was changed."
 msgstr ""
 
 #: lib/Controller/AdminController.php:349
-#: lib/Settings/AdminSettings.php:258
+#: lib/Settings/AdminSettings.php:260
 msgid "Consistency check failed."
 msgstr ""
 
@@ -195,7 +195,7 @@ msgstr ""
 
 #: lib/Controller/AdminControllerErrorMapper.php:88
 #: lib/Controller/PadControllerErrorMapper.php:190
-#: lib/Settings/AdminSettings.php:255
+#: lib/Settings/AdminSettings.php:257
 msgid "Request failed."
 msgstr ""
 
@@ -668,7 +668,7 @@ msgid "Consistency check finished with issues."
 msgstr ""
 
 #: lib/Service/AdminConsistencyCheckResponseBuilder.php:28
-#: lib/Settings/AdminSettings.php:254
+#: lib/Settings/AdminSettings.php:256
 msgid "Consistency check successful. No issues found."
 msgstr ""
 
@@ -721,17 +721,21 @@ msgstr ""
 msgid "Sync interval must be between 5 and 3600 seconds."
 msgstr ""
 
-#. TRANSLATORS: {host} is an entry of the allowlist as it was
-#. entered.
-#: lib/Service/AllowlistNormalizer.php:48
-#: lib/Service/AllowlistNormalizer.php:62
-msgid "External allowlist URL must use https: {host}"
+#. TRANSLATORS: {entry} is an entry of the setting "External
+#. Etherpad host allowlist" as it was entered. An origin is a
+#. website's address without a path; keep
+#. https://pad.example.org as it is.
+#: lib/Service/AllowlistNormalizer.php:50
+#: lib/Service/AllowlistNormalizer.php:64
+msgid ""
+"Entries of the external Etherpad host allowlist must be hostnames or HTTPS "
+"origins like https://pad.example.org: {entry}"
 msgstr ""
 
-#. TRANSLATORS: {host} is an entry of the allowlist as it was
-#. entered.
-#: lib/Service/AllowlistNormalizer.php:86
-msgid "External allowlist contains invalid host: {host}"
+#. TRANSLATORS: {entry} is an entry of the setting "External
+#. Etherpad host allowlist" as it was entered.
+#: lib/Service/AllowlistNormalizer.php:88
+msgid "The external Etherpad host allowlist contains an invalid host: {entry}"
 msgstr ""
 
 #: lib/Service/BaseUrlReachabilityCheck.php:53
@@ -794,13 +798,17 @@ msgid ""
 "host and never reaches Etherpad."
 msgstr ""
 
-#: lib/Service/CookieDomainMessages.php:54
+#. TRANSLATORS: {domain} is the session cookie domain. A public
+#. suffix is a domain under which anyone can register, such as
+#. co.uk; keep co.uk as it is. Opening for editing is the open
+#. that needs an Etherpad session; readers still see the pad.
+#: lib/Service/CookieDomainMessages.php:58
 msgid ""
 "{domain} looks like a public suffix such as co.uk, which browsers refuse as "
-"a cookie domain. If it is one, protected pads will not open."
+"a cookie domain. If it is one, protected pads will not open for editing."
 msgstr ""
 
-#: lib/Service/CookieDomainMessages.php:58
+#: lib/Service/CookieDomainMessages.php:62
 msgid ""
 "The Etherpad base URL could not be read as a hostname, so the session cookie "
 "domain cannot be checked."
@@ -808,23 +816,23 @@ msgstr ""
 
 #. TRANSLATORS: Title of a line of the connection test: whether the
 #. session cookie of protected pads reaches Etherpad.
-#: lib/Service/CookieDomainMessages.php:68
+#: lib/Service/CookieDomainMessages.php:72
 msgid "Protected pads: session cookie"
 msgstr ""
 
-#: lib/Service/CookieDomainMessages.php:71
+#: lib/Service/CookieDomainMessages.php:75
 msgid "Protected pads are switched off."
 msgstr ""
 
-#: lib/Service/CookieDomainMessages.php:76
+#: lib/Service/CookieDomainMessages.php:80
 msgid "Host-only cookie, Nextcloud and Etherpad share a host."
 msgstr ""
 
-#: lib/Service/CookieDomainMessages.php:84
+#: lib/Service/CookieDomainMessages.php:88
 msgid "The session cookie domain could not be verified."
 msgstr ""
 
-#: lib/Service/CookieDomainMessages.php:91
+#: lib/Service/CookieDomainMessages.php:95
 msgid "Nextcloud runs on {nextcloud_host}, Etherpad on {etherpad_host}."
 msgstr ""
 
@@ -859,8 +867,8 @@ msgstr ""
 #. TRANSLATORS: Title of a line of the connection test about
 #. the cookie that lets a browser open protected pads.
 #: lib/Service/EtherpadHealthCheckService.php:202
-#: lib/Service/EtherpadHealthCheckService.php:291
-#: lib/Service/EtherpadHealthCheckService.php:489
+#: lib/Service/EtherpadHealthCheckService.php:303
+#: lib/Service/EtherpadHealthCheckService.php:549
 msgid "Etherpad session cookie"
 msgstr ""
 
@@ -888,76 +896,86 @@ msgid ""
 "readable."
 msgstr ""
 
-#. TRANSLATORS: HttpOnly is the name of a cookie
-#. attribute; keep it. {release} is the Etherpad version.
-#: lib/Service/EtherpadHealthCheckService.php:262
+#. TRANSLATORS: {release} is the Etherpad version
+#. reported by the address entered in the form; until
+#. the settings are saved, pads keep using the address
+#. saved before. HttpOnly is the name of a cookie
+#. attribute; keep it. A release that allows HttpOnly
+#. reads the session server-side; one that rules it out
+#. reads the cookie in the browser.
+#: lib/Service/EtherpadHealthCheckService.php:267
 msgid ""
-"Session cookie: this address reports Etherpad {release} and would be sent an "
-"HttpOnly cookie"
+"Session cookie: Etherpad {release} at this unsaved address allows HttpOnly"
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:263
+#. TRANSLATORS: {release} is the Etherpad version
+#. reported by the address entered in the form; until
+#. the settings are saved, pads keep using the address
+#. saved before. HttpOnly is the name of a cookie
+#. attribute; keep it. A release that allows HttpOnly
+#. reads the session server-side; one that rules it out
+#. reads the cookie in the browser.
+#: lib/Service/EtherpadHealthCheckService.php:275
 msgid ""
-"Session cookie: this address reports Etherpad {release} and would be sent a "
-"script-readable cookie"
+"Session cookie: Etherpad {release} at this unsaved address rules out HttpOnly"
 msgstr ""
 
-#. TRANSLATORS: The address is the Etherpad address entered in
-#. the form; until the settings are saved, pads keep using the
-#. one saved before.
-#: lib/Service/EtherpadHealthCheckService.php:269
+#. TRANSLATORS: {release} is the Etherpad version the
+#. address tested reports, the address pads use. The app has
+#. not read the version recently: it reads it, and so
+#. decides how to send the session cookie, when a protected
+#. pad is next opened for editing. Opening for editing is
+#. the open that needs an Etherpad session; readers still
+#. see the pad.
+#: lib/Service/EtherpadHealthCheckService.php:293
 msgid ""
-"Not the address currently in use — save the settings to switch pads over to "
-"it."
+"Session cookie decided when a protected pad is next opened for editing "
+"(Etherpad {release})"
 msgstr ""
 
-#. TRANSLATORS: Not checked recently: the app reads the
-#. Etherpad version, which decides the cookie, when a
-#. protected pad is opened. "Open" is a noun here.
-#: lib/Service/EtherpadHealthCheckService.php:281
+#. TRANSLATORS: "This address" is the Etherpad address
+#. tested, the one pads use. {known} is the Etherpad
+#. version the app saw earlier, {release} the one the
+#. address reports now; the release is the Etherpad
+#. version. HttpOnly is the name of a cookie attribute;
+#. keep it. Keep etherpad_http_only_session_cookie=no as
+#. it is. Opening for editing is the open that needs an
+#. Etherpad session; readers still see the pad.
+#: lib/Service/EtherpadHealthCheckService.php:314
 msgid ""
-"Session cookie: Etherpad {release}, checked on the first protected pad open"
+"Pads get an HttpOnly cookie for Etherpad {known} seen earlier, but this "
+"address reports Etherpad {release}, which reads the cookie in the browser. "
+"Protected pads will not open for editing for up to six hours, until the app "
+"reads the release again. To open them now, set "
+"etherpad_http_only_session_cookie=no."
 msgstr ""
 
-#. TRANSLATORS: "This server" is the Etherpad server at
-#. the address tested, not Nextcloud. {known} is the
-#. Etherpad version seen earlier, {release} the one it
-#. reports now. HttpOnly is the name of a cookie
-#. attribute; keep it. "That" is the Etherpad version,
-#. which the app reads again when a protected pad is
-#. opened.
-#: lib/Service/EtherpadHealthCheckService.php:301
+#. TRANSLATORS: "This address" is the Etherpad address
+#. tested, the one pads use. {release} is the Etherpad
+#. version it reports now, {known} the one the app saw
+#. earlier. A script-readable cookie is one that scripts
+#. in the browser can read.
+#: lib/Service/EtherpadHealthCheckService.php:320
 msgid ""
-"Pads are being sent an HttpOnly cookie, from Etherpad {known} seen earlier, "
-"but this server reports {release}, which reads the cookie in the browser. "
-"Protected pads will not open until that is checked again."
-msgstr ""
-
-#. TRANSLATORS: "This server" is the Etherpad server at
-#. the address tested, not Nextcloud. {release} is the
-#. Etherpad version it reports now, {known} the one seen
-#. earlier.
-#: lib/Service/EtherpadHealthCheckService.php:306
-msgid ""
-"This server reports Etherpad {release}, which reads the session server-side, "
-"but pads are still being sent a script-readable cookie from Etherpad {known} "
-"seen earlier."
+"This address reports Etherpad {release}, which reads the session server-"
+"side, but pads still get a script-readable cookie for Etherpad {known} seen "
+"earlier."
 msgstr ""
 
 #. TRANSLATORS: "Kept from scripts" means that scripts in
 #. the browser cannot read the cookie.
-#: lib/Service/EtherpadHealthCheckService.php:318
+#: lib/Service/EtherpadHealthCheckService.php:332
 msgid "Session cookie kept from scripts (Etherpad {release})"
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:319
+#: lib/Service/EtherpadHealthCheckService.php:333
 msgid "Session cookie readable by scripts (Etherpad {release})"
 msgstr ""
 
 #. TRANSLATORS: {value} is what the app setting
 #. etherpad_session_cookie_samesite holds. Keep lax and none in
 #. English: they are the values it takes.
-#: lib/Service/EtherpadHealthCheckService.php:364
+#: lib/Service/EtherpadHealthCheckService.php:379
 msgid ""
 "\"{value}\" is not one of lax or none, so the session cookie stays same-"
 "site. Set one of those two, or remove the setting."
@@ -966,7 +984,7 @@ msgstr ""
 #. TRANSLATORS: Keep SameSite=None and REMOTE_USER as they are. To frame
 #. is to show a page inside another website; the embed routes are the
 #. app's pages made for that.
-#: lib/Service/EtherpadHealthCheckService.php:376
+#: lib/Service/EtherpadHealthCheckService.php:391
 msgid ""
 "The session cookie is also sent to other sites (SameSite=None), set by hand "
 "so a foreign site can frame the embed routes. It only works where Nextcloud "
@@ -976,117 +994,169 @@ msgstr ""
 
 #. TRANSLATORS: {samesite} is Lax or Strict, a value of the
 #. SameSite cookie attribute; keep it.
-#: lib/Service/EtherpadHealthCheckService.php:382
+#: lib/Service/EtherpadHealthCheckService.php:397
 msgid ""
 "Nextcloud sends its own session cookie as {samesite}, so a cross-site frame "
 "is not logged in through it."
 msgstr ""
 
-#. TRANSLATORS: {origins} is one or more web addresses such as
-#. https://example.org, separated by commas; {domain} is the session
-#. cookie domain, or "(host-only)". Keep
-#. etherpad_session_cookie_samesite and none as they are. To frame
-#. is to show a page inside another website; the embed routes are
-#. the app's pages made for that.
-#: lib/Service/EtherpadHealthCheckService.php:427
+#. TRANSLATORS: The trusted embed origins are the setting of
+#. that name: websites that may show the app's pad pages inside
+#. their own. {origins} is one or more of them, such as
+#. https://example.org, separated by commas. {domain} is the
+#. session cookie domain. A registrable domain is the domain
+#. someone registers, such as example.org; cloud.example.org and
+#. intranet.example.org share it. Use the same term as in the
+#. hint of the Trusted embed origins field. Keep
+#. etherpad_session_cookie_samesite=none as it is.
+#: lib/Service/EtherpadHealthCheckService.php:447
 msgid ""
-"{origins} may frame the embed routes but is not covered by the session "
-"cookie domain {domain}. If it is on another site, the embedded pad gets no "
-"Etherpad session unless etherpad_session_cookie_samesite is set to none."
+"Trusted embed origins outside the session cookie domain {domain}: {origins}. "
+"Pads embedded on another registrable domain get no Etherpad session unless "
+"etherpad_session_cookie_samesite=none."
 msgstr ""
 
-#. TRANSLATORS: The pad server is the Etherpad server; its release
-#. is the version of Etherpad it runs.
-#: lib/Service/EtherpadHealthCheckService.php:465
-msgid "The pad server did not report its release."
-msgstr ""
-
-#. TRANSLATORS: "This server" is the Etherpad server at the
-#. address tested, not Nextcloud. What automatic detection
-#. would set is an HttpOnly cookie, one that scripts in the
-#. browser cannot read.
-#: lib/Service/EtherpadHealthCheckService.php:472
+#. TRANSLATORS: The trusted embed origins are the setting of
+#. that name: websites that may show the app's pad pages inside
+#. their own. {origins} is one or more of them, such as
+#. https://example.org, separated by commas. A host-only session
+#. cookie has no domain and stays on the host that sets it. A
+#. registrable domain is the domain someone registers, such as
+#. example.org; cloud.example.org and intranet.example.org share
+#. it. Use the same term as in the hint of the Trusted embed
+#. origins field. Keep etherpad_session_cookie_samesite=none as
+#. it is.
+#: lib/Service/EtherpadHealthCheckService.php:461
 msgid ""
-"This server reports Etherpad {release}, which reads the session server-side "
-"— automatic detection would set the same thing."
+"Trusted embed origins not covered by the host-only session cookie: "
+"{origins}. Pads embedded on another registrable domain get no Etherpad "
+"session unless etherpad_session_cookie_samesite=none."
 msgstr ""
 
-#. TRANSLATORS: "This server" is the Etherpad server at the
-#. address tested, not Nextcloud.
-#: lib/Service/EtherpadHealthCheckService.php:475
+#. TRANSLATORS: "Set by hand" means that the app setting
+#. etherpad_http_only_session_cookie is no. The address
+#. tested did not report its Etherpad version.
+#: lib/Service/EtherpadHealthCheckService.php:503
 msgid ""
-"This server reports Etherpad {release}, which reads the session in the "
-"browser."
+"Session cookie readable by scripts (set by hand; Etherpad release unknown)"
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:482
-msgid "Session cookie readable by scripts (set by hand)"
+#. TRANSLATORS: "Set by hand" means that the app setting
+#. etherpad_http_only_session_cookie is no. {release} is
+#. the Etherpad version the address tested reports.
+#. HttpOnly is the name of a cookie attribute; keep it.
+#. A release that allows HttpOnly reads the session
+#. server-side; one that rules it out reads the cookie
+#. in the browser.
+#: lib/Service/EtherpadHealthCheckService.php:512
+msgid ""
+"Session cookie readable by scripts (set by hand; Etherpad {release} allows "
+"HttpOnly)"
+msgstr ""
+
+#. TRANSLATORS: "Set by hand" means that the app setting
+#. etherpad_http_only_session_cookie is no. {release} is
+#. the Etherpad version the address tested reports.
+#. HttpOnly is the name of a cookie attribute; keep it.
+#. A release that allows HttpOnly reads the session
+#. server-side; one that rules it out reads the cookie
+#. in the browser.
+#: lib/Service/EtherpadHealthCheckService.php:523
+msgid ""
+"Session cookie readable by scripts (set by hand; Etherpad {release} rules "
+"out HttpOnly)"
+msgstr ""
+
+#. TRANSLATORS: "This address" is the Etherpad address tested. The
+#. release is the version of Etherpad.
+#: lib/Service/EtherpadHealthCheckService.php:533
+msgid "This address did not report an Etherpad release."
+msgstr ""
+
+#. TRANSLATORS: "This address" is the Etherpad address
+#. tested. HttpOnly is the name of a cookie attribute; keep
+#. it.
+#: lib/Service/EtherpadHealthCheckService.php:539
+msgid ""
+"This address reports Etherpad {release}, which reads the session server-side "
+"and allows HttpOnly."
+msgstr ""
+
+#. TRANSLATORS: "This address" is the Etherpad address
+#. tested. HttpOnly is the name of a cookie attribute; keep
+#. it.
+#: lib/Service/EtherpadHealthCheckService.php:543
+msgid ""
+"This address reports Etherpad {release}, which reads the session in the "
+"browser and rules out HttpOnly."
 msgstr ""
 
 #. TRANSLATORS: HttpOnly is the name of a cookie attribute; keep it.
-#: lib/Service/EtherpadHealthCheckService.php:491
+#. Opening for editing is the open that needs an Etherpad session;
+#. readers still see the pad.
+#: lib/Service/EtherpadHealthCheckService.php:553
 msgid ""
 "HttpOnly is switched on by hand. An Etherpad below 3.0 cannot read the "
-"cookie, and no protected pad will open."
+"cookie, and no protected pad will open for editing."
 msgstr ""
 
 #. TRANSLATORS: Keep APIKEY.txt, settings.json, authenticationMethod
 #. and apikey as they are.
-#: lib/Service/EtherpadHealthCheckService.php:566
+#: lib/Service/EtherpadHealthCheckService.php:628
 msgid ""
 "Hint: Etherpad rejected the API key. Check that the key matches Etherpad's "
 "APIKEY.txt and that Etherpad's settings.json has \"authenticationMethod\": "
 "\"apikey\"."
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:567
+#: lib/Service/EtherpadHealthCheckService.php:629
 msgid ""
 "Hint: The request was refused, but not with Etherpad's answer to a wrong "
 "key. Check the access rules of Etherpad and of any proxy or firewall in "
 "front of it, then the API key."
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:568
+#: lib/Service/EtherpadHealthCheckService.php:630
 msgid ""
 "Hint: API endpoint not found. Check the API host and that the configured API "
 "version is supported by your Etherpad."
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:569
+#: lib/Service/EtherpadHealthCheckService.php:631
 msgid "Hint: Etherpad returned a server error. Check the Etherpad server logs."
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:570
+#: lib/Service/EtherpadHealthCheckService.php:632
 msgid ""
 "Hint: The configured Etherpad host did not resolve. Check the hostname for "
 "typos and that DNS reaches it from this server."
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:571
+#: lib/Service/EtherpadHealthCheckService.php:633
 msgid ""
 "Hint: Connection refused. Etherpad does not appear to be running on the "
 "configured host and port."
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:572
+#: lib/Service/EtherpadHealthCheckService.php:634
 msgid ""
 "Hint: Connection timed out. Check that this server can reach the Etherpad "
 "host (firewall, network)."
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:573
+#: lib/Service/EtherpadHealthCheckService.php:635
 msgid ""
 "Hint: TLS handshake failed. Check the Etherpad certificate and that the "
 "configured URL uses the right scheme."
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:574
+#: lib/Service/EtherpadHealthCheckService.php:636
 msgid ""
 "Hint: Could not reach Etherpad. Check the API host and that this server can "
 "connect to it."
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:575
+#: lib/Service/EtherpadHealthCheckService.php:637
 msgid ""
 "Hint: Etherpad returned non-JSON. Likely a reverse proxy or HTML error page "
 "in front of the API host."
@@ -1161,6 +1231,41 @@ msgstr ""
 #. names.
 #: lib/Service/PadTemplateAdminService.php:141
 msgid "That name is reserved for the app's own tiles."
+msgstr ""
+
+#. TRANSLATORS: "Trusted embed origins" is the setting of that
+#. name; {origin} is one of its entries as it was entered. Keep
+#. https://portal.example.org as it is.
+#: lib/Service/TrustedEmbedOriginsNormalizer.php:56
+msgid ""
+"Trusted embed origins must look like https://portal.example.org: {origin}"
+msgstr ""
+
+#. TRANSLATORS: "Trusted embed origins" is the setting of that
+#. name; {origin} is one of its entries as it was entered.
+#: lib/Service/TrustedEmbedOriginsNormalizer.php:65
+msgid "Trusted embed origins must not include a path: {origin}"
+msgstr ""
+
+#. TRANSLATORS: "Trusted embed origins" is the setting of that
+#. name; {origin} is one of its entries as it was entered.
+#: lib/Service/TrustedEmbedOriginsNormalizer.php:74
+msgid ""
+"Trusted embed origins must not include credentials, query, or fragment: "
+"{origin}"
+msgstr ""
+
+#. TRANSLATORS: "Trusted embed origins" is the setting of that
+#. name; {origin} is one of its entries as it was entered.
+#: lib/Service/TrustedEmbedOriginsNormalizer.php:85
+msgid "Trusted embed origins must use https: {origin}"
+msgstr ""
+
+#. TRANSLATORS: "Trusted embed origins" is the setting of
+#. that name; {origin} is one of its entries as it was
+#. entered.
+#: lib/Service/TrustedEmbedOriginsNormalizer.php:103
+msgid "Trusted embed origins must use a valid TCP port: {origin}"
 msgstr ""
 
 #. TRANSLATORS: The app's section in Nextcloud's administration
@@ -1470,7 +1575,9 @@ msgstr ""
 
 #. TRANSLATORS: Keep /embed/by-id, /embed/create-by-parent,
 #. REMOTE_USER and etherpad_session_cookie_samesite=none as they are.
-#: lib/Settings/AdminSettings.php:238
+#. A registrable domain is the domain someone registers, such as
+#. example.org; cloud.example.org and intranet.example.org share it.
+#: lib/Settings/AdminSettings.php:240
 msgid ""
 "Absolute https origins allowed to embed the /embed/by-id and /embed/create-"
 "by-parent routes. Leave empty to disable external embedding. An origin on "
@@ -1480,41 +1587,41 @@ msgid ""
 "pad has no Etherpad session."
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:239
+#: lib/Settings/AdminSettings.php:241
 msgid "Save settings"
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:240
+#: lib/Settings/AdminSettings.php:242
 msgid "Test Etherpad connection"
 msgstr ""
 
 #. TRANSLATORS: Button that looks for pads whose .pad file is
 #. gone.
-#: lib/Settings/AdminSettings.php:243
+#: lib/Settings/AdminSettings.php:245
 msgid "Consistency check"
 msgstr ""
 
 #. TRANSLATORS: Button that starts deleting the pads waiting for
 #. deletion now, instead of leaving them to the background job.
-#: lib/Settings/AdminSettings.php:246
+#: lib/Settings/AdminSettings.php:248
 msgid "Check pending pads"
 msgstr ""
 
 #. TRANSLATORS: Followed by a colon and the number of pads
 #. waiting for deletion in Etherpad.
-#: lib/Settings/AdminSettings.php:249
+#: lib/Settings/AdminSettings.php:251
 msgid "Pending Etherpad deletes"
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:250
+#: lib/Settings/AdminSettings.php:252
 msgid "Saving settings..."
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:252
+#: lib/Settings/AdminSettings.php:254
 msgid "Testing Etherpad connection..."
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:253
+#: lib/Settings/AdminSettings.php:255
 msgid "Running consistency check..."
 msgstr ""
 
