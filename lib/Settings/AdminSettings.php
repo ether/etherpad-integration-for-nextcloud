@@ -149,7 +149,9 @@ class AdminSettings implements ISettings {
 				// a .pad file, not a web address.
 				'section_consistency_hint' => $this->l10n->t('Looks for pad links whose .pad file no longer exists.'),
 				// TRANSLATORS: Ownpad is the name of another Nextcloud app;
-				// keep it.
+				// keep it. To forget a pad is what the "Forget" button does:
+				// the app takes the pad off its list and leaves it in Etherpad.
+				// Use the same word as for that button.
 				'vanished_pads_hint' => $this->l10n->t('Pads whose .pad file is gone without a deletion the app saw, removed outside Nextcloud and dropped by a scan, say. The app leaves them in place until you delete them here. Delete them only when no .pad file names them any more: after the file cache was rebuilt, or files were restored from a backup, a file may still be there under a new id, and its pad would go with the others. A public pad imported from a .pad file in Ownpad\'s format can only be forgotten: the app does not delete it.'),
 				// TRANSLATORS: Above the list of vanished files: {shown} of
 				// the {total} found are listed.

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Nextcloud 3.14159\n"
 "Report-Msgid-Bugs-To: translations\\@example.com\n"
-"POT-Creation-Date: 2026-12-15 00:54+0100\n"
+"POT-Creation-Date: 2026-12-15 01:06+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -19,17 +19,17 @@ msgstr ""
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 
 #: lib/Controller/AdminController.php:82
-#: lib/Settings/AdminSettings.php:239
+#: lib/Settings/AdminSettings.php:241
 msgid "Settings saved."
 msgstr ""
 
 #: lib/Controller/AdminController.php:90
-#: lib/Settings/AdminSettings.php:244
+#: lib/Settings/AdminSettings.php:246
 msgid "Failed to save settings."
 msgstr ""
 
 #: lib/Controller/AdminController.php:128
-#: lib/Settings/AdminSettings.php:245
+#: lib/Settings/AdminSettings.php:247
 msgid "Etherpad connection test failed."
 msgstr ""
 
@@ -49,7 +49,7 @@ msgstr ""
 #. TRANSLATORS: Answer of the "Check pending pads" button. The
 #. pads are pending, waiting for deletion, not the check.
 #: lib/Controller/AdminController.php:162
-#: lib/Settings/AdminSettings.php:247
+#: lib/Settings/AdminSettings.php:249
 msgid "Pending pad check failed."
 msgstr ""
 
@@ -73,7 +73,7 @@ msgid ""
 msgstr ""
 
 #: lib/Controller/AdminController.php:202
-#: lib/Settings/AdminSettings.php:162
+#: lib/Settings/AdminSettings.php:164
 msgid "Could not delete the pads of the vanished files."
 msgstr ""
 
@@ -128,7 +128,7 @@ msgstr ""
 #. does: the app takes the pad off its list and leaves it in
 #. Etherpad. Use the same word as for that button.
 #: lib/Controller/AdminController.php:273
-#: lib/Settings/AdminSettings.php:181
+#: lib/Settings/AdminSettings.php:183
 msgid "Could not forget the pad of the vanished file."
 msgstr ""
 
@@ -141,7 +141,7 @@ msgid "This file is no longer vanished; nothing was changed."
 msgstr ""
 
 #: lib/Controller/AdminController.php:340
-#: lib/Settings/AdminSettings.php:246
+#: lib/Settings/AdminSettings.php:248
 msgid "Consistency check failed."
 msgstr ""
 
@@ -186,7 +186,7 @@ msgstr ""
 
 #: lib/Controller/AdminControllerErrorMapper.php:88
 #: lib/Controller/PadControllerErrorMapper.php:190
-#: lib/Settings/AdminSettings.php:243
+#: lib/Settings/AdminSettings.php:245
 msgid "Request failed."
 msgstr ""
 
@@ -656,7 +656,7 @@ msgid "Consistency check finished with issues."
 msgstr ""
 
 #: lib/Service/AdminConsistencyCheckResponseBuilder.php:28
-#: lib/Settings/AdminSettings.php:242
+#: lib/Settings/AdminSettings.php:244
 msgid "Consistency check successful. No issues found."
 msgstr ""
 
@@ -1195,7 +1195,7 @@ msgstr ""
 #. word labels the button that marks the pad of a vanished file
 #. for deletion.
 #: lib/Settings/AdminSettings.php:130
-#: lib/Settings/AdminSettings.php:163
+#: lib/Settings/AdminSettings.php:165
 msgid "Delete"
 msgstr ""
 
@@ -1235,8 +1235,10 @@ msgid "Looks for pad links whose .pad file no longer exists."
 msgstr ""
 
 #. TRANSLATORS: Ownpad is the name of another Nextcloud app;
-#. keep it.
-#: lib/Settings/AdminSettings.php:153
+#. keep it. To forget a pad is what the "Forget" button does:
+#. the app takes the pad off its list and leaves it in Etherpad.
+#. Use the same word as for that button.
+#: lib/Settings/AdminSettings.php:155
 msgid ""
 "Pads whose .pad file is gone without a deletion the app saw, removed outside "
 "Nextcloud and dropped by a scan, say. The app leaves them in place until you "
@@ -1249,101 +1251,101 @@ msgstr ""
 
 #. TRANSLATORS: Above the list of vanished files: {shown} of
 #. the {total} found are listed.
-#: lib/Settings/AdminSettings.php:156
+#: lib/Settings/AdminSettings.php:158
 msgid "Showing {shown} of {total}:"
 msgstr ""
 
 #. TRANSLATORS: Button. A vanished file is a .pad file that is
 #. gone from Nextcloud without the app having seen it deleted;
 #. its pad is still in Etherpad.
-#: lib/Settings/AdminSettings.php:160
+#: lib/Settings/AdminSettings.php:162
 msgid "Delete the pads of all vanished files"
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:161
+#: lib/Settings/AdminSettings.php:163
 msgid "Marking the pads of the vanished files for deletion..."
 msgstr ""
 
 #. TRANSLATORS: Button that takes the pad of a vanished file
 #. off the list and leaves it in Etherpad.
-#: lib/Settings/AdminSettings.php:166
+#: lib/Settings/AdminSettings.php:168
 msgid "Forget"
 msgstr ""
 
 #. TRANSLATORS: Read out by screen readers for the button that
 #. marks the pad for deletion; {pad} is its ID in Etherpad.
-#: lib/Settings/AdminSettings.php:169
+#: lib/Settings/AdminSettings.php:171
 msgid "Delete pad {pad}"
 msgstr ""
 
 #. TRANSLATORS: Read out by screen readers for the button that
 #. takes the pad off the list and leaves it in Etherpad; {pad} is
 #. its ID in Etherpad.
-#: lib/Settings/AdminSettings.php:173
+#: lib/Settings/AdminSettings.php:175
 msgid "Forget pad {pad}"
 msgstr ""
 
 #. TRANSLATORS: {pad} is the ID of the pad in Etherpad.
-#: lib/Settings/AdminSettings.php:175
+#: lib/Settings/AdminSettings.php:177
 msgid "Delete the pad {pad}? Etherpad deletes it for good."
 msgstr ""
 
 #. TRANSLATORS: {pad} is the ID of the pad in Etherpad.
-#: lib/Settings/AdminSettings.php:177
+#: lib/Settings/AdminSettings.php:179
 msgid ""
 "Take {pad} off this list and leave it in Etherpad? The app never cleans it "
 "up after that, and anyone with its link can still open it."
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:182
+#: lib/Settings/AdminSettings.php:184
 msgid "Marking the pad for deletion..."
 msgstr ""
 
 #. TRANSLATORS: To forget a pad is what the "Forget" button
 #. does: the app takes the pad off its list and leaves it in
 #. Etherpad. Use the same word as for that button.
-#: lib/Settings/AdminSettings.php:186
+#: lib/Settings/AdminSettings.php:188
 msgid "Forgetting the pad..."
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:187
+#: lib/Settings/AdminSettings.php:189
 msgid "Etherpad Base URL"
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:188
+#: lib/Settings/AdminSettings.php:190
 msgid "Etherpad API URL (optional)"
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:189
+#: lib/Settings/AdminSettings.php:191
 msgid ""
 "Optional internal URL for server-side API calls. Leave empty to use Etherpad "
 "Base URL."
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:190
+#: lib/Settings/AdminSettings.php:192
 msgid "Etherpad session cookie domain"
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:191
+#: lib/Settings/AdminSettings.php:193
 msgid ""
 "Required for protected pads unless Nextcloud and Etherpad run on the same "
 "host: the session cookie must be valid for both. Auto-filled from the two "
 "hosts when they share a parent domain. Leave empty for a host-only cookie."
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:192
+#: lib/Settings/AdminSettings.php:194
 msgid "Etherpad API key"
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:193
+#: lib/Settings/AdminSettings.php:195
 msgid "Detected API version:"
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:194
+#: lib/Settings/AdminSettings.php:196
 msgid ".pad file sync interval (seconds)"
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:195
+#: lib/Settings/AdminSettings.php:197
 msgid ""
 "Controls how often pad content is copied from Etherpad into the .pad file "
 "while the pad is open."
@@ -1352,11 +1354,11 @@ msgstr ""
 #. TRANSLATORS: A pad type, named so throughout the app: only
 #. people who may open the pad's .pad file in Nextcloud can
 #. open the pad.
-#: lib/Settings/AdminSettings.php:199
+#: lib/Settings/AdminSettings.php:201
 msgid "Protected pads"
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:200
+#: lib/Settings/AdminSettings.php:202
 msgid ""
 "Only people who can open the .pad file in Nextcloud can open the pad. "
 "Created as Etherpad group pads, which require a session issued by Nextcloud."
@@ -1364,17 +1366,17 @@ msgstr ""
 
 #. TRANSLATORS: A pad type, named so throughout the app: anyone
 #. with the pad's link can open it.
-#: lib/Settings/AdminSettings.php:203
+#: lib/Settings/AdminSettings.php:205
 msgid "Public pads"
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:204
+#: lib/Settings/AdminSettings.php:206
 msgid ""
 "Anyone with the pad link can open it, without a Nextcloud account. Created "
 "as ordinary Etherpad pads."
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:205
+#: lib/Settings/AdminSettings.php:207
 msgid ""
 "With both types switched off, no new pads can be created. Existing pads keep "
 "working."
@@ -1382,18 +1384,18 @@ msgstr ""
 
 #. TRANSLATORS: Ownpad is the name of another Nextcloud app;
 #. keep it.
-#: lib/Settings/AdminSettings.php:208
+#: lib/Settings/AdminSettings.php:210
 msgid "Allow importing protected pads from legacy Ownpad files"
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:209
+#: lib/Settings/AdminSettings.php:211
 msgid ""
 "Safe only where this Nextcloud alone creates group pads on your Etherpad "
 "server. Anywhere else, a hand-written .pad file can reach another group "
 "while this is on."
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:210
+#: lib/Settings/AdminSettings.php:212
 msgid "Delete the Etherpad pad when its .pad file is deleted permanently"
 msgstr ""
 
@@ -1401,22 +1403,22 @@ msgstr ""
 #. the trash; "with its account" means deleted along with the
 #. account that owns the file. Ownpad is the name of another
 #. Nextcloud app; keep it.
-#: lib/Settings/AdminSettings.php:215
+#: lib/Settings/AdminSettings.php:217
 msgid ""
 "The trash keeps a pad. If enabled, the pad is deleted once its file is "
 "deleted permanently: from the trash, past it, or with its account. A public "
 "pad imported from a .pad file in Ownpad's format stays in Etherpad."
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:216
+#: lib/Settings/AdminSettings.php:218
 msgid "Allow linking external public pads"
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:217
+#: lib/Settings/AdminSettings.php:219
 msgid "External Etherpad host allowlist (optional)"
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:218
+#: lib/Settings/AdminSettings.php:220
 msgid ""
 "Add trusted Etherpad hostnames or HTTPS origins. Leave empty only if all "
 "public HTTPS hosts should be trusted."
@@ -1426,13 +1428,13 @@ msgstr ""
 #. the app's pad pages inside their own. An origin is a
 #. website's address without a path, such as
 #. https://example.org.
-#: lib/Settings/AdminSettings.php:223
+#: lib/Settings/AdminSettings.php:225
 msgid "Trusted embed origins (optional)"
 msgstr ""
 
 #. TRANSLATORS: Keep /embed/by-id, /embed/create-by-parent,
 #. REMOTE_USER and etherpad_session_cookie_samesite=none as they are.
-#: lib/Settings/AdminSettings.php:226
+#: lib/Settings/AdminSettings.php:228
 msgid ""
 "Absolute https origins allowed to embed the /embed/by-id and /embed/create-"
 "by-parent routes. Leave empty to disable external embedding. An origin on "
@@ -1442,41 +1444,41 @@ msgid ""
 "pad has no Etherpad session."
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:227
+#: lib/Settings/AdminSettings.php:229
 msgid "Save settings"
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:228
+#: lib/Settings/AdminSettings.php:230
 msgid "Test Etherpad connection"
 msgstr ""
 
 #. TRANSLATORS: Button that looks for pads whose .pad file is
 #. gone.
-#: lib/Settings/AdminSettings.php:231
+#: lib/Settings/AdminSettings.php:233
 msgid "Consistency check"
 msgstr ""
 
 #. TRANSLATORS: Button that starts deleting the pads waiting for
 #. deletion now, instead of leaving them to the background job.
-#: lib/Settings/AdminSettings.php:234
+#: lib/Settings/AdminSettings.php:236
 msgid "Check pending pads"
 msgstr ""
 
 #. TRANSLATORS: Followed by a colon and the number of pads
 #. waiting for deletion in Etherpad.
-#: lib/Settings/AdminSettings.php:237
+#: lib/Settings/AdminSettings.php:239
 msgid "Pending Etherpad deletes"
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:238
+#: lib/Settings/AdminSettings.php:240
 msgid "Saving settings..."
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:240
+#: lib/Settings/AdminSettings.php:242
 msgid "Testing Etherpad connection..."
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:241
+#: lib/Settings/AdminSettings.php:243
 msgid "Running consistency check..."
 msgstr ""
 
