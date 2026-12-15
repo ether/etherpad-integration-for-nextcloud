@@ -607,11 +607,7 @@ class EtherpadHealthCheckServiceTest extends TestCase {
 		self::assertStringContainsString('true', $line->detail);
 	}
 
-	/**
-	 * Nothing reads the release while the override is no, so a record of
-	 * an earlier 3.x stands until it expires. Going back to auto before
-	 * then sends this 2.x a cookie it cannot read.
-	 */
+	/** An earlier 3.x on record, a 2.x reported now: auto would lock this 2.x out. */
 	public function testForcedOffWarnsWhileAutoWouldGoByAnEarlierRelease(): void {
 		$etherpad = $this->createMock(EtherpadClient::class);
 		$etherpad->method('detectReleaseVersion')->willReturn('2.7.3');
@@ -625,7 +621,6 @@ class EtherpadHealthCheckServiceTest extends TestCase {
 	public static function forcedOffWithNothingAutoWouldGetWrong(): iterable {
 		yield 'both allow HttpOnly' => ['3.3.3', '3.3.3', 'https://pad-api.example.test'];
 		yield 'only the address allows it' => ['2.7.3', '3.3.3', 'https://pad-api.example.test'];
-		// freshRelease() answers '' once its record is an hour old.
 		yield 'no record from the last hour' => ['', '2.7.3', 'https://pad-api.example.test'];
 		// The record is about the saved address, not the one in the form.
 		yield 'an unsaved address' => ['3.3.3', '2.7.3', 'https://old-api.example.test'];
@@ -654,11 +649,7 @@ class EtherpadHealthCheckServiceTest extends TestCase {
 		yield 'localhost as a label' => ['http://localhost.example.org'];
 	}
 
-	/**
-	 * The session cookie is always Secure, and no browser keeps a Secure
-	 * cookie from a plain-HTTP response off loopback. Nothing else the line
-	 * could say helps then, so it is not worked out.
-	 */
+	/** The release is not probed: nothing it says helps while the cookie is refused. */
 	#[DataProvider('plainHttpAddresses')]
 	public function testPlainHttpWarnsThatBrowsersRefuseTheCookie(string $nextcloudUrl): void {
 		$etherpad = $this->createMock(EtherpadClient::class);
@@ -679,7 +670,6 @@ class EtherpadHealthCheckServiceTest extends TestCase {
 		yield 'HTTPS' => ['https://192.168.1.10'];
 	}
 
-	/** Some browsers accept it from loopback, and HTTPS needs nothing. */
 	#[DataProvider('addressesSomeBrowserTakesTheCookieFrom')]
 	public function testPlainHttpIsNotNamedWhereSomeBrowserKeepsTheCookie(string $nextcloudUrl): void {
 		$etherpad = $this->createMock(EtherpadClient::class);

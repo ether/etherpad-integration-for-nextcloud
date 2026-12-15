@@ -188,7 +188,7 @@ class EtherpadHealthCheckService {
 		}
 
 		// Nothing else on the line matters while no browser keeps the cookie.
-		if ($this->refusesSecureCookie($nextcloudUrl)) {
+		if ($this->refusesSecureCookie($nextcloudUrl, $cookieDomain->nextcloudHost)) {
 			return $this->sessionCookieItem(
 				HealthCheckItem::STATUS_WARNING,
 				$this->l10n->t('Etherpad session cookie'),
@@ -215,13 +215,15 @@ class EtherpadHealthCheckService {
 	 * Whether every browser refuses a Secure cookie from this address: plain
 	 * HTTP off loopback. On loopback some accept one, so the line stays quiet.
 	 */
-	private function refusesSecureCookie(string $nextcloudUrl): bool {
-		$host = strtolower(trim((string)parse_url($nextcloudUrl, PHP_URL_HOST), '[]'));
-		$loopback = $host === 'localhost'
-			|| str_ends_with($host, '.localhost')
-			|| (filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) !== false && str_starts_with($host, '127.'))
-			|| inet_pton($host) === inet_pton('::1');
-		return parse_url($nextcloudUrl, PHP_URL_SCHEME) === 'http' && !$loopback;
+	private function refusesSecureCookie(string $nextcloudUrl, string $nextcloudHost): bool {
+		if (parse_url($nextcloudUrl, PHP_URL_SCHEME) !== 'http') {
+			return false;
+		}
+
+		return !($nextcloudHost === 'localhost'
+			|| str_ends_with($nextcloudHost, '.localhost')
+			|| (str_starts_with($nextcloudHost, '127.') && filter_var($nextcloudHost, FILTER_VALIDATE_IP) !== false)
+			|| inet_pton($nextcloudHost) === inet_pton('::1'));
 	}
 
 	private function sessionCookieDiagnosis(ValidatedAdminSettings $settings): HealthCheckItem {
@@ -257,9 +259,17 @@ class EtherpadHealthCheckService {
 			$probeError = $e;
 		}
 
+		// The stored host is the one the open path resolves. Comparing a
+		// probe of an address being typed against what pads are doing would
+		// read every planned migration as a live lockout.
+		// Before the first save there is none, and no address is in use: the
+		// one tested is not it either.
+		$configuredHost = $this->etherpadClient->configuredApiHost();
+		$testsSavedAddress = $configuredHost === $settings->effectiveApiHost();
+
 		$override = $this->releasePolicy->overrideMode();
 		if ($override !== EtherpadReleasePolicy::OVERRIDE_AUTO) {
-			return $this->overriddenSessionCookieItem($override, $release, $settings);
+			return $this->overriddenSessionCookieItem($override, $release, $testsSavedAddress ? $configuredHost : '');
 		}
 
 		if ($release === '') {
@@ -278,13 +288,7 @@ class EtherpadHealthCheckService {
 			);
 		}
 
-		// The stored host is the one the open path resolves. Comparing a
-		// probe of an address being typed against what pads are doing would
-		// read every planned migration as a live lockout.
-		// Before the first save there is none, and no address is in use: the
-		// one tested is not it either.
-		$configuredHost = $this->etherpadClient->configuredApiHost();
-		if ($configuredHost !== $settings->effectiveApiHost()) {
+		if (!$testsSavedAddress) {
 			return $this->sessionCookieItem(
 				HealthCheckItem::STATUS_OK,
 				$this->fill(
@@ -516,15 +520,14 @@ class EtherpadHealthCheckService {
 	 * admin to ignore the line that matters. Both name the release, so
 	 * somebody who reached for the escape hatch can see if they may stop;
 	 * `no` warns when stopping now would lock pads out.
+	 *
+	 * @param string $savedHost the address tested when it is the saved one, else ''
 	 */
-	private function overriddenSessionCookieItem(string $override, string $release, ValidatedAdminSettings $settings): HealthCheckItem {
+	private function overriddenSessionCookieItem(string $override, string $release, string $savedHost): HealthCheckItem {
 		if ($override !== EtherpadReleasePolicy::OVERRIDE_YES) {
-			// Nothing reads the release while this is no, so "auto" would go
-			// by the stored one until it expires. That record is about the
-			// saved address only.
-			$known = $this->etherpadClient->configuredApiHost() === $settings->effectiveApiHost()
-				? $this->releasePolicy->freshRelease($settings->effectiveApiHost())
-				: '';
+			// The open path does not read the release while this is no, so
+			// "auto" would take the stored one as long as it is fresh.
+			$known = $savedHost !== '' ? $this->releasePolicy->freshRelease($savedHost) : '';
 			if ($release !== '' && EtherpadReleasePolicy::allowsHttpOnly($known) && !EtherpadReleasePolicy::allowsHttpOnly($release)) {
 				return $this->sessionCookieItem(
 					HealthCheckItem::STATUS_WARNING,
