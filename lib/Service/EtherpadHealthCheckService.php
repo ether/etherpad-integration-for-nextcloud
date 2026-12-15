@@ -364,7 +364,7 @@ class EtherpadHealthCheckService {
 		return $this->sessionCookieItem(
 			HealthCheckItem::STATUS_WARNING,
 			$item->label,
-			trim(($item->detail !== '' ? $item->detail : $item->label . '.') . ' ' . $note),
+			($item->detail !== '' ? $item->detail : $item->label . '.') . ' ' . $note,
 		);
 	}
 
