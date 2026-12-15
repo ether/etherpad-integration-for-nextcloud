@@ -86,6 +86,8 @@ class EtherpadHealthCheckService {
 			}
 			// Filled after translating: IL10N fills parameters with vsprintf(),
 			// which knows no {name}.
+			// TRANSLATORS: {detail} is the technical error message, sometimes
+			// followed by a translated hint.
 			$template = $this->l10n->t('Etherpad connection test failed: {detail}');
 			throw new AdminHealthCheckException(
 				str_replace('{detail}', $detail, $template),
@@ -127,6 +129,8 @@ class EtherpadHealthCheckService {
 				HealthCheckItem::STATUS_OK,
 				$this->l10n->t('Etherpad API reachable'),
 				$this->fill(
+					// TRANSLATORS: {target} is the Etherpad API address that
+					// was called, {latency} how long that call took.
 					$this->l10n->t('{target} — {latency} ms'),
 					['target' => $target, 'latency' => (string)$latencyMs],
 				),
@@ -193,8 +197,15 @@ class EtherpadHealthCheckService {
 		if ($unrecognised !== '') {
 			return $this->sessionCookieItem(
 				HealthCheckItem::STATUS_WARNING,
+				// TRANSLATORS: Title of a line of the connection test about
+				// the cookie that lets a browser open protected pads.
 				$this->l10n->t('Etherpad session cookie'),
 				$this->fill(
+					// TRANSLATORS: {value} is what the app setting
+					// etherpad_http_only_session_cookie holds. Keep auto, yes
+					// and no in English: they are the values it takes. The
+					// release is the Etherpad version, which then decides how
+					// the cookie is sent.
 					$this->l10n->t('"{value}" is not one of auto, yes or no, so it is being ignored and the release decides. Set one of those three, or remove the setting.'),
 					['value' => $unrecognised],
 				),
@@ -227,6 +238,9 @@ class EtherpadHealthCheckService {
 			return $this->sessionCookieItem(
 				HealthCheckItem::STATUS_SKIPPED,
 				$this->l10n->t('Session cookie: readable by scripts'),
+				// TRANSLATORS: /health is a path on the Etherpad server; keep
+				// it. The release is the version of Etherpad. "Left readable"
+				// means that scripts in the browser can still read the cookie.
 				$this->l10n->t('The Etherpad release could not be read from /health, so the cookie is left readable.')
 					. ' ' . $this->describeProbeFailure($probeError),
 			);
@@ -243,10 +257,15 @@ class EtherpadHealthCheckService {
 				HealthCheckItem::STATUS_OK,
 				$this->fill(
 					EtherpadReleasePolicy::allowsHttpOnly($release)
+						// TRANSLATORS: HttpOnly is the name of a cookie
+						// attribute; keep it. {release} is the Etherpad version.
 						? $this->l10n->t('Session cookie: this address reports Etherpad {release} and would be sent an HttpOnly cookie')
 						: $this->l10n->t('Session cookie: this address reports Etherpad {release} and would be sent a script-readable cookie'),
 					['release' => DiagnosticText::shorten($release)],
 				),
+				// TRANSLATORS: The address is the Etherpad address entered in
+				// the form; until the settings are saved, pads keep using the
+				// one saved before.
 				$this->l10n->t('Not the address currently in use — save the settings to switch pads over to it.'),
 			);
 		}
@@ -256,6 +275,9 @@ class EtherpadHealthCheckService {
 			return $this->sessionCookieItem(
 				HealthCheckItem::STATUS_OK,
 				$this->fill(
+					// TRANSLATORS: Not checked recently: the app reads the
+					// Etherpad version, which decides the cookie, when a
+					// protected pad is opened. "Open" is a noun here.
 					$this->l10n->t('Session cookie: Etherpad {release}, checked on the first protected pad open'),
 					['release' => DiagnosticText::shorten($release)],
 				),
@@ -269,7 +291,18 @@ class EtherpadHealthCheckService {
 				$this->l10n->t('Etherpad session cookie'),
 				$this->fill(
 					$sending
+						// TRANSLATORS: "This server" is the Etherpad server at
+						// the address tested, not Nextcloud. {known} is the
+						// Etherpad version seen earlier, {release} the one it
+						// reports now. HttpOnly is the name of a cookie
+						// attribute; keep it. "That" is the Etherpad version,
+						// which the app reads again when a protected pad is
+						// opened.
 						? $this->l10n->t('Pads are being sent an HttpOnly cookie, from Etherpad {known} seen earlier, but this server reports {release}, which reads the cookie in the browser. Protected pads will not open until that is checked again.')
+						// TRANSLATORS: "This server" is the Etherpad server at
+						// the address tested, not Nextcloud. {release} is the
+						// Etherpad version it reports now, {known} the one seen
+						// earlier.
 						: $this->l10n->t('This server reports Etherpad {release}, which reads the session server-side, but pads are still being sent a script-readable cookie from Etherpad {known} seen earlier.'),
 					['release' => DiagnosticText::shorten($release), 'known' => DiagnosticText::shorten($knownRelease)],
 				),
@@ -280,6 +313,8 @@ class EtherpadHealthCheckService {
 			HealthCheckItem::STATUS_OK,
 			$this->fill(
 				$sending
+					// TRANSLATORS: "Kept from scripts" means that scripts in
+					// the browser cannot read the cookie.
 					? $this->l10n->t('Session cookie kept from scripts (Etherpad {release})')
 					: $this->l10n->t('Session cookie readable by scripts (Etherpad {release})'),
 				['release' => DiagnosticText::shorten($knownRelease)],
@@ -323,6 +358,9 @@ class EtherpadHealthCheckService {
 		$unrecognised = $this->padSessionService->unrecognisedSameSite();
 		if ($unrecognised !== '') {
 			return $this->fill(
+				// TRANSLATORS: {value} is what the app setting
+				// etherpad_session_cookie_samesite holds. Keep lax and none in
+				// English: they are the values it takes.
 				$this->l10n->t('"{value}" is not one of lax or none, so the session cookie stays same-site. Set one of those two, or remove the setting.'),
 				['value' => $unrecognised],
 			);
@@ -332,10 +370,15 @@ class EtherpadHealthCheckService {
 			return $this->embedOriginNote($settings, $cookieDomain);
 		}
 
+		// TRANSLATORS: Keep SameSite=None and REMOTE_USER as they are. To frame
+		// is to show a page inside another website; the embed routes are the
+		// app's pages made for that.
 		$note = $this->l10n->t('The session cookie is also sent to other sites (SameSite=None), set by hand so a foreign site can frame the embed routes. It only works where Nextcloud authenticates without a cookie — proxy REMOTE_USER, Kerberos, SAML in environment mode.');
 		$nextcloudSameSite = $this->nextcloudSessionSameSite();
 		if (in_array($nextcloudSameSite, ['lax', 'strict'], true)) {
 			$note .= ' ' . $this->fill(
+				// TRANSLATORS: {samesite} is Lax or Strict, a value of the
+				// SameSite cookie attribute; keep it.
 				$this->l10n->t('Nextcloud sends its own session cookie as {samesite}, so a cross-site frame is not logged in through it.'),
 				['samesite' => ucfirst($nextcloudSameSite)],
 			);
@@ -375,6 +418,12 @@ class EtherpadHealthCheckService {
 		}
 
 		return $this->fill(
+			// TRANSLATORS: {origins} is one or more web addresses such as
+			// https://example.org, separated by commas; {domain} is the session
+			// cookie domain, or "(host-only)". Keep
+			// etherpad_session_cookie_samesite and none as they are. To frame
+			// is to show a page inside another website; the embed routes are
+			// the app's pages made for that.
 			$this->l10n->t('{origins} may frame the embed routes but is not covered by the session cookie domain {domain}. If it is on another site, the embedded pad gets no Etherpad session unless etherpad_session_cookie_samesite is set to none.'),
 			['origins' => DiagnosticText::shorten(implode(', ', $outside)), 'domain' => $domain !== '' ? $domain : '(host-only)'],
 		);
@@ -411,10 +460,18 @@ class EtherpadHealthCheckService {
 	private function overriddenSessionCookieItem(string $override, string $release): HealthCheckItem {
 		$forcedOn = $override === EtherpadReleasePolicy::OVERRIDE_YES;
 		$serverReads = $release === ''
+			// TRANSLATORS: The pad server is the Etherpad server; its release
+			// is the version of Etherpad it runs.
 			? $this->l10n->t('The pad server did not report its release.')
 			: $this->fill(
 				EtherpadReleasePolicy::allowsHttpOnly($release)
+					// TRANSLATORS: "This server" is the Etherpad server at the
+					// address tested, not Nextcloud. What automatic detection
+					// would set is an HttpOnly cookie, one that scripts in the
+					// browser cannot read.
 					? $this->l10n->t('This server reports Etherpad {release}, which reads the session server-side — automatic detection would set the same thing.')
+					// TRANSLATORS: "This server" is the Etherpad server at the
+					// address tested, not Nextcloud.
 					: $this->l10n->t('This server reports Etherpad {release}, which reads the session in the browser.'),
 				['release' => DiagnosticText::shorten($release)],
 			);
@@ -430,6 +487,7 @@ class EtherpadHealthCheckService {
 		return $this->sessionCookieItem(
 			HealthCheckItem::STATUS_WARNING,
 			$this->l10n->t('Etherpad session cookie'),
+			// TRANSLATORS: HttpOnly is the name of a cookie attribute; keep it.
 			$this->l10n->t('HttpOnly is switched on by hand. An Etherpad below 3.0 cannot read the cookie, and no protected pad will open.') . ' ' . $serverReads,
 		);
 	}
@@ -503,6 +561,8 @@ class EtherpadHealthCheckService {
 	/** Empty when no hint applies — the bare error stays in the detail field. */
 	private function hintForReason(string $reason): string {
 		return match ($reason) {
+			// TRANSLATORS: Keep APIKEY.txt, settings.json, authenticationMethod
+			// and apikey as they are.
 			self::REASON_API_KEY_REJECTED => $this->l10n->t('Hint: Etherpad rejected the API key. Check that the key matches Etherpad\'s APIKEY.txt and that Etherpad\'s settings.json has "authenticationMethod": "apikey".'),
 			self::REASON_DENIED_IN_FRONT => $this->l10n->t('Hint: The request was refused, but not with Etherpad\'s answer to a wrong key. Check the access rules of Etherpad and of any proxy or firewall in front of it, then the API key.'),
 			self::REASON_API_NOT_FOUND => $this->l10n->t('Hint: API endpoint not found. Check the API host and that the configured API version is supported by your Etherpad.'),

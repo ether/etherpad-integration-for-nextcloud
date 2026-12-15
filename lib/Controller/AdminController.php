@@ -147,6 +147,9 @@ class AdminController extends Controller {
 				// With deleting off the check deletes nothing, and says why
 				// rather than leave the count to stand unexplained.
 				'message' => $result['deleting']
+					// TRANSLATORS: Answer of the "Check pending pads" button.
+					// The pads are pending, waiting for deletion, not the
+					// check.
 					? $this->l10n->t('Pending pad check finished.')
 					: $this->l10n->t('Deleting pads is switched off, so no pad was deleted. The files deleted for good wait for it to be switched on.'),
 				'checked' => $result['checked'],
@@ -154,6 +157,8 @@ class AdminController extends Controller {
 				'pending_delete_count' => $result['pending_delete_count'],
 			]),
 			[
+				// TRANSLATORS: Answer of the "Check pending pads" button. The
+				// pads are pending, waiting for deletion, not the check.
 				'generic' => $this->l10n->t('Pending pad check failed.'),
 				'log_message' => 'Pending pad check failed',
 			],
@@ -178,7 +183,16 @@ class AdminController extends Controller {
 				return $this->withTheList([
 					'message' => match ($outcome) {
 						null => $this->deletingOff(),
+						// TRANSLATORS: Use the same translation for the quoted
+						// "Check pending pads" as for the button of that name.
+						// A vanished file is a .pad file that is gone from
+						// Nextcloud without the app having seen it deleted.
 						ConsistencyCheckService::MARKED => $this->l10n->t('The pad of this vanished file is marked for deletion. It is deleted within minutes, or at once with "Check pending pads".'),
+						// TRANSLATORS: Ownpad is the name of another Nextcloud
+						// app; keep it. To forget a pad is what the "Forget"
+						// button does: the app takes the pad off its list and
+						// leaves it in Etherpad. Use the same word as for that
+						// button.
 						ConsistencyCheckService::PAD_STAYS => $this->l10n->t('The app does not delete this public pad, imported from a .pad file in Ownpad\'s format. Forget it instead.'),
 						default => $this->noLongerVanished(),
 					},
@@ -215,11 +229,16 @@ class AdminController extends Controller {
 					// Some of those confirmed are left - the budget ran out,
 					// before the first mark even - and none left to mark is
 					// said only of none.
+					// TRANSLATORS: Answer of the "Delete the pads of all
+					// vanished files" button. "Marked" means marked for
+					// deletion; "run it again" means press that button again.
 					$result['vanished_file_count'] > 0 && $marked < $expected => $this->l10n->t('Not every vanished file could be marked in one go. Run it again for the rest.'),
 					// All confirmed are marked, and the list is not empty:
 					// files vanished since, which the admin was not shown.
 					$result['vanished_file_count'] > 0 => $this->l10n->t('The pads of the vanished files shown are marked for deletion. More files have vanished since: check the list before deleting their pads.'),
 					$marked === 0 => $this->l10n->t('No vanished file was left to mark for deletion.'),
+					// TRANSLATORS: Use the same translation for the quoted
+					// "Check pending pads" as for the button of that name.
 					default => $this->l10n->t('The pads of the vanished files are marked for deletion. They are deleted within minutes, or at once with "Check pending pads".'),
 				}] + $result;
 			},
@@ -244,6 +263,10 @@ class AdminController extends Controller {
 				return $this->withTheList([
 					'message' => match ($outcome) {
 						ConsistencyCheckService::FORGOTTEN => $this->l10n->t('The pad stays in Etherpad, and the app no longer looks after it.'),
+						// TRANSLATORS: To forget a pad is what the "Forget"
+						// button does: the app takes the pad off its list and
+						// leaves it in Etherpad. Use the same words as for the
+						// "Forget" and "Delete" buttons.
 						ConsistencyCheckService::PROTECTED_PAD => $this->l10n->t('Only a public pad can be forgotten. Delete a protected one instead.'),
 						default => $this->noLongerVanished(),
 					},
@@ -305,6 +328,10 @@ class AdminController extends Controller {
 
 	/** The answer for a file named that is no longer vanished. */
 	private function noLongerVanished(): string {
+		// TRANSLATORS: Answer of the "Delete" and "Forget" buttons of a
+		// vanished file when the file is back or its pad was dealt with
+		// already. A vanished file is a .pad file that is gone from Nextcloud
+		// without the app having seen it deleted.
 		return $this->l10n->t('This file is no longer vanished; nothing was changed.');
 	}
 

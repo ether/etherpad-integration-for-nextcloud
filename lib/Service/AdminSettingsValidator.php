@@ -186,6 +186,10 @@ class AdminSettingsValidator {
 		$isParentDomain = str_starts_with($domain, '.');
 		$host = ltrim($domain, '.');
 		if ($host === '' || !str_contains($host, '.') || filter_var($host, FILTER_VALIDATE_IP) !== false) {
+			// TRANSLATORS: "Shared" means common to several hosts: a cookie
+			// domain such as example.org is shared by cloud.example.org and
+			// pad.example.org. It does not mean shared as in Nextcloud's
+			// sharing.
 			throw new AdminValidationException('etherpad_cookie_domain', $this->l10n->t('Cookie domain must be a valid shared hostname.'));
 		}
 

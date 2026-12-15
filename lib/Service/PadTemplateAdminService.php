@@ -72,6 +72,8 @@ class PadTemplateAdminService {
 		} catch (PadFileFormatException) {
 			// A damaged or missing frontmatter is the admin picking the wrong
 			// file, not a server fault — say so instead of answering 500.
+			// TRANSLATORS: The frontmatter is the block of metadata at the
+			// start of a .pad file.
 			throw new AdminValidationException('template', $this->l10n->t('Not a pad file: the frontmatter could not be read.'));
 		}
 		if ($pad->namesAnExternalPad()) {
@@ -133,6 +135,9 @@ class PadTemplateAdminService {
 		// The app labels its own tiles with these names.
 		foreach (PadTemplateStorage::reservedNames() as $reserved) {
 			if (strcasecmp($trimmed, $reserved) === 0) {
+				// TRANSLATORS: The tiles are the entries of the template picker
+				// shown when creating a pad; the app labels its own with fixed
+				// names.
 				throw new AdminValidationException('template', $this->l10n->t('That name is reserved for the app\'s own tiles.'));
 			}
 		}

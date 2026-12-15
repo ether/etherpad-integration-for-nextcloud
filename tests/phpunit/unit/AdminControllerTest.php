@@ -168,9 +168,22 @@ class AdminControllerTest extends TestCase {
 		$response = $this->buildController(goneFileSweep: $sweep, bindings: $bindings)->settlePending();
 
 		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+		$this->assertTrue($response->getData()['ok']);
+		$this->assertSame('Pending pad check finished.', $response->getData()['message']);
 		$this->assertSame(2, $response->getData()['checked']);
 		$this->assertSame(1, $response->getData()['settled']);
 		$this->assertSame(3, $response->getData()['pending_delete_count']);
+	}
+
+	/** A check that fails says which button it answers, not just that a request did. */
+	public function testSettlePendingSaysWhenTheCheckFailed(): void {
+		$sweep = $this->createMock(GoneFileSweep::class);
+		$sweep->method('run')->willThrowException(new \RuntimeException('database gone'));
+
+		$response = $this->buildController(goneFileSweep: $sweep)->settlePending();
+
+		$this->assertSame(Http::STATUS_INTERNAL_SERVER_ERROR, $response->getStatus());
+		$this->assertSame(['ok' => false, 'message' => 'Pending pad check failed.'], $response->getData());
 	}
 
 	/**

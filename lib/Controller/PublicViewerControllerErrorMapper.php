@@ -94,6 +94,8 @@ class PublicViewerControllerErrorMapper {
 			// either way its owner, opening it, is offered a pad.
 			$e instanceof MissingBindingException => [Http::STATUS_BAD_REQUEST, $this->l10n->t('This .pad file has no pad in this Nextcloud. Its owner can open it to restore the pad.')],
 			$e instanceof PadLostException => [Http::STATUS_BAD_REQUEST, $this->l10n->t('This pad is no longer on the Etherpad server. Its owner can open the file to make a new pad from its content.')],
+			// TRANSLATORS: The pad binding is the link between the .pad file
+			// and its pad in Etherpad.
 			$e instanceof BindingException => [Http::STATUS_BAD_REQUEST, $this->l10n->t('Pad binding is inconsistent. Please contact the share owner.')],
 			// Passes by itself, as on the signed-in side.
 			$e instanceof LockedException => [Http::STATUS_SERVICE_UNAVAILABLE, $this->l10n->t('Pad file is temporarily locked. Please retry.')],

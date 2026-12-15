@@ -146,6 +146,8 @@ class PadControllerErrorMapper {
 			// 403, not 409: nothing conflicts, the instance does not offer
 			// this import at all.
 			return $this->answer($options, $e, [
+				// TRANSLATORS: Ownpad is the name of another Nextcloud app;
+				// keep it.
 				'message' => $this->l10n->t('This file is a legacy Ownpad link to a protected pad, and importing those is disabled on this server. Please contact your administrator.'),
 			], Http::STATUS_FORBIDDEN);
 		} catch (LegacyPadCollisionException $e) {
@@ -199,6 +201,7 @@ class PadControllerErrorMapper {
 		return match ($e->reason()) {
 			ExternalPadException::INVALID_URL => $this->l10n->t('The link to the pad on another server is not a valid https address.'),
 			ExternalPadException::CREDENTIALS_IN_URL => $this->l10n->t('The link to the pad on another server must not contain a user name or password.'),
+			// TRANSLATORS: /p/ is part of the address of a pad; keep it.
 			ExternalPadException::NOT_A_PAD_URL => $this->l10n->t('The link to the pad on another server must end in /p/ and the name of the pad.'),
 			ExternalPadException::NOT_PUBLIC => $this->l10n->t('Only public pads on another server can be linked.'),
 			ExternalPadException::NO_URL => $this->l10n->t('This .pad file names a pad on another server but has no valid link to it.'),
@@ -210,6 +213,7 @@ class PadControllerErrorMapper {
 			ExternalPadException::UNREACHABLE => $this->l10n->t('The server of the pad could not be reached. Try again later.'),
 			ExternalPadException::UNTRUSTED_CERTIFICATE => $this->l10n->t('The server of the pad has no certificate this Nextcloud trusts.'),
 			ExternalPadException::REDIRECTED => $this->l10n->t('The server of the pad sent the request on elsewhere, usually to a sign-in page. Only pads that can be read without signing in can be linked.'),
+			// TRANSLATORS: {status} is the HTTP status code, such as 502.
 			ExternalPadException::HTTP_ERROR => str_replace('{status}', $e instanceof ExternalPadHttpErrorException ? (string)$e->httpStatus() : '', $this->l10n->t('The server of the pad answered with an error ({status}).')),
 			ExternalPadException::NOT_FOUND => $this->l10n->t('The pad was not found on the other server, or it cannot be exported there.'),
 			ExternalPadException::UNEXPECTED_ANSWER => $this->l10n->t('The server of the pad did not answer with the content of the pad.'),
