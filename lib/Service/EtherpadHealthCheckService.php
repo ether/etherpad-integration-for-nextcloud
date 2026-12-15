@@ -403,19 +403,12 @@ class EtherpadHealthCheckService {
 	}
 
 	/**
-	 * An embed origin the session cookie does not reach while the cookie
-	 * stays same-site. Such an origin may still be on the same site; if it is
-	 * not, the embedded pad gets no session and nothing else says why.
-	 *
-	 * The origins are the form's, and the cookie comes from the same decision
-	 * as the protected-pads line. Where that decision is not ok, the
-	 * protected-pads line already warns about the cookie domain, and
-	 * SameSite=None would not mend it, so nothing is added.
-	 *
-	 * CookieDomainPolicy::reaches() says why 'not reached' only means
-	 * 'worth checking'. Over-warning is acceptable: this asks an admin to
-	 * check, where deciding the cookie from the same comparison would need
-	 * a public suffix list.
+	 * Trusted embed origins outside the session cookie's scope while the
+	 * cookie stays same-site. Such an origin can still be on the same site,
+	 * so this only asks an admin to check; if it is not, the embedded pad
+	 * gets no session and nothing else says why. Where the cookie domain
+	 * decision is not ok, the protected-pads line already reports it, so
+	 * nothing is added.
 	 */
 	private function embedOriginNote(ValidatedAdminSettings $settings, CookieDomainDecision $cookieDomain): string {
 		$origins = $this->trustedEmbedOriginsNormalizer->parse($settings->trustedEmbedOrigins);

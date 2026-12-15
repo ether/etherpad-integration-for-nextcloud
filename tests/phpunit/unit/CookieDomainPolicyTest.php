@@ -315,7 +315,6 @@ class CookieDomainPolicyTest extends TestCase {
 		$this->assertSame(CookieDomainDecision::REASON_INVALID_HOST, $this->policy->decide('https://' . $label . 'a.example.org', 'https://pad.example.org', null)->reason);
 	}
 
-	/** Whether a domain covers an origin, on label boundaries; an empty domain covers nothing. */
 	#[DataProvider('coverage')]
 	public function testTellsWhetherADomainCoversAnOrigin(string $origin, string $domain, bool $covered): void {
 		$this->assertSame($covered, $this->policy->isCoveredBy($origin, $domain));
@@ -335,7 +334,6 @@ class CookieDomainPolicyTest extends TestCase {
 		];
 	}
 
-	/** A host-only cookie stays on the host that set it, whatever the port. */
 	#[DataProvider('reach')]
 	public function testTellsWhetherTheDecidedCookieReachesAnOrigin(string $origin, string $nextcloud, string $etherpad, ?string $configured, bool $reached): void {
 		$this->assertSame($reached, $this->policy->reaches($origin, $this->policy->decide($nextcloud, $etherpad, $configured)));

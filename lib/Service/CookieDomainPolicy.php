@@ -147,15 +147,8 @@ class CookieDomainPolicy {
 
 	/**
 	 * Whether a URL or host lies inside the cookie a decision sends: under its
-	 * domain, or, for a host-only cookie, on the Nextcloud host that sets it,
-	 * on any port. The scheme is not compared. Whether protected pads work
-	 * with that cookie is the decision's status, not this answer.
-	 *
-	 * Not a same-site test. A host inside is one site with the hosts that get
-	 * the cookie if the schemes match and no public suffix lies beneath the
-	 * cookie's domain; a port does not change the site. A host outside may
-	 * still be one, a subdomain of a host-only cookie's host for instance, and
-	 * the caller treats that as "worth checking" rather than as an answer.
+	 * domain or, for a host-only cookie, on Nextcloud's exact host. Ports and
+	 * URL schemes are ignored; Secure and SameSite are separate browser checks.
 	 */
 	public function reaches(string $urlOrHost, CookieDomainDecision $decision): bool {
 		if ($decision->effectiveDomain !== '') {
