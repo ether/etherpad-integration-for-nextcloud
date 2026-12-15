@@ -603,6 +603,111 @@ class EtherpadHealthCheckServiceTest extends TestCase {
 		self::assertStringContainsString('true', $line->detail);
 	}
 
+	/** An earlier 3.x on record, a 2.x reported now: auto could lock this 2.x out. */
+	public function testForcedOffWarnsWhileAutoCouldGoByAnEarlierRelease(): void {
+		$etherpad = $this->createMock(EtherpadClient::class);
+		$etherpad->method('detectReleaseVersion')->willReturn('2.7.3');
+
+		$line = $this->sessionCookieLine($etherpad, 'no', knownRelease: '3.3.3');
+		self::assertSame(HealthCheckItem::STATUS_WARNING, $line->status);
+		self::assertSame('Etherpad session cookie', $line->label);
+		self::assertSame('Keep etherpad_http_only_session_cookie=no for now: on auto, pads could get an HttpOnly cookie for Etherpad 3.3.3 seen earlier, though this address reports Etherpad 2.7.3, and then protected pads would not open for editing until the app reads the release again.', $line->detail);
+	}
+
+	public static function forcedOffWithNothingAutoWouldGetWrong(): iterable {
+		yield 'both allow HttpOnly' => ['3.3.3', '3.3.3', 'https://pad-api.example.test'];
+		yield 'only the address allows it' => ['2.7.3', '3.3.3', 'https://pad-api.example.test'];
+		yield 'no record' => ['', '2.7.3', 'https://pad-api.example.test'];
+		// The record is about the saved address, not the one in the form.
+		yield 'an unsaved address' => ['3.3.3', '2.7.3', 'https://old-api.example.test'];
+		yield 'a release the address does not report' => ['3.3.3', '', 'https://pad-api.example.test'];
+	}
+
+	#[DataProvider('forcedOffWithNothingAutoWouldGetWrong')]
+	public function testForcedOffStaysQuietWhenAutoCouldNotLockPadsOut(string $knownRelease, string $release, string $configuredApiHost): void {
+		$etherpad = $this->createMock(EtherpadClient::class);
+		if ($release === '') {
+			$etherpad->method('detectReleaseVersion')->willThrowException(new \RuntimeException('no answer'));
+		} else {
+			$etherpad->method('detectReleaseVersion')->willReturn($release);
+		}
+
+		$line = $this->sessionCookieLine($etherpad, 'no', knownRelease: $knownRelease, configuredApiHost: $configuredApiHost);
+		self::assertSame(HealthCheckItem::STATUS_OK, $line->status);
+		self::assertStringStartsWith('Session cookie readable by scripts (set by hand;', $line->label);
+	}
+
+	public static function plainHttpAddresses(): iterable {
+		yield 'an address on the LAN' => ['http://192.168.1.10'];
+		yield 'a host with a path' => ['http://cloud.example.org/nextcloud'];
+		// Names outside localhost resolve wherever DNS says, however they look.
+		yield 'a loopback address as a label' => ['http://127.0.0.1.nip.io'];
+		yield 'localhost as a label' => ['http://localhost.example.org'];
+		yield 'a name ending in localhost' => ['http://mylocalhost'];
+	}
+
+	/** The release is not probed: nothing it says helps while the cookie is refused. */
+	#[DataProvider('plainHttpAddresses')]
+	public function testPlainHttpWarnsThatBrowsersRefuseTheCookie(string $nextcloudUrl): void {
+		$etherpad = $this->createMock(EtherpadClient::class);
+		$etherpad->expects(self::never())->method('detectReleaseVersion');
+
+		$line = $this->sessionCookieLine($etherpad, nextcloudUrl: $nextcloudUrl);
+		self::assertSame(HealthCheckItem::STATUS_WARNING, $line->status);
+		self::assertSame('Etherpad session cookie', $line->label);
+		self::assertSame('Nextcloud reports its address as ' . $nextcloudUrl . '. Over plain HTTP, browsers refuse the Secure session cookie and protected pads will not open for editing. Serve Nextcloud over HTTPS; if an HTTPS proxy already does, set overwriteprotocol to https.', $line->detail);
+	}
+
+	public static function addressesSomeBrowserTakesTheCookieFrom(): iterable {
+		yield 'localhost with a port' => ['http://localhost:8080'];
+		yield 'localhost in capitals' => ['http://LocalHost'];
+		yield 'IPv4 loopback' => ['http://127.0.0.1'];
+		yield 'another IPv4 loopback address' => ['http://127.0.0.2:8080'];
+		yield 'IPv6 loopback' => ['http://[::1]'];
+		yield 'IPv6 loopback in full' => ['http://[0:0:0:0:0:0:0:1]'];
+		yield 'a name under localhost' => ['http://cloud.localhost'];
+		yield 'HTTPS' => ['https://192.168.1.10'];
+	}
+
+	#[DataProvider('addressesSomeBrowserTakesTheCookieFrom')]
+	public function testPlainHttpIsNotNamedWhereSomeBrowserKeepsTheCookie(string $nextcloudUrl): void {
+		$etherpad = $this->createMock(EtherpadClient::class);
+		$etherpad->method('detectReleaseVersion')->willReturn('2.7.3');
+
+		$line = $this->sessionCookieLine($etherpad, knownRelease: '2.7.3', nextcloudUrl: $nextcloudUrl);
+		self::assertSame(HealthCheckItem::STATUS_OK, $line->status);
+		self::assertSame('Session cookie readable by scripts (Etherpad 2.7.3)', $line->label);
+	}
+
+	public function testPlainHttpIsNotNamedWhileProtectedPadsAreOff(): void {
+		$etherpad = $this->createMock(EtherpadClient::class);
+
+		$line = $this->sessionCookieLine($etherpad, nextcloudUrl: 'http://192.168.1.10', settings: $this->settings(enableProtectedPads: false));
+		self::assertSame(HealthCheckItem::STATUS_SKIPPED, $line->status);
+	}
+
+	/** It comes first: the lockout, a forced HttpOnly and the embed note are all moot. */
+	public function testPlainHttpOutranksTheRestOfTheLine(): void {
+		$etherpad = $this->createMock(EtherpadClient::class);
+		$etherpad->method('detectReleaseVersion')->willReturn('2.7.3');
+		$http = 'Nextcloud reports its address as http://cloud.example.test. Over plain HTTP,';
+
+		$lockout = $this->sessionCookieLine($etherpad, knownRelease: '3.3.3', nextcloudUrl: 'http://cloud.example.test');
+		self::assertStringStartsWith($http, $lockout->detail);
+
+		$forced = $this->sessionCookieLine($etherpad, 'yes', nextcloudUrl: 'http://cloud.example.test');
+		self::assertStringStartsWith($http, $forced->detail);
+
+		$embedded = $this->sessionCookieLine(
+			$etherpad,
+			knownRelease: '2.7.3',
+			nextcloudUrl: 'http://cloud.example.test',
+			settings: $this->settings(trustedEmbedOrigins: 'https://partner.example.com'),
+		);
+		self::assertStringStartsWith($http, $embedded->detail);
+		self::assertStringNotContainsString('Trusted embed origins', $embedded->detail);
+	}
+
 	/**
 	 * The base URL row does real I/O, so every case here stubs it. Its own
 	 * behaviour is covered in BaseUrlReachabilityCheckTest.

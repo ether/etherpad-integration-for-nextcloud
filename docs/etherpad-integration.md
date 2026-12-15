@@ -100,7 +100,14 @@ a cookie and takes away again: [sessions.md](sessions.md). What follows is how t
 cookie has to be set up.
 
 - Name: `sessionID`
-- `secure: true`
+- `secure: true`, so Nextcloud has to be served over HTTPS: browsers refuse a
+  `Secure` cookie from a plain-HTTP response; only some, such as Chrome and
+  Firefox, accept one from a loopback host. While protected pads are on, the
+  connection test warns about plain HTTP on any other host, and that warning
+  is then all its session cookie line says. It goes by the address Nextcloud
+  reports for the admin's own request: behind an HTTPS proxy without
+  `overwriteprotocol` that is `http://`, and the line warns although pads
+  open.
 - `samesite: Lax`
 - `http_only`: depends on the Etherpad release, see below
 - Domain: `etherpad_cookie_domain` and `etherpad_cookie_domain_configured` in `docs/api-reference.md` ("App Config Keys") say which one, and when there is none
@@ -109,10 +116,11 @@ cookie has to be set up.
 
 Nextcloud and Etherpad have to share a registrable domain for a protected
 pad to work at all – a browser rejects a `Set-Cookie` whose `Domain=` is not
-a suffix of the host that set it. So the pad iframe is a same-site
-subresource, `Lax` covers it, and a foreign page that frames a pad URL gets
-no session cookie with it: the pad renders unauthenticated instead of as the
-visiting user.
+a suffix of the host that set it. In Chrome they also have to share the
+scheme: a page on plain HTTP and a pad on HTTPS are different sites there,
+even on one host. So the pad iframe is a same-site subresource, `Lax` covers
+it, and a foreign page that frames a pad URL gets no session cookie with it:
+the pad renders unauthenticated instead of as the visiting user.
 
 `Strict` is deliberately not used: it would also withhold the cookie from a
 top-level navigation, so a pad link in an email would open unauthenticated.
@@ -168,6 +176,9 @@ together with the API host it was read from. Not knowing means a readable cookie
 The connection test in the admin settings shows which release was found and
 what the cookie will be, and warns when the two have drifted apart — which
 is what a downgrade looks like from the outside.
+While `etherpad_http_only_session_cookie` is `no`, it also warns when going
+back to `auto` could give pads an `HttpOnly` cookie by a 3.x read earlier for
+the saved address, though that address now reports an older release.
 
 App config keys. `etherpad_http_only_session_cookie` and
 `etherpad_session_cookie_samesite` are the two an admin sets; the rest is
