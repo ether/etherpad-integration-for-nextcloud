@@ -354,9 +354,8 @@ solely by the separate external-pad policy, not by these two settings.
 
       `session_cookie` reaches out as well: it reads Etherpad's `/health` for
       the release the cookie decision depends on. It does not when the line
-      is settled without it: protected pads off, Nextcloud on plain HTTP (but
-      for `SameSite=None` on a loopback host), or an unrecognised
-      `etherpad_http_only_session_cookie`.
+      is settled without it: protected pads off, Nextcloud on plain HTTP off a
+      loopback host, or an unrecognised `etherpad_http_only_session_cookie`.
 
       The line is never an error. Nextcloud may be unable to reach the public
       URL by design (split-horizon DNS, egress firewall), and a blocked local

@@ -187,10 +187,22 @@ class EtherpadHealthCheckService {
 			);
 		}
 
-		// Nothing else on the line matters while the cookie never reaches the pad.
-		$missed = $this->whyTheCookieMissesThePad($settings, $cookieDomain, $nextcloudUrl);
-		if ($missed !== '') {
-			return $this->sessionCookieItem(HealthCheckItem::STATUS_WARNING, $this->l10n->t('Etherpad session cookie'), $missed);
+		// Nothing else on the line matters while no browser keeps the cookie.
+		if ($this->refusesSecureCookie($nextcloudUrl, $cookieDomain->nextcloudHost)) {
+			return $this->sessionCookieItem(
+				HealthCheckItem::STATUS_WARNING,
+				$this->l10n->t('Etherpad session cookie'),
+				$this->fill(
+					// TRANSLATORS: {url} is the address Nextcloud reports for
+					// itself, such as http://cloud.example.org. Secure is the
+					// name of a cookie attribute; keep it. Keep overwriteprotocol
+					// and https as they are: a Nextcloud setting and its value.
+					// Opening for editing is the open that needs an Etherpad
+					// session; readers still see the pad.
+					$this->l10n->t('Nextcloud reports its address as {url}. Over plain HTTP, browsers refuse the Secure session cookie and protected pads will not open for editing. Serve Nextcloud over HTTPS; if an HTTPS proxy already does, set overwriteprotocol to https.'),
+					['url' => $nextcloudUrl],
+				),
+			);
 		}
 
 		return $this->withCrossSiteNote(
@@ -199,43 +211,9 @@ class EtherpadHealthCheckService {
 		);
 	}
 
-	/** Why no browser gets the session cookie to the pad, or ''. */
-	private function whyTheCookieMissesThePad(ValidatedAdminSettings $settings, CookieDomainDecision $cookieDomain, string $nextcloudUrl): string {
-		if ($this->refusesSecureCookie($nextcloudUrl, $cookieDomain->nextcloudHost)) {
-			return $this->fill(
-				// TRANSLATORS: {url} is the address Nextcloud reports for
-				// itself, such as http://cloud.example.org. Secure is the name
-				// of a cookie attribute; keep it. Keep overwriteprotocol and
-				// https as they are: a Nextcloud setting and its value. Opening
-				// for editing is the open that needs an Etherpad session;
-				// readers still see the pad.
-				$this->l10n->t('Nextcloud reports its address as {url}. Over plain HTTP, browsers refuse the Secure session cookie and protected pads will not open for editing. Serve Nextcloud over HTTPS; if an HTTPS proxy already does, set overwriteprotocol to https.'),
-				['url' => $nextcloudUrl],
-			);
-		}
-
-		// Different schemes are different sites, even on one host, so a
-		// same-site cookie stays on the Nextcloud page. Only SameSite=None
-		// lets it cross, which crossSiteNote() reports.
-		if (parse_url($nextcloudUrl, PHP_URL_SCHEME) !== parse_url($settings->etherpadHost, PHP_URL_SCHEME)
-			&& $this->padSessionService->sameSiteMode() !== PadSessionService::SAME_SITE_NONE) {
-			return $this->fill(
-				// TRANSLATORS: {url} is the address Nextcloud reports for
-				// itself, {etherpad} the Etherpad address pads open in the
-				// browser. The scheme is how an address begins, http:// or
-				// https://. Opening for editing is the open that needs an
-				// Etherpad session; readers still see the pad.
-				$this->l10n->t('Nextcloud reports its address as {url}, but Etherpad is at {etherpad}. With different schemes browsers treat them as different sites, so the session cookie does not reach the pad and protected pads will not open for editing. Serve both over HTTPS.'),
-				['url' => $nextcloudUrl, 'etherpad' => $settings->etherpadHost],
-			);
-		}
-
-		return '';
-	}
-
 	/**
 	 * Whether every browser refuses a Secure cookie from this address: plain
-	 * HTTP off loopback. On loopback some accept one.
+	 * HTTP off loopback. On loopback some accept one, so the line stays quiet.
 	 */
 	private function refusesSecureCookie(string $nextcloudUrl, string $nextcloudHost): bool {
 		if (parse_url($nextcloudUrl, PHP_URL_SCHEME) !== 'http') {

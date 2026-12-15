@@ -657,44 +657,21 @@ class EtherpadHealthCheckServiceTest extends TestCase {
 		self::assertSame('Nextcloud reports its address as ' . $nextcloudUrl . '. Over plain HTTP, browsers refuse the Secure session cookie and protected pads will not open for editing. Serve Nextcloud over HTTPS; if an HTTPS proxy already does, set overwriteprotocol to https.', $line->detail);
 	}
 
-	public static function loopbackAddresses(): iterable {
+	public static function addressesSomeBrowserTakesTheCookieFrom(): iterable {
 		yield 'localhost with a port' => ['http://localhost:8080'];
 		yield 'localhost in capitals' => ['http://LocalHost'];
 		yield 'IPv4 loopback' => ['http://127.0.0.1'];
 		yield 'IPv6 loopback' => ['http://[::1]'];
 		yield 'a name under localhost' => ['http://cloud.localhost'];
+		yield 'HTTPS' => ['https://192.168.1.10'];
 	}
 
-	/**
-	 * Some browsers keep the cookie from loopback, but a same-site one does
-	 * not go from that page to the pad, which is always HTTPS.
-	 */
-	#[DataProvider('loopbackAddresses')]
-	public function testPlainHttpOnLoopbackWarnsThatTheCookieStaysBehind(string $nextcloudUrl): void {
-		$etherpad = $this->createMock(EtherpadClient::class);
-		$etherpad->expects(self::never())->method('detectReleaseVersion');
-
-		$line = $this->sessionCookieLine($etherpad, nextcloudUrl: $nextcloudUrl);
-		self::assertSame(HealthCheckItem::STATUS_WARNING, $line->status);
-		self::assertSame('Etherpad session cookie', $line->label);
-		self::assertSame('Nextcloud reports its address as ' . $nextcloudUrl . ', but Etherpad is at https://pad.example.test. With different schemes browsers treat them as different sites, so the session cookie does not reach the pad and protected pads will not open for editing. Serve both over HTTPS.', $line->detail);
-	}
-
-	/** With SameSite=None it does, in a browser that kept it. */
-	#[DataProvider('loopbackAddresses')]
-	public function testPlainHttpOnLoopbackIsLeftToTheNoteOnSameSiteNone(string $nextcloudUrl): void {
+	#[DataProvider('addressesSomeBrowserTakesTheCookieFrom')]
+	public function testPlainHttpIsNotNamedWhereSomeBrowserKeepsTheCookie(string $nextcloudUrl): void {
 		$etherpad = $this->createMock(EtherpadClient::class);
 		$etherpad->method('detectReleaseVersion')->willReturn('2.7.3');
 
-		$line = $this->sessionCookieLine($etherpad, knownRelease: '2.7.3', sameSiteSetting: 'none', nextcloudUrl: $nextcloudUrl);
-		self::assertStringStartsWith('Session cookie readable by scripts (Etherpad 2.7.3). The session cookie is also sent to other sites (SameSite=None)', $line->detail);
-	}
-
-	public function testHttpsOnBothSidesIsNotNamed(): void {
-		$etherpad = $this->createMock(EtherpadClient::class);
-		$etherpad->method('detectReleaseVersion')->willReturn('2.7.3');
-
-		$line = $this->sessionCookieLine($etherpad, knownRelease: '2.7.3', nextcloudUrl: 'https://192.168.1.10');
+		$line = $this->sessionCookieLine($etherpad, knownRelease: '2.7.3', nextcloudUrl: $nextcloudUrl);
 		self::assertSame(HealthCheckItem::STATUS_OK, $line->status);
 		self::assertSame('Session cookie readable by scripts (Etherpad 2.7.3)', $line->label);
 	}
