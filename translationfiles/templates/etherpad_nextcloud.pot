@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Nextcloud 3.14159\n"
 "Report-Msgid-Bugs-To: translations\\@example.com\n"
-"POT-Creation-Date: 2026-12-15 16:18+0100\n"
+"POT-Creation-Date: 2026-12-15 16:38+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -866,21 +866,21 @@ msgstr ""
 
 #. TRANSLATORS: Title of a line of the connection test about
 #. the cookie that lets a browser open protected pads.
-#: lib/Service/EtherpadHealthCheckService.php:194
-#: lib/Service/EtherpadHealthCheckService.php:236
-#: lib/Service/EtherpadHealthCheckService.php:339
-#: lib/Service/EtherpadHealthCheckService.php:534
-#: lib/Service/EtherpadHealthCheckService.php:604
+#: lib/Service/EtherpadHealthCheckService.php:193
+#: lib/Service/EtherpadHealthCheckService.php:258
+#: lib/Service/EtherpadHealthCheckService.php:361
+#: lib/Service/EtherpadHealthCheckService.php:557
+#: lib/Service/EtherpadHealthCheckService.php:627
 msgid "Etherpad session cookie"
 msgstr ""
 
 #. TRANSLATORS: {url} is the address Nextcloud reports for
-#. itself, such as http://cloud.example.org. Secure is the
-#. name of a cookie attribute; keep it. Keep overwriteprotocol
-#. and https as they are: a Nextcloud setting and its value.
-#. Opening for editing is the open that needs an Etherpad
-#. session; readers still see the pad.
-#: lib/Service/EtherpadHealthCheckService.php:202
+#. itself, such as http://cloud.example.org. Secure is the name
+#. of a cookie attribute; keep it. Keep overwriteprotocol and
+#. https as they are: a Nextcloud setting and its value. Opening
+#. for editing is the open that needs an Etherpad session;
+#. readers still see the pad.
+#: lib/Service/EtherpadHealthCheckService.php:212
 msgid ""
 "Nextcloud reports its address as {url}. Over plain HTTP, browsers refuse the "
 "Secure session cookie and protected pads will not open for editing. Serve "
@@ -888,25 +888,38 @@ msgid ""
 "to https."
 msgstr ""
 
+#. TRANSLATORS: {url} is the address Nextcloud reports for
+#. itself, {etherpad} the Etherpad address pads open in the
+#. browser. The scheme is how an address begins, http:// or
+#. https://. Opening for editing is the open that needs an
+#. Etherpad session; readers still see the pad.
+#: lib/Service/EtherpadHealthCheckService.php:228
+msgid ""
+"Nextcloud reports its address as {url}, but Etherpad is at {etherpad}. With "
+"different schemes browsers treat them as different sites, so the session "
+"cookie does not reach the pad and protected pads will not open for editing. "
+"Serve both over HTTPS."
+msgstr ""
+
 #. TRANSLATORS: {value} is what the app setting
 #. etherpad_http_only_session_cookie holds. Keep auto, yes
 #. and no in English: they are the values it takes. The
 #. release is the Etherpad version, which then decides how
 #. the cookie is sent.
-#: lib/Service/EtherpadHealthCheckService.php:243
+#: lib/Service/EtherpadHealthCheckService.php:265
 msgid ""
 "\"{value}\" is not one of auto, yes or no, so it is being ignored and the "
 "release decides. Set one of those three, or remove the setting."
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:282
+#: lib/Service/EtherpadHealthCheckService.php:304
 msgid "Session cookie: readable by scripts"
 msgstr ""
 
 #. TRANSLATORS: /health is a path on the Etherpad server; keep
 #. it. The release is the version of Etherpad. "Left readable"
 #. means that scripts in the browser can still read the cookie.
-#: lib/Service/EtherpadHealthCheckService.php:286
+#: lib/Service/EtherpadHealthCheckService.php:308
 msgid ""
 "The Etherpad release could not be read from /health, so the cookie is left "
 "readable."
@@ -919,7 +932,7 @@ msgstr ""
 #. attribute; keep it. A release that allows HttpOnly
 #. reads the session server-side; one that rules it out
 #. reads the cookie in the browser.
-#: lib/Service/EtherpadHealthCheckService.php:303
+#: lib/Service/EtherpadHealthCheckService.php:325
 msgid ""
 "Session cookie: Etherpad {release} at this unsaved address allows HttpOnly"
 msgstr ""
@@ -931,7 +944,7 @@ msgstr ""
 #. attribute; keep it. A release that allows HttpOnly
 #. reads the session server-side; one that rules it out
 #. reads the cookie in the browser.
-#: lib/Service/EtherpadHealthCheckService.php:311
+#: lib/Service/EtherpadHealthCheckService.php:333
 msgid ""
 "Session cookie: Etherpad {release} at this unsaved address rules out HttpOnly"
 msgstr ""
@@ -943,7 +956,7 @@ msgstr ""
 #. pad is next opened for editing. Opening for editing is
 #. the open that needs an Etherpad session; readers still
 #. see the pad.
-#: lib/Service/EtherpadHealthCheckService.php:329
+#: lib/Service/EtherpadHealthCheckService.php:351
 msgid ""
 "Session cookie decided when a protected pad is next opened for editing "
 "(Etherpad {release})"
@@ -957,7 +970,7 @@ msgstr ""
 #. keep it. Keep etherpad_http_only_session_cookie=no as
 #. it is. Opening for editing is the open that needs an
 #. Etherpad session; readers still see the pad.
-#: lib/Service/EtherpadHealthCheckService.php:350
+#: lib/Service/EtherpadHealthCheckService.php:372
 msgid ""
 "Pads get an HttpOnly cookie for Etherpad {known} seen earlier, but this "
 "address reports Etherpad {release}, which reads the cookie in the browser. "
@@ -971,7 +984,7 @@ msgstr ""
 #. version it reports now, {known} the one the app saw
 #. earlier. A script-readable cookie is one that scripts
 #. in the browser can read.
-#: lib/Service/EtherpadHealthCheckService.php:356
+#: lib/Service/EtherpadHealthCheckService.php:378
 msgid ""
 "This address reports Etherpad {release}, which reads the session server-"
 "side, but pads still get a script-readable cookie for Etherpad {known} seen "
@@ -980,18 +993,18 @@ msgstr ""
 
 #. TRANSLATORS: "Kept from scripts" means that scripts in
 #. the browser cannot read the cookie.
-#: lib/Service/EtherpadHealthCheckService.php:368
+#: lib/Service/EtherpadHealthCheckService.php:390
 msgid "Session cookie kept from scripts (Etherpad {release})"
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:369
+#: lib/Service/EtherpadHealthCheckService.php:391
 msgid "Session cookie readable by scripts (Etherpad {release})"
 msgstr ""
 
 #. TRANSLATORS: {value} is what the app setting
 #. etherpad_session_cookie_samesite holds. Keep lax and none in
 #. English: they are the values it takes.
-#: lib/Service/EtherpadHealthCheckService.php:415
+#: lib/Service/EtherpadHealthCheckService.php:437
 msgid ""
 "\"{value}\" is not one of lax or none, so the session cookie stays same-"
 "site. Set one of those two, or remove the setting."
@@ -1000,7 +1013,7 @@ msgstr ""
 #. TRANSLATORS: Keep SameSite=None and REMOTE_USER as they are. To frame
 #. is to show a page inside another website; the embed routes are the
 #. app's pages made for that.
-#: lib/Service/EtherpadHealthCheckService.php:427
+#: lib/Service/EtherpadHealthCheckService.php:449
 msgid ""
 "The session cookie is also sent to other sites (SameSite=None), set by hand "
 "so a foreign site can frame the embed routes. It only works where Nextcloud "
@@ -1010,7 +1023,7 @@ msgstr ""
 
 #. TRANSLATORS: {samesite} is Lax or Strict, a value of the
 #. SameSite cookie attribute; keep it.
-#: lib/Service/EtherpadHealthCheckService.php:433
+#: lib/Service/EtherpadHealthCheckService.php:455
 msgid ""
 "Nextcloud sends its own session cookie as {samesite}, so a cross-site frame "
 "is not logged in through it."
@@ -1025,7 +1038,7 @@ msgstr ""
 #. intranet.example.org share it. Use the same term as in the
 #. hint of the Trusted embed origins field. Keep
 #. etherpad_session_cookie_samesite=none as it is.
-#: lib/Service/EtherpadHealthCheckService.php:476
+#: lib/Service/EtherpadHealthCheckService.php:498
 msgid ""
 "Trusted embed origins outside the session cookie domain {domain}: {origins}. "
 "Pads embedded on another registrable domain get no Etherpad session unless "
@@ -1042,7 +1055,7 @@ msgstr ""
 #. it. Use the same term as in the hint of the Trusted embed
 #. origins field. Keep etherpad_session_cookie_samesite=none as
 #. it is.
-#: lib/Service/EtherpadHealthCheckService.php:490
+#: lib/Service/EtherpadHealthCheckService.php:512
 msgid ""
 "Trusted embed origins not covered by the host-only session cookie: "
 "{origins}. Pads embedded on another registrable domain get no Etherpad "
@@ -1058,18 +1071,18 @@ msgstr ""
 #. HttpOnly is the name of a cookie attribute; keep it.
 #. Opening for editing is the open that needs an Etherpad
 #. session; readers still see the pad.
-#: lib/Service/EtherpadHealthCheckService.php:545
+#: lib/Service/EtherpadHealthCheckService.php:568
 msgid ""
-"Keep etherpad_http_only_session_cookie=no for now: on auto, pads would get "
+"Keep etherpad_http_only_session_cookie=no for now: on auto, pads could get "
 "an HttpOnly cookie for Etherpad {known} seen earlier, though this address "
-"reports Etherpad {release}, and protected pads would not open for editing "
-"until the app reads the release again."
+"reports Etherpad {release}, and then protected pads would not open for "
+"editing until the app reads the release again."
 msgstr ""
 
 #. TRANSLATORS: "Set by hand" means that the app setting
 #. etherpad_http_only_session_cookie is no. The address
 #. tested did not report its Etherpad version.
-#: lib/Service/EtherpadHealthCheckService.php:558
+#: lib/Service/EtherpadHealthCheckService.php:581
 msgid ""
 "Session cookie readable by scripts (set by hand; Etherpad release unknown)"
 msgstr ""
@@ -1081,7 +1094,7 @@ msgstr ""
 #. A release that allows HttpOnly reads the session
 #. server-side; one that rules it out reads the cookie
 #. in the browser.
-#: lib/Service/EtherpadHealthCheckService.php:567
+#: lib/Service/EtherpadHealthCheckService.php:590
 msgid ""
 "Session cookie readable by scripts (set by hand; Etherpad {release} allows "
 "HttpOnly)"
@@ -1094,7 +1107,7 @@ msgstr ""
 #. A release that allows HttpOnly reads the session
 #. server-side; one that rules it out reads the cookie
 #. in the browser.
-#: lib/Service/EtherpadHealthCheckService.php:578
+#: lib/Service/EtherpadHealthCheckService.php:601
 msgid ""
 "Session cookie readable by scripts (set by hand; Etherpad {release} rules "
 "out HttpOnly)"
@@ -1102,14 +1115,14 @@ msgstr ""
 
 #. TRANSLATORS: "This address" is the Etherpad address tested. The
 #. release is the version of Etherpad.
-#: lib/Service/EtherpadHealthCheckService.php:588
+#: lib/Service/EtherpadHealthCheckService.php:611
 msgid "This address did not report an Etherpad release."
 msgstr ""
 
 #. TRANSLATORS: "This address" is the Etherpad address
 #. tested. HttpOnly is the name of a cookie attribute; keep
 #. it.
-#: lib/Service/EtherpadHealthCheckService.php:594
+#: lib/Service/EtherpadHealthCheckService.php:617
 msgid ""
 "This address reports Etherpad {release}, which reads the session server-side "
 "and allows HttpOnly."
@@ -1118,7 +1131,7 @@ msgstr ""
 #. TRANSLATORS: "This address" is the Etherpad address
 #. tested. HttpOnly is the name of a cookie attribute; keep
 #. it.
-#: lib/Service/EtherpadHealthCheckService.php:598
+#: lib/Service/EtherpadHealthCheckService.php:621
 msgid ""
 "This address reports Etherpad {release}, which reads the session in the "
 "browser and rules out HttpOnly."
@@ -1127,7 +1140,7 @@ msgstr ""
 #. TRANSLATORS: HttpOnly is the name of a cookie attribute; keep it.
 #. Opening for editing is the open that needs an Etherpad session;
 #. readers still see the pad.
-#: lib/Service/EtherpadHealthCheckService.php:608
+#: lib/Service/EtherpadHealthCheckService.php:631
 msgid ""
 "HttpOnly is switched on by hand. An Etherpad below 3.0 cannot read the "
 "cookie, and no protected pad will open for editing."
@@ -1135,61 +1148,61 @@ msgstr ""
 
 #. TRANSLATORS: Keep APIKEY.txt, settings.json, authenticationMethod
 #. and apikey as they are.
-#: lib/Service/EtherpadHealthCheckService.php:683
+#: lib/Service/EtherpadHealthCheckService.php:706
 msgid ""
 "Hint: Etherpad rejected the API key. Check that the key matches Etherpad's "
 "APIKEY.txt and that Etherpad's settings.json has \"authenticationMethod\": "
 "\"apikey\"."
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:684
+#: lib/Service/EtherpadHealthCheckService.php:707
 msgid ""
 "Hint: The request was refused, but not with Etherpad's answer to a wrong "
 "key. Check the access rules of Etherpad and of any proxy or firewall in "
 "front of it, then the API key."
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:685
+#: lib/Service/EtherpadHealthCheckService.php:708
 msgid ""
 "Hint: API endpoint not found. Check the API host and that the configured API "
 "version is supported by your Etherpad."
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:686
+#: lib/Service/EtherpadHealthCheckService.php:709
 msgid "Hint: Etherpad returned a server error. Check the Etherpad server logs."
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:687
+#: lib/Service/EtherpadHealthCheckService.php:710
 msgid ""
 "Hint: The configured Etherpad host did not resolve. Check the hostname for "
 "typos and that DNS reaches it from this server."
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:688
+#: lib/Service/EtherpadHealthCheckService.php:711
 msgid ""
 "Hint: Connection refused. Etherpad does not appear to be running on the "
 "configured host and port."
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:689
+#: lib/Service/EtherpadHealthCheckService.php:712
 msgid ""
 "Hint: Connection timed out. Check that this server can reach the Etherpad "
 "host (firewall, network)."
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:690
+#: lib/Service/EtherpadHealthCheckService.php:713
 msgid ""
 "Hint: TLS handshake failed. Check the Etherpad certificate and that the "
 "configured URL uses the right scheme."
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:691
+#: lib/Service/EtherpadHealthCheckService.php:714
 msgid ""
 "Hint: Could not reach Etherpad. Check the API host and that this server can "
 "connect to it."
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:692
+#: lib/Service/EtherpadHealthCheckService.php:715
 msgid ""
 "Hint: Etherpad returned non-JSON. Likely a reverse proxy or HTML error page "
 "in front of the API host."

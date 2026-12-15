@@ -102,8 +102,10 @@ cookie has to be set up.
 - Name: `sessionID`
 - `secure: true`, so Nextcloud has to be served over HTTPS: browsers refuse a
   `Secure` cookie from a plain-HTTP response; only some, such as Chrome and
-  Firefox, accept one from a loopback host. The connection test warns about
-  plain HTTP on any other host.
+  Firefox, accept one from a loopback host, and `Lax` keeps it from the HTTPS
+  pad there (see below). While protected pads are on, the connection test
+  warns where no browser gets the cookie to the pad, and that warning is
+  then all its session cookie line says.
 - `samesite: Lax`
 - `http_only`: depends on the Etherpad release, see below
 - Domain: `etherpad_cookie_domain` and `etherpad_cookie_domain_configured` in `docs/api-reference.md` ("App Config Keys") say which one, and when there is none
@@ -112,10 +114,11 @@ cookie has to be set up.
 
 Nextcloud and Etherpad have to share a registrable domain for a protected
 pad to work at all – a browser rejects a `Set-Cookie` whose `Domain=` is not
-a suffix of the host that set it. So the pad iframe is a same-site
-subresource, `Lax` covers it, and a foreign page that frames a pad URL gets
-no session cookie with it: the pad renders unauthenticated instead of as the
-visiting user.
+a suffix of the host that set it. They also have to share the scheme: a
+page on plain HTTP and a pad on HTTPS are different sites, even on one host.
+So the pad iframe is a same-site subresource, `Lax` covers it, and a foreign
+page that frames a pad URL gets no session cookie with it: the pad renders
+unauthenticated instead of as the visiting user.
 
 `Strict` is deliberately not used: it would also withhold the cookie from a
 top-level navigation, so a pad link in an email would open unauthenticated.

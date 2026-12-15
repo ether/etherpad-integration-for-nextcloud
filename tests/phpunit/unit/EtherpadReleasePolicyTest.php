@@ -337,28 +337,6 @@ class EtherpadReleasePolicyTest extends TestCase {
 	}
 
 	/**
-	 * `freshRelease()` is what "auto" takes without asking: it has to end
-	 * at the second the open path asks again, while the release is still
-	 * known for hours after.
-	 */
-	public function testFreshReleaseEndsWhereTheOpenPathAsksAgain(): void {
-		$client = $this->createMock(EtherpadClient::class);
-		$client->expects(self::never())->method('detectReleaseVersion');
-		$policy = $this->policy($client);
-
-		$this->store(host: 'https://pad.example.test', release: '3.3.3', checkedAt: $this->clock->getTime() - 3599);
-		self::assertSame('3.3.3', $policy->freshRelease('https://pad.example.test'));
-		self::assertSame('', $policy->freshRelease('https://other.pad.test'));
-
-		$this->store(host: 'https://pad.example.test', release: '3.3.3', checkedAt: $this->clock->getTime() - 3600);
-		self::assertSame('', $policy->freshRelease('https://pad.example.test'));
-		self::assertSame('3.3.3', $policy->knownRelease('https://pad.example.test'));
-
-		$this->store(host: 'https://pad.example.test', release: '3.3.3', checkedAt: $this->clock->getTime() + 60);
-		self::assertSame('', $policy->freshRelease('https://pad.example.test'));
-	}
-
-	/**
 	 * An encoding failure must not read as a successful write. `''` decodes
 	 * to no record at all, so nothing would ever be cached and nothing
 	 * would ever back off — every protected open probing /health again,

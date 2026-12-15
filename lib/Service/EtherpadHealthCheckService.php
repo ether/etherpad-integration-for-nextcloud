@@ -187,22 +187,10 @@ class EtherpadHealthCheckService {
 			);
 		}
 
-		// Nothing else on the line matters while no browser keeps the cookie.
-		if ($this->refusesSecureCookie($nextcloudUrl, $cookieDomain->nextcloudHost)) {
-			return $this->sessionCookieItem(
-				HealthCheckItem::STATUS_WARNING,
-				$this->l10n->t('Etherpad session cookie'),
-				$this->fill(
-					// TRANSLATORS: {url} is the address Nextcloud reports for
-					// itself, such as http://cloud.example.org. Secure is the
-					// name of a cookie attribute; keep it. Keep overwriteprotocol
-					// and https as they are: a Nextcloud setting and its value.
-					// Opening for editing is the open that needs an Etherpad
-					// session; readers still see the pad.
-					$this->l10n->t('Nextcloud reports its address as {url}. Over plain HTTP, browsers refuse the Secure session cookie and protected pads will not open for editing. Serve Nextcloud over HTTPS; if an HTTPS proxy already does, set overwriteprotocol to https.'),
-					['url' => $nextcloudUrl],
-				),
-			);
+		// Nothing else on the line matters while the cookie never reaches the pad.
+		$missed = $this->whyTheCookieMissesThePad($settings, $cookieDomain, $nextcloudUrl);
+		if ($missed !== '') {
+			return $this->sessionCookieItem(HealthCheckItem::STATUS_WARNING, $this->l10n->t('Etherpad session cookie'), $missed);
 		}
 
 		return $this->withCrossSiteNote(
@@ -211,9 +199,43 @@ class EtherpadHealthCheckService {
 		);
 	}
 
+	/** Why no browser gets the session cookie to the pad, or ''. */
+	private function whyTheCookieMissesThePad(ValidatedAdminSettings $settings, CookieDomainDecision $cookieDomain, string $nextcloudUrl): string {
+		if ($this->refusesSecureCookie($nextcloudUrl, $cookieDomain->nextcloudHost)) {
+			return $this->fill(
+				// TRANSLATORS: {url} is the address Nextcloud reports for
+				// itself, such as http://cloud.example.org. Secure is the name
+				// of a cookie attribute; keep it. Keep overwriteprotocol and
+				// https as they are: a Nextcloud setting and its value. Opening
+				// for editing is the open that needs an Etherpad session;
+				// readers still see the pad.
+				$this->l10n->t('Nextcloud reports its address as {url}. Over plain HTTP, browsers refuse the Secure session cookie and protected pads will not open for editing. Serve Nextcloud over HTTPS; if an HTTPS proxy already does, set overwriteprotocol to https.'),
+				['url' => $nextcloudUrl],
+			);
+		}
+
+		// Different schemes are different sites, even on one host, so a
+		// same-site cookie stays on the Nextcloud page. Only SameSite=None
+		// lets it cross, which crossSiteNote() reports.
+		if (parse_url($nextcloudUrl, PHP_URL_SCHEME) !== parse_url($settings->etherpadHost, PHP_URL_SCHEME)
+			&& $this->padSessionService->sameSiteMode() !== PadSessionService::SAME_SITE_NONE) {
+			return $this->fill(
+				// TRANSLATORS: {url} is the address Nextcloud reports for
+				// itself, {etherpad} the Etherpad address pads open in the
+				// browser. The scheme is how an address begins, http:// or
+				// https://. Opening for editing is the open that needs an
+				// Etherpad session; readers still see the pad.
+				$this->l10n->t('Nextcloud reports its address as {url}, but Etherpad is at {etherpad}. With different schemes browsers treat them as different sites, so the session cookie does not reach the pad and protected pads will not open for editing. Serve both over HTTPS.'),
+				['url' => $nextcloudUrl, 'etherpad' => $settings->etherpadHost],
+			);
+		}
+
+		return '';
+	}
+
 	/**
 	 * Whether every browser refuses a Secure cookie from this address: plain
-	 * HTTP off loopback. On loopback some accept one, so the line stays quiet.
+	 * HTTP off loopback. On loopback some accept one.
 	 */
 	private function refusesSecureCookie(string $nextcloudUrl, string $nextcloudHost): bool {
 		if (parse_url($nextcloudUrl, PHP_URL_SCHEME) !== 'http') {
@@ -519,15 +541,16 @@ class EtherpadHealthCheckService {
 	 * shout, `no` only gives up a hardening — warning on that teaches an
 	 * admin to ignore the line that matters. Both name the release, so
 	 * somebody who reached for the escape hatch can see if they may stop;
-	 * `no` warns when stopping now would lock pads out.
+	 * `no` warns when stopping now could lock pads out.
 	 *
 	 * @param string $savedHost the address tested when it is the saved one, else ''
 	 */
 	private function overriddenSessionCookieItem(string $override, string $release, string $savedHost): HealthCheckItem {
 		if ($override !== EtherpadReleasePolicy::OVERRIDE_YES) {
-			// The open path does not read the release while this is no, so
-			// "auto" would take the stored one as long as it is fresh.
-			$known = $savedHost !== '' ? $this->releasePolicy->freshRelease($savedHost) : '';
+			// The open path does not read the release while this is no. On
+			// auto it would start from the stored one and keep it while
+			// reading again fails.
+			$known = $savedHost !== '' ? $this->releasePolicy->knownRelease($savedHost) : '';
 			if ($release !== '' && EtherpadReleasePolicy::allowsHttpOnly($known) && !EtherpadReleasePolicy::allowsHttpOnly($release)) {
 				return $this->sessionCookieItem(
 					HealthCheckItem::STATUS_WARNING,
@@ -542,7 +565,7 @@ class EtherpadHealthCheckService {
 						// HttpOnly is the name of a cookie attribute; keep it.
 						// Opening for editing is the open that needs an Etherpad
 						// session; readers still see the pad.
-						$this->l10n->t('Keep etherpad_http_only_session_cookie=no for now: on auto, pads would get an HttpOnly cookie for Etherpad {known} seen earlier, though this address reports Etherpad {release}, and protected pads would not open for editing until the app reads the release again.'),
+						$this->l10n->t('Keep etherpad_http_only_session_cookie=no for now: on auto, pads could get an HttpOnly cookie for Etherpad {known} seen earlier, though this address reports Etherpad {release}, and then protected pads would not open for editing until the app reads the release again.'),
 						['release' => DiagnosticText::shorten($release), 'known' => DiagnosticText::shorten($known)],
 					),
 				);

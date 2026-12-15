@@ -192,19 +192,10 @@ class EtherpadReleasePolicy {
 	 *   a different server is not an answer about this one.
 	 */
 	public function knownRelease(?string $host = null): string {
-		return $this->storedReleaseYoungerThan(self::MAX_STALE_SECONDS, $host);
-	}
-
-	/** As knownRelease(), but only while "auto" takes it without asking /health again. */
-	public function freshRelease(string $host): string {
-		return $this->storedReleaseYoungerThan(self::TTL_SECONDS, $host);
-	}
-
-	private function storedReleaseYoungerThan(int $seconds, ?string $host): string {
 		try {
 			$state = $this->readState($host ?? $this->etherpadClient->getApiHost());
 			$age = $this->ageOf($state['checkedAt'], $this->timeFactory->getTime());
-			return ($age === null || $age >= $seconds) ? '' : $state['release'];
+			return ($age === null || $age >= self::MAX_STALE_SECONDS) ? '' : $state['release'];
 		} catch (\Throwable) {
 			return '';
 		}
