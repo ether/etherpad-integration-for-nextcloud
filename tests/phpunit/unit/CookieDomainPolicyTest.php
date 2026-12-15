@@ -315,7 +315,7 @@ class CookieDomainPolicyTest extends TestCase {
 		$this->assertSame(CookieDomainDecision::REASON_INVALID_HOST, $this->policy->decide('https://' . $label . 'a.example.org', 'https://pad.example.org', null)->reason);
 	}
 
-	/** The health check asks whether an embedding origin gets the cookie; label boundaries count here too. */
+	/** Whether a domain covers an origin, on label boundaries; an empty domain covers nothing. */
 	#[DataProvider('coverage')]
 	public function testTellsWhetherADomainCoversAnOrigin(string $origin, string $domain, bool $covered): void {
 		$this->assertSame($covered, $this->policy->isCoveredBy($origin, $domain));
@@ -345,7 +345,7 @@ class CookieDomainPolicyTest extends TestCase {
 	public static function reach(): array {
 		return [
 			'host-only, the same host on another port' => ['https://cloud.example.org:8443', 'https://cloud.example.org', 'https://cloud.example.org', null, true],
-			'host-only, the same IPv6 host on another port' => ['https://[::1]:8443', 'http://[::1]', 'http://[::1]', null, true],
+			'host-only, the same IPv6 host on another port' => ['https://[::1]:8443', 'https://[::1]', 'https://[::1]', null, true],
 			'host-only, the same host in capitals' => ['https://CLOUD.example.org', 'https://cloud.example.org', 'https://cloud.example.org', null, true],
 			'host-only, a subdomain of the host' => ['https://portal.cloud.example.org', 'https://cloud.example.org', 'https://cloud.example.org', null, false],
 			'host-only, another host' => ['https://portal.example.org', 'https://cloud.example.org', 'https://cloud.example.org', null, false],
@@ -353,6 +353,7 @@ class CookieDomainPolicyTest extends TestCase {
 			'host-only across hosts, the Nextcloud host' => ['https://cloud.example.org:8443', 'https://cloud.example.org', 'https://pad.example.org', '', true],
 			'host-only across hosts, the Etherpad host' => ['https://pad.example.org', 'https://cloud.example.org', 'https://pad.example.org', '', false],
 			'a domain cookie, a host it covers' => ['https://portal.example.org', 'https://cloud.example.org', 'https://pad.example.org', null, true],
+			'a set domain that misses Nextcloud, the Nextcloud host' => ['https://cloud.example.org', 'https://cloud.example.org', 'https://pad.example.org', '.other.org', false],
 			'a domain cookie, a host outside' => ['https://portal.example.com', 'https://cloud.example.org', 'https://pad.example.org', null, false],
 			// No hosts at all: without the guard, the two empty strings would count as equal.
 			'neither a valid origin nor a decided host' => ['https://bad_host', '', '', null, false],

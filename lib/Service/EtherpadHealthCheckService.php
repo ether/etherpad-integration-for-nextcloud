@@ -407,9 +407,9 @@ class EtherpadHealthCheckService {
 	 * stays same-site. Such an origin may still be on the same site; if it is
 	 * not, the embedded pad gets no session and nothing else says why.
 	 *
-	 * The origins and the domain are the form's, the domain from the same
-	 * decision as the protected-pads line. Where that decision is not ok,
-	 * the protected-pads line already warns about the cookie domain, and
+	 * The origins are the form's, and the cookie comes from the same decision
+	 * as the protected-pads line. Where that decision is not ok, the
+	 * protected-pads line already warns about the cookie domain, and
 	 * SameSite=None would not mend it, so nothing is added.
 	 *
 	 * CookieDomainPolicy::reaches() says why 'not reached' only means
