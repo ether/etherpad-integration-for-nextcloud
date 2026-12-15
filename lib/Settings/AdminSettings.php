@@ -235,6 +235,8 @@ class AdminSettings implements ISettings {
 				'trusted_embed_origins' => $this->l10n->t('Trusted embed origins (optional)'),
 				// TRANSLATORS: Keep /embed/by-id, /embed/create-by-parent,
 				// REMOTE_USER and etherpad_session_cookie_samesite=none as they are.
+				// A registrable domain is the domain someone registers, such as
+				// example.org; cloud.example.org and intranet.example.org share it.
 				'trusted_embed_origins_hint' => $this->l10n->t('Absolute https origins allowed to embed the /embed/by-id and /embed/create-by-parent routes. Leave empty to disable external embedding. An origin on another registrable domain also needs Nextcloud to authenticate without a cookie (proxy REMOTE_USER, Kerberos, SAML in environment mode) and the app setting etherpad_session_cookie_samesite=none; without both, the embedded pad has no Etherpad session.'),
 				'save_button' => $this->l10n->t('Save settings'),
 				'health_button' => $this->l10n->t('Test Etherpad connection'),

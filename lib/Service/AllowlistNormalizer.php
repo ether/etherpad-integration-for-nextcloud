@@ -43,9 +43,11 @@ class AllowlistNormalizer {
 		if (!is_array($parts)) {
 			throw new AdminValidationException(
 				'external_pad_allowlist',
-				// TRANSLATORS: {host} is an entry of the allowlist as it was
-				// entered.
-				str_replace('{host}', $entry, $this->l10n->t('External allowlist URL must use https: {host}'))
+				// TRANSLATORS: {entry} is an entry of the setting "External
+				// Etherpad host allowlist" as it was entered. An origin is a
+				// website's address without a path; keep
+				// https://pad.example.org as it is.
+				str_replace('{entry}', $entry, $this->l10n->t('Entries of the external Etherpad host allowlist must be hostnames or HTTPS origins like https://pad.example.org: {entry}'))
 			);
 		}
 
@@ -59,7 +61,7 @@ class AllowlistNormalizer {
 		) {
 			throw new AdminValidationException(
 				'external_pad_allowlist',
-				str_replace('{host}', $entry, $this->l10n->t('External allowlist URL must use https: {host}'))
+				str_replace('{entry}', $entry, $this->l10n->t('Entries of the external Etherpad host allowlist must be hostnames or HTTPS origins like https://pad.example.org: {entry}'))
 			);
 		}
 
@@ -81,9 +83,9 @@ class AllowlistNormalizer {
 	private function invalidHost(string $sourceToken): AdminValidationException {
 		return new AdminValidationException(
 			'external_pad_allowlist',
-			// TRANSLATORS: {host} is an entry of the allowlist as it was
-			// entered.
-			str_replace('{host}', $sourceToken, $this->l10n->t('External allowlist contains invalid host: {host}'))
+			// TRANSLATORS: {entry} is an entry of the setting "External
+			// Etherpad host allowlist" as it was entered.
+			str_replace('{entry}', $sourceToken, $this->l10n->t('The external Etherpad host allowlist contains an invalid host: {entry}'))
 		);
 	}
 }

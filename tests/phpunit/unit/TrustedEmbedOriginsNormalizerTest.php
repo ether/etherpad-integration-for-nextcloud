@@ -11,7 +11,7 @@ use PHPUnit\Framework\TestCase;
 
 class TrustedEmbedOriginsNormalizerTest extends TestCase {
 	private const SENTENCES = [
-		'Trusted embed origins must be absolute origins: {origin}',
+		'Trusted embed origins must look like https://portal.example.org: {origin}',
 		'Trusted embed origins must not include a path: {origin}',
 		'Trusted embed origins must not include credentials, query, or fragment: {origin}',
 		'Trusted embed origins must use https: {origin}',
