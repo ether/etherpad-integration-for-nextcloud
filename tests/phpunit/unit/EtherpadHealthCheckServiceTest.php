@@ -274,6 +274,17 @@ class EtherpadHealthCheckServiceTest extends TestCase {
 		self::assertSame(HealthCheckItem::STATUS_WARNING, $line->status);
 		self::assertStringContainsString('2.7.3', $line->detail);
 		self::assertStringContainsString('3.3.3', $line->detail);
+		self::assertStringContainsString('Pads are being sent an HttpOnly cookie', $line->detail);
+	}
+
+	/** The other way round: an upgrade the open path has not seen yet. */
+	public function testSessionCookieLineWarnsWhenTheServerCouldKeepTheCookieFromScripts(): void {
+		$etherpad = $this->createMock(EtherpadClient::class);
+		$etherpad->method('detectReleaseVersion')->willReturn('3.3.3');
+
+		$line = $this->sessionCookieLine($etherpad, knownRelease: '2.7.3');
+		self::assertSame(HealthCheckItem::STATUS_WARNING, $line->status);
+		self::assertStringContainsString('pads are still being sent a script-readable cookie', $line->detail);
 	}
 
 	/** The admin test is as patient as the calls beside it. */
@@ -343,7 +354,13 @@ class EtherpadHealthCheckServiceTest extends TestCase {
 
 		self::assertSame(HealthCheckItem::STATUS_OK, $line->status);
 		self::assertStringContainsString('2.7.3', $line->label);
+		self::assertStringContainsString('would be sent a script-readable cookie', $line->label);
 		self::assertStringContainsString('save', $line->detail);
+
+		$etherpad = $this->createMock(EtherpadClient::class);
+		$etherpad->method('detectReleaseVersion')->willReturn('3.3.3');
+		$line = $this->sessionCookieLine($etherpad, knownRelease: '2.7.3', configuredApiHost: 'https://old-api.example.test');
+		self::assertStringContainsString('would be sent an HttpOnly cookie', $line->label);
 	}
 
 	/**
@@ -424,7 +441,7 @@ class EtherpadHealthCheckServiceTest extends TestCase {
 		$etherpad->method('detectReleaseVersion')->willReturn('2.7.3');
 
 		$named = $this->sessionCookieLine($etherpad, sameSiteSetting: 'none', nextcloudSameSite: 'lax');
-		self::assertStringContainsString('Nextcloud sends its own session cookie as Lax', $named->detail);
+		self::assertStringContainsString('SAML in environment mode. Nextcloud sends its own session cookie as Lax, so a cross-site frame is not logged in through it.', $named->detail);
 
 		$silent = $this->sessionCookieLine($etherpad, sameSiteSetting: 'none', nextcloudSameSite: '');
 		self::assertStringNotContainsString('sends its own session cookie', $silent->detail);
@@ -529,6 +546,7 @@ class EtherpadHealthCheckServiceTest extends TestCase {
 		self::assertSame(HealthCheckItem::STATUS_WARNING, $line->status);
 		self::assertStringContainsString('by hand', $line->detail);
 		self::assertStringContainsString('2.7.3', $line->detail);
+		self::assertStringContainsString('reads the session in the browser', $line->detail);
 	}
 
 	/**
@@ -543,6 +561,7 @@ class EtherpadHealthCheckServiceTest extends TestCase {
 		$line = $this->sessionCookieLine($etherpad, 'no');
 		self::assertSame(HealthCheckItem::STATUS_OK, $line->status);
 		self::assertStringContainsString('3.3.3', $line->detail);
+		self::assertStringContainsString('reads the session server-side', $line->detail);
 	}
 
 	/**

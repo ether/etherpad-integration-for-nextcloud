@@ -27,23 +27,23 @@ class CookieDomainMessagesTest extends TestCase {
 	public static function warningProvider(): iterable {
 		yield 'no common parent' => [
 			'https://cloud.example.org', 'https://pad.other.net', null,
-			['cloud.example.org', 'pad.other.net'],
+			['cloud.example.org', 'pad.other.net', 'share no parent domain'],
 		];
 		yield 'hosts cannot carry a domain cookie' => [
 			'http://localhost:8080', 'http://127.0.0.1:9001', null,
-			['localhost', '127.0.0.1'],
+			['localhost', '127.0.0.1', 'single-label hosts cannot share a cookie domain'],
 		];
 		yield 'configured domain covers neither' => [
 			'https://cloud.example.org', 'https://pad.example.org', '.example.orgs',
-			['cloud.example.org', '.example.orgs', '.example.org'],
+			['cloud.example.org', '.example.orgs', '.example.org', 'does not cover both of them'],
 		];
 		yield 'deliberate host-only across hosts' => [
 			'https://cloud.example.org', 'https://pad.example.org', '',
-			['cloud.example.org', '.example.org'],
+			['cloud.example.org', '.example.org', 'The cookie domain is empty'],
 		];
 		yield 'shared parent may be a public suffix' => [
 			'https://cloud.github.io', 'https://pad.github.io', null,
-			['cloud.github.io', '.github.io'],
+			['cloud.github.io', '.github.io', 'looks like a public suffix'],
 		];
 	}
 
@@ -106,6 +106,30 @@ class CookieDomainMessagesTest extends TestCase {
 		$this->assertStringContainsString('pad.other.net', $line->detail);
 		// And says that it is a gap, so a forgotten mapping reads as one.
 		$this->assertStringContainsString('could not be verified', $line->detail);
+	}
+
+	/**
+	 * The sentence follows the hosts it speaks of, and the domain that would
+	 * work comes last, each a sentence of its own.
+	 */
+	public function testAConfiguredDomainThatMissesSaysSoBeforeTheSuggestion(): void {
+		$decision = (new CookieDomainPolicy())->decide('https://cloud.example.org', 'https://pad.example.org', '.example.orgs');
+
+		$this->assertSame(
+			'Nextcloud runs on cloud.example.org, Etherpad on pad.example.org. The configured cookie domain .example.orgs does not cover both of them, so the browser will reject the session cookie. .example.org would cover both.',
+			$this->buildMessages()->describe($decision),
+		);
+	}
+
+	/** An Etherpad address that is set but not a hostname is named as such. */
+	public function testAnUnreadableEtherpadAddressSaysSo(): void {
+		$decision = (new CookieDomainPolicy())->decide('https://cloud.example.org', 'not a url', null);
+		$this->assertSame(CookieDomainDecision::REASON_INVALID_HOST, $decision->reason, 'fixture should be unreadable');
+
+		$line = $this->buildMessages()->asCheckItem($decision);
+
+		$this->assertSame(HealthCheckItem::STATUS_WARNING, $line->status);
+		$this->assertSame('The Etherpad base URL could not be read as a hostname, so the session cookie domain cannot be checked.', $line->detail);
 	}
 
 	public function testNoDecisionIsSkippedRatherThanEmpty(): void {

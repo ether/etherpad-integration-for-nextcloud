@@ -457,6 +457,48 @@ class PadLifecycleControllerTest extends TestCase {
 		$this->assertSame(['found' => false], $response->getData());
 	}
 
+	/** A lookup that fails says what failed, not just that a request did. */
+	public function testFindOriginalByFileIdSaysWhenTheLookupFailed(): void {
+		$user = $this->createConfiguredMock(IUser::class, ['getUID' => 'alice']);
+		$userSession = $this->createMock(IUserSession::class);
+		$userSession->method('getUser')->willReturn($user);
+
+		$bindingService = $this->createMock(BindingService::class);
+		$bindingService->method('findByPadId')->willThrowException(new \RuntimeException('database gone'));
+
+		$copy = $this->createConfiguredMock(File::class, [
+			'getId' => 800,
+			'getName' => 'Copy.pad',
+			'getContent' => 'doc',
+			'getPath' => '/alice/files/Copy.pad',
+		]);
+		$rootFolder = $this->createMock(IRootFolder::class);
+		$rootFolder->method('getById')->with(800)->willReturn([$copy]);
+
+		$padFileService = $this->createMock(PadFileService::class);
+		$padFileService->method('readPad')->willReturn(new ParsedPadFile(
+			frontmatter: ['pad_id' => 'original'],
+			body: '',
+			padId: 'original',
+			accessMode: '',
+			padUrl: '',
+			isExternal: false,
+			snapshotRev: -1,
+		));
+
+		$controller = $this->buildController(
+			$this->createMock(IRequest::class),
+			$userSession,
+			rootFolder: $rootFolder,
+			padFileService: $padFileService,
+			bindingService: $bindingService,
+		);
+		$response = $controller->findOriginalByFileId(800);
+
+		$this->assertSame(Http::STATUS_INTERNAL_SERVER_ERROR, $response->getStatus());
+		$this->assertSame('Could not look up the original pad.', $response->getData()['message']);
+	}
+
 	public function testRecoverByFileIdReturnsUnauthorizedWhenNoUserSession(): void {
 		$userSession = $this->createMock(IUserSession::class);
 		$userSession->method('getUser')->willReturn(null);
