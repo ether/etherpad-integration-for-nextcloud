@@ -213,7 +213,7 @@ class EtherpadHealthCheckService {
 
 	/**
 	 * Whether every browser refuses a Secure cookie from this address: plain
-	 * HTTP off loopback. On loopback some accept one, so the line stays quiet.
+	 * HTTP off loopback. On loopback some accept one.
 	 */
 	private function refusesSecureCookie(string $nextcloudUrl, string $nextcloudHost): bool {
 		if (parse_url($nextcloudUrl, PHP_URL_SCHEME) !== 'http') {

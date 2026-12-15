@@ -640,7 +640,7 @@ class EtherpadHealthCheckServiceTest extends TestCase {
 	public static function plainHttpAddresses(): iterable {
 		yield 'an address on the LAN' => ['http://192.168.1.10'];
 		yield 'a host with a path' => ['http://cloud.example.org/nextcloud'];
-		// Names, however they start, resolve wherever DNS says.
+		// Names outside localhost resolve wherever DNS says, however they look.
 		yield 'a loopback address as a label' => ['http://127.0.0.1.nip.io'];
 		yield 'localhost as a label' => ['http://localhost.example.org'];
 		yield 'a name ending in localhost' => ['http://mylocalhost'];
