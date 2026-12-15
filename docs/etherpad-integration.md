@@ -176,6 +176,9 @@ together with the API host it was read from. Not knowing means a readable cookie
 The connection test in the admin settings shows which release was found and
 what the cookie will be, and warns when the two have drifted apart — which
 is what a downgrade looks like from the outside.
+While `etherpad_http_only_session_cookie` is `no`, it also warns when going
+back to `auto` could give pads an `HttpOnly` cookie by a 3.x read earlier for
+the saved address, though that address now reports an older release.
 
 App config keys. `etherpad_http_only_session_cookie` and
 `etherpad_session_cookie_samesite` are the two an admin sets; the rest is

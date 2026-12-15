@@ -643,6 +643,7 @@ class EtherpadHealthCheckServiceTest extends TestCase {
 		// Names, however they start, resolve wherever DNS says.
 		yield 'a loopback address as a label' => ['http://127.0.0.1.nip.io'];
 		yield 'localhost as a label' => ['http://localhost.example.org'];
+		yield 'a name ending in localhost' => ['http://mylocalhost'];
 	}
 
 	/** The release is not probed: nothing it says helps while the cookie is refused. */
@@ -661,7 +662,9 @@ class EtherpadHealthCheckServiceTest extends TestCase {
 		yield 'localhost with a port' => ['http://localhost:8080'];
 		yield 'localhost in capitals' => ['http://LocalHost'];
 		yield 'IPv4 loopback' => ['http://127.0.0.1'];
+		yield 'another IPv4 loopback address' => ['http://127.0.0.2:8080'];
 		yield 'IPv6 loopback' => ['http://[::1]'];
+		yield 'IPv6 loopback in full' => ['http://[0:0:0:0:0:0:0:1]'];
 		yield 'a name under localhost' => ['http://cloud.localhost'];
 		yield 'HTTPS' => ['https://192.168.1.10'];
 	}
