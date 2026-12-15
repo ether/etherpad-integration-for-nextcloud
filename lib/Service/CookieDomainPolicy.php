@@ -131,13 +131,9 @@ class CookieDomainPolicy {
 	/**
 	 * Whether a URL or host sits inside a cookie `Domain=`.
 	 *
-	 * Not a same-site test — it is narrower, and deliberately so. A host the
-	 * cookie already reaches is certainly one site with it; a host outside
-	 * may still be, and the caller treats that as "worth checking" rather
-	 * than as an answer.
-	 *
 	 * The suffix test runs on label boundaries, so `example.org` does not
-	 * cover `evil-example.org`.
+	 * cover `evil-example.org`. An empty domain covers nothing; reaches()
+	 * answers for a decided cookie, host-only included.
 	 */
 	public function isCoveredBy(string $urlOrHost, string $cookieDomain): bool {
 		$host = $this->extractHost($urlOrHost);
@@ -147,6 +143,20 @@ class CookieDomainPolicy {
 		}
 
 		return $this->domainCovers($domain, $host);
+	}
+
+	/**
+	 * Whether a URL or host lies inside the cookie a decision sends: under its
+	 * domain or, for a host-only cookie, on Nextcloud's exact host. Ports and
+	 * URL schemes are ignored; Secure and SameSite are separate browser checks.
+	 */
+	public function reaches(string $urlOrHost, CookieDomainDecision $decision): bool {
+		if ($decision->effectiveDomain !== '') {
+			return $this->isCoveredBy($urlOrHost, $decision->effectiveDomain);
+		}
+
+		$host = $this->extractHost($urlOrHost);
+		return $host !== '' && $host === $decision->nextcloudHost;
 	}
 
 	private function domainCovers(string $domain, string $host): bool {

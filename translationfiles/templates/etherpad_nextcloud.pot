@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Nextcloud 3.14159\n"
 "Report-Msgid-Bugs-To: translations\\@example.com\n"
-"POT-Creation-Date: 2026-12-15 04:33+0100\n"
+"POT-Creation-Date: 2026-12-15 14:57+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -868,7 +868,7 @@ msgstr ""
 #. the cookie that lets a browser open protected pads.
 #: lib/Service/EtherpadHealthCheckService.php:202
 #: lib/Service/EtherpadHealthCheckService.php:303
-#: lib/Service/EtherpadHealthCheckService.php:549
+#: lib/Service/EtherpadHealthCheckService.php:542
 msgid "Etherpad session cookie"
 msgstr ""
 
@@ -1009,7 +1009,7 @@ msgstr ""
 #. intranet.example.org share it. Use the same term as in the
 #. hint of the Trusted embed origins field. Keep
 #. etherpad_session_cookie_samesite=none as it is.
-#: lib/Service/EtherpadHealthCheckService.php:447
+#: lib/Service/EtherpadHealthCheckService.php:440
 msgid ""
 "Trusted embed origins outside the session cookie domain {domain}: {origins}. "
 "Pads embedded on another registrable domain get no Etherpad session unless "
@@ -1026,7 +1026,7 @@ msgstr ""
 #. it. Use the same term as in the hint of the Trusted embed
 #. origins field. Keep etherpad_session_cookie_samesite=none as
 #. it is.
-#: lib/Service/EtherpadHealthCheckService.php:461
+#: lib/Service/EtherpadHealthCheckService.php:454
 msgid ""
 "Trusted embed origins not covered by the host-only session cookie: "
 "{origins}. Pads embedded on another registrable domain get no Etherpad "
@@ -1036,7 +1036,7 @@ msgstr ""
 #. TRANSLATORS: "Set by hand" means that the app setting
 #. etherpad_http_only_session_cookie is no. The address
 #. tested did not report its Etherpad version.
-#: lib/Service/EtherpadHealthCheckService.php:503
+#: lib/Service/EtherpadHealthCheckService.php:496
 msgid ""
 "Session cookie readable by scripts (set by hand; Etherpad release unknown)"
 msgstr ""
@@ -1048,7 +1048,7 @@ msgstr ""
 #. A release that allows HttpOnly reads the session
 #. server-side; one that rules it out reads the cookie
 #. in the browser.
-#: lib/Service/EtherpadHealthCheckService.php:512
+#: lib/Service/EtherpadHealthCheckService.php:505
 msgid ""
 "Session cookie readable by scripts (set by hand; Etherpad {release} allows "
 "HttpOnly)"
@@ -1061,7 +1061,7 @@ msgstr ""
 #. A release that allows HttpOnly reads the session
 #. server-side; one that rules it out reads the cookie
 #. in the browser.
-#: lib/Service/EtherpadHealthCheckService.php:523
+#: lib/Service/EtherpadHealthCheckService.php:516
 msgid ""
 "Session cookie readable by scripts (set by hand; Etherpad {release} rules "
 "out HttpOnly)"
@@ -1069,14 +1069,14 @@ msgstr ""
 
 #. TRANSLATORS: "This address" is the Etherpad address tested. The
 #. release is the version of Etherpad.
-#: lib/Service/EtherpadHealthCheckService.php:533
+#: lib/Service/EtherpadHealthCheckService.php:526
 msgid "This address did not report an Etherpad release."
 msgstr ""
 
 #. TRANSLATORS: "This address" is the Etherpad address
 #. tested. HttpOnly is the name of a cookie attribute; keep
 #. it.
-#: lib/Service/EtherpadHealthCheckService.php:539
+#: lib/Service/EtherpadHealthCheckService.php:532
 msgid ""
 "This address reports Etherpad {release}, which reads the session server-side "
 "and allows HttpOnly."
@@ -1085,7 +1085,7 @@ msgstr ""
 #. TRANSLATORS: "This address" is the Etherpad address
 #. tested. HttpOnly is the name of a cookie attribute; keep
 #. it.
-#: lib/Service/EtherpadHealthCheckService.php:543
+#: lib/Service/EtherpadHealthCheckService.php:536
 msgid ""
 "This address reports Etherpad {release}, which reads the session in the "
 "browser and rules out HttpOnly."
@@ -1094,7 +1094,7 @@ msgstr ""
 #. TRANSLATORS: HttpOnly is the name of a cookie attribute; keep it.
 #. Opening for editing is the open that needs an Etherpad session;
 #. readers still see the pad.
-#: lib/Service/EtherpadHealthCheckService.php:553
+#: lib/Service/EtherpadHealthCheckService.php:546
 msgid ""
 "HttpOnly is switched on by hand. An Etherpad below 3.0 cannot read the "
 "cookie, and no protected pad will open for editing."
@@ -1102,61 +1102,61 @@ msgstr ""
 
 #. TRANSLATORS: Keep APIKEY.txt, settings.json, authenticationMethod
 #. and apikey as they are.
-#: lib/Service/EtherpadHealthCheckService.php:628
+#: lib/Service/EtherpadHealthCheckService.php:621
 msgid ""
 "Hint: Etherpad rejected the API key. Check that the key matches Etherpad's "
 "APIKEY.txt and that Etherpad's settings.json has \"authenticationMethod\": "
 "\"apikey\"."
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:629
+#: lib/Service/EtherpadHealthCheckService.php:622
 msgid ""
 "Hint: The request was refused, but not with Etherpad's answer to a wrong "
 "key. Check the access rules of Etherpad and of any proxy or firewall in "
 "front of it, then the API key."
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:630
+#: lib/Service/EtherpadHealthCheckService.php:623
 msgid ""
 "Hint: API endpoint not found. Check the API host and that the configured API "
 "version is supported by your Etherpad."
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:631
+#: lib/Service/EtherpadHealthCheckService.php:624
 msgid "Hint: Etherpad returned a server error. Check the Etherpad server logs."
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:632
+#: lib/Service/EtherpadHealthCheckService.php:625
 msgid ""
 "Hint: The configured Etherpad host did not resolve. Check the hostname for "
 "typos and that DNS reaches it from this server."
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:633
+#: lib/Service/EtherpadHealthCheckService.php:626
 msgid ""
 "Hint: Connection refused. Etherpad does not appear to be running on the "
 "configured host and port."
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:634
+#: lib/Service/EtherpadHealthCheckService.php:627
 msgid ""
 "Hint: Connection timed out. Check that this server can reach the Etherpad "
 "host (firewall, network)."
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:635
+#: lib/Service/EtherpadHealthCheckService.php:628
 msgid ""
 "Hint: TLS handshake failed. Check the Etherpad certificate and that the "
 "configured URL uses the right scheme."
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:636
+#: lib/Service/EtherpadHealthCheckService.php:629
 msgid ""
 "Hint: Could not reach Etherpad. Check the API host and that this server can "
 "connect to it."
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:637
+#: lib/Service/EtherpadHealthCheckService.php:630
 msgid ""
 "Hint: Etherpad returned non-JSON. Likely a reverse proxy or HTML error page "
 "in front of the API host."

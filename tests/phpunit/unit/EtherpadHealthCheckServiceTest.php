@@ -474,6 +474,7 @@ class EtherpadHealthCheckServiceTest extends TestCase {
 		// The field says .example.test, which would cover the origin; one
 		// host for both makes the cookie host-only all the same.
 		yield 'one host for both' => ['https://cloud.example.test', 'https://cloud.example.test', '.example.test', 'https://portal.example.test', 'Trusted embed origins not covered by the host-only session cookie: https://portal.example.test.'];
+		yield 'one host for both, embedded from that host on another port' => ['https://cloud.example.test', 'https://cloud.example.test', '.example.test', 'https://cloud.example.test:8443', null];
 	}
 
 	/**
