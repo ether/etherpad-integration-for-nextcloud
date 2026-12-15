@@ -123,7 +123,7 @@ class EtherpadHealthCheckServiceTest extends TestCase {
 		// The release probe sits in a catch-all, so a call to another
 		// address shows only in the line it leaves behind.
 		$session = $result->checks[3];
-		$this->assertSame('Session cookie decided when a protected pad is next opened (Etherpad 2.7.3)', $session->label);
+		$this->assertSame('Session cookie decided when a protected pad is next opened for editing (Etherpad 2.7.3)', $session->label);
 	}
 
 
@@ -355,12 +355,12 @@ class EtherpadHealthCheckServiceTest extends TestCase {
 		self::assertSame(HealthCheckItem::STATUS_OK, $line->status);
 		self::assertStringContainsString('2.7.3', $line->label);
 		// The label, which is all the panel shows for a passing line.
-		self::assertStringContainsString('Session cookie readable by scripts once the settings are saved (Etherpad 2.7.3)', $line->label);
+		self::assertStringContainsString('Session cookie: Etherpad 2.7.3 at this unsaved address rules out HttpOnly', $line->label);
 
 		$etherpad = $this->createMock(EtherpadClient::class);
 		$etherpad->method('detectReleaseVersion')->willReturn('3.3.3');
 		$line = $this->sessionCookieLine($etherpad, knownRelease: '2.7.3', configuredApiHost: 'https://old-api.example.test');
-		self::assertStringContainsString('Session cookie kept from scripts once the settings are saved', $line->label);
+		self::assertStringContainsString('at this unsaved address allows HttpOnly', $line->label);
 	}
 
 	/**
@@ -375,7 +375,7 @@ class EtherpadHealthCheckServiceTest extends TestCase {
 
 		self::assertSame(HealthCheckItem::STATUS_OK, $line->status);
 		self::assertStringContainsString('2.7.3', $line->label);
-		self::assertStringContainsString('once the settings are saved', $line->label);
+		self::assertStringContainsString('at this unsaved address', $line->label);
 	}
 
 	/**
@@ -455,7 +455,7 @@ class EtherpadHealthCheckServiceTest extends TestCase {
 		$line = $this->sessionCookieLine($etherpad, settings: $this->settings(trustedEmbedOrigins: 'https://partner.example.com'));
 		self::assertSame(HealthCheckItem::STATUS_WARNING, $line->status);
 		// The passing label ends as a sentence before the note follows it.
-		self::assertStringContainsString('next opened (Etherpad 2.7.3). Trusted embed origins outside the session cookie domain .example.test: https://partner.example.com.', $line->detail);
+		self::assertStringContainsString('next opened for editing (Etherpad 2.7.3). Trusted embed origins outside the session cookie domain .example.test: https://partner.example.com.', $line->detail);
 	}
 
 	/** One the cookie already reaches is certainly fine and stays quiet. */
@@ -523,7 +523,7 @@ class EtherpadHealthCheckServiceTest extends TestCase {
 		self::assertStringContainsString('2.7.3', $line->detail);
 		// And the note beside it, after the detail's own period.
 		self::assertStringContainsString('SameSite=None', $line->detail);
-		self::assertStringContainsString('"auto" would leave HttpOnly off. The session cookie is also sent', $line->detail);
+		self::assertStringContainsString('in the browser and rules out HttpOnly. The session cookie is also sent', $line->detail);
 	}
 
 	/** Same for a value nobody meant: the ignored setting still gets named. */
@@ -547,20 +547,20 @@ class EtherpadHealthCheckServiceTest extends TestCase {
 		$line = $this->sessionCookieLine($etherpad, 'yes');
 		self::assertSame(HealthCheckItem::STATUS_WARNING, $line->status);
 		self::assertStringContainsString('by hand', $line->detail);
-		self::assertStringContainsString('This address reports Etherpad 2.7.3, which reads the session in the browser; "auto" would leave HttpOnly off.', $line->detail);
+		self::assertStringContainsString('This address reports Etherpad 2.7.3, which reads the session in the browser and rules out HttpOnly.', $line->detail);
 
 		$etherpad = $this->createMock(EtherpadClient::class);
 		$etherpad->method('detectReleaseVersion')->willReturn('3.3.3');
 		$line = $this->sessionCookieLine($etherpad, 'yes');
 		self::assertSame(HealthCheckItem::STATUS_WARNING, $line->status);
-		self::assertStringContainsString('This address reports Etherpad 3.3.3, which reads the session server-side; "auto" would switch HttpOnly on too.', $line->detail);
+		self::assertStringContainsString('This address reports Etherpad 3.3.3, which reads the session server-side and allows HttpOnly.', $line->detail);
 
 
 		$etherpad = $this->createMock(EtherpadClient::class);
 		$etherpad->method('detectReleaseVersion')->willThrowException(new \RuntimeException('no answer'));
 		$line = $this->sessionCookieLine($etherpad, 'yes');
 		self::assertSame(HealthCheckItem::STATUS_WARNING, $line->status);
-		self::assertStringContainsString('no protected pad will open. This address did not report an Etherpad release.', $line->detail);
+		self::assertStringContainsString('no protected pad will open for editing. This address did not report an Etherpad release.', $line->detail);
 	}
 
 	/**
@@ -576,12 +576,12 @@ class EtherpadHealthCheckServiceTest extends TestCase {
 		self::assertSame(HealthCheckItem::STATUS_OK, $line->status);
 		// The label, which is all the panel shows for a passing line: whether
 		// the override may go.
-		self::assertSame('Session cookie readable by scripts (set by hand; "auto" would keep it from scripts for Etherpad 3.3.3)', $line->label);
+		self::assertSame('Session cookie readable by scripts (set by hand; Etherpad 3.3.3 allows HttpOnly)', $line->label);
 
 		$etherpad = $this->createMock(EtherpadClient::class);
 		$etherpad->method('detectReleaseVersion')->willReturn('2.7.3');
 		$line = $this->sessionCookieLine($etherpad, 'no');
-		self::assertSame('Session cookie readable by scripts (set by hand; "auto" gives the same for Etherpad 2.7.3)', $line->label);
+		self::assertSame('Session cookie readable by scripts (set by hand; Etherpad 2.7.3 rules out HttpOnly)', $line->label);
 
 		$etherpad = $this->createMock(EtherpadClient::class);
 		$etherpad->method('detectReleaseVersion')->willThrowException(new \RuntimeException('no answer'));

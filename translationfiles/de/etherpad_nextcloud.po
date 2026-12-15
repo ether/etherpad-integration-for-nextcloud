@@ -651,9 +651,9 @@ msgstr "Die konfigurierte Cookie-Domain {domain} deckt nicht beide ab, daher leh
 msgid "The cookie domain is empty, so the session cookie stays on the Nextcloud host and never reaches Etherpad."
 msgstr "Die Cookie-Domain ist leer, daher bleibt das Sitzungscookie beim Nextcloud-Host und erreicht Etherpad nie."
 
-#: lib/Service/CookieDomainMessages.php:50
-msgid "{domain} looks like a public suffix such as co.uk, which browsers refuse as a cookie domain. If it is one, protected pads will not open."
-msgstr "{domain} sieht aus wie ein öffentliches Suffix wie co.uk, das Browser als Cookie-Domain ablehnen. Falls es eines ist, lassen sich geschützte Pads nicht öffnen."
+#: lib/Service/CookieDomainMessages.php:58
+msgid "{domain} looks like a public suffix such as co.uk, which browsers refuse as a cookie domain. If it is one, protected pads will not open for editing."
+msgstr "{domain} sieht aus wie ein öffentliches Suffix wie co.uk, das Browser als Cookie-Domain ablehnen. Falls es eines ist, lassen sich geschützte Pads nicht zum Bearbeiten öffnen."
 
 #: lib/Service/CookieDomainMessages.php:54
 msgid "The Etherpad base URL could not be read as a hostname, so the session cookie domain cannot be checked."
@@ -721,20 +721,20 @@ msgstr ""
 msgid "The Etherpad release could not be read from /health, so the cookie is left readable."
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:266
-msgid "Session cookie kept from scripts once the settings are saved (Etherpad {release})"
+#: lib/Service/EtherpadHealthCheckService.php:267
+msgid "Session cookie: Etherpad {release} at this unsaved address allows HttpOnly"
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:272
-msgid "Session cookie readable by scripts once the settings are saved (Etherpad {release})"
+#: lib/Service/EtherpadHealthCheckService.php:275
+msgid "Session cookie: Etherpad {release} at this unsaved address rules out HttpOnly"
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:288
-msgid "Session cookie decided when a protected pad is next opened (Etherpad {release})"
+#: lib/Service/EtherpadHealthCheckService.php:293
+msgid "Session cookie decided when a protected pad is next opened for editing (Etherpad {release})"
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:308
-msgid "Pads get an HttpOnly cookie for Etherpad {known} seen earlier, but this address reports Etherpad {release}, which reads the cookie in the browser. Protected pads will not open for up to six hours, until the app reads the release again. To open them now, set etherpad_http_only_session_cookie=no."
+#: lib/Service/EtherpadHealthCheckService.php:314
+msgid "Pads get an HttpOnly cookie for Etherpad {known} seen earlier, but this address reports Etherpad {release}, which reads the cookie in the browser. Protected pads will not open for editing for up to six hours, until the app reads the release again. To open them now, set etherpad_http_only_session_cookie=no."
 msgstr ""
 
 #: lib/Service/EtherpadHealthCheckService.php:314
@@ -773,28 +773,28 @@ msgstr ""
 msgid "Session cookie readable by scripts (set by hand; Etherpad release unknown)"
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:507
-msgid "Session cookie readable by scripts (set by hand; \"auto\" would keep it from scripts for Etherpad {release})"
+#: lib/Service/EtherpadHealthCheckService.php:512
+msgid "Session cookie readable by scripts (set by hand; Etherpad {release} allows HttpOnly)"
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:519
-msgid "Session cookie readable by scripts (set by hand; \"auto\" gives the same for Etherpad {release})"
+#: lib/Service/EtherpadHealthCheckService.php:523
+msgid "Session cookie readable by scripts (set by hand; Etherpad {release} rules out HttpOnly)"
 msgstr ""
 
 #: lib/Service/EtherpadHealthCheckService.php:414
 msgid "This address did not report an Etherpad release."
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:537
-msgid "This address reports Etherpad {release}, which reads the session server-side; \"auto\" would switch HttpOnly on too."
+#: lib/Service/EtherpadHealthCheckService.php:539
+msgid "This address reports Etherpad {release}, which reads the session server-side and allows HttpOnly."
 msgstr ""
 
 #: lib/Service/EtherpadHealthCheckService.php:543
-msgid "This address reports Etherpad {release}, which reads the session in the browser; \"auto\" would leave HttpOnly off."
+msgid "This address reports Etherpad {release}, which reads the session in the browser and rules out HttpOnly."
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:433
-msgid "HttpOnly is switched on by hand. An Etherpad below 3.0 cannot read the cookie, and no protected pad will open."
+#: lib/Service/EtherpadHealthCheckService.php:553
+msgid "HttpOnly is switched on by hand. An Etherpad below 3.0 cannot read the cookie, and no protected pad will open for editing."
 msgstr ""
 
 #: lib/Service/EtherpadHealthCheckService.php:506

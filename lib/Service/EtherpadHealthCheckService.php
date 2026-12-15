@@ -258,18 +258,21 @@ class EtherpadHealthCheckService {
 				$this->fill(
 					EtherpadReleasePolicy::allowsHttpOnly($release)
 						// TRANSLATORS: {release} is the Etherpad version
-						// reported by the address entered in the form, not by
-						// the one pads use now; pads keep using that one until
-						// the settings are saved. To keep the cookie from
-						// scripts is to make it HttpOnly, one that scripts in
-						// the browser cannot read.
-						? $this->l10n->t('Session cookie kept from scripts once the settings are saved (Etherpad {release})')
+						// reported by the address entered in the form; until
+						// the settings are saved, pads keep using the address
+						// saved before. HttpOnly is the name of a cookie
+						// attribute; keep it. A release that allows HttpOnly
+						// reads the session server-side; one that rules it out
+						// reads the cookie in the browser.
+						? $this->l10n->t('Session cookie: Etherpad {release} at this unsaved address allows HttpOnly')
 						// TRANSLATORS: {release} is the Etherpad version
-						// reported by the address entered in the form, not by
-						// the one pads use now; pads keep using that one until
-						// the settings are saved. A cookie readable by scripts
-						// is one that scripts in the browser can read.
-						: $this->l10n->t('Session cookie readable by scripts once the settings are saved (Etherpad {release})'),
+						// reported by the address entered in the form; until
+						// the settings are saved, pads keep using the address
+						// saved before. HttpOnly is the name of a cookie
+						// attribute; keep it. A release that allows HttpOnly
+						// reads the session server-side; one that rules it out
+						// reads the cookie in the browser.
+						: $this->l10n->t('Session cookie: Etherpad {release} at this unsaved address rules out HttpOnly'),
 					['release' => DiagnosticText::shorten($release)],
 				),
 			);
@@ -284,8 +287,10 @@ class EtherpadHealthCheckService {
 					// address tested reports, the address pads use. The app has
 					// not read the version recently: it reads it, and so
 					// decides how to send the session cookie, when a protected
-					// pad is next opened.
-					$this->l10n->t('Session cookie decided when a protected pad is next opened (Etherpad {release})'),
+					// pad is next opened for editing. Opening for editing is
+					// the open that needs an Etherpad session; readers still
+					// see the pad.
+					$this->l10n->t('Session cookie decided when a protected pad is next opened for editing (Etherpad {release})'),
 					['release' => DiagnosticText::shorten($release)],
 				),
 			);
@@ -304,8 +309,9 @@ class EtherpadHealthCheckService {
 						// address reports now; the release is the Etherpad
 						// version. HttpOnly is the name of a cookie attribute;
 						// keep it. Keep etherpad_http_only_session_cookie=no as
-						// it is.
-						? $this->l10n->t('Pads get an HttpOnly cookie for Etherpad {known} seen earlier, but this address reports Etherpad {release}, which reads the cookie in the browser. Protected pads will not open for up to six hours, until the app reads the release again. To open them now, set etherpad_http_only_session_cookie=no.')
+						// it is. Opening for editing is the open that needs an
+						// Etherpad session; readers still see the pad.
+						? $this->l10n->t('Pads get an HttpOnly cookie for Etherpad {known} seen earlier, but this address reports Etherpad {release}, which reads the cookie in the browser. Protected pads will not open for editing for up to six hours, until the app reads the release again. To open them now, set etherpad_http_only_session_cookie=no.')
 						// TRANSLATORS: "This address" is the Etherpad address
 						// tested, the one pads use. {release} is the Etherpad
 						// version it reports now, {known} the one the app saw
@@ -497,26 +503,24 @@ class EtherpadHealthCheckService {
 					$release === '' => $this->l10n->t('Session cookie readable by scripts (set by hand; Etherpad release unknown)'),
 					EtherpadReleasePolicy::allowsHttpOnly($release) => $this->fill(
 						// TRANSLATORS: "Set by hand" means that the app setting
-						// etherpad_http_only_session_cookie is no. "auto" is a
-						// value of the app setting
-						// etherpad_http_only_session_cookie, under which the
-						// app decides by the Etherpad version; keep it.
-						// {release} is the Etherpad version the address tested
-						// reports. To keep the cookie from scripts is to make
-						// it one that scripts in the browser cannot read.
-						$this->l10n->t('Session cookie readable by scripts (set by hand; "auto" would keep it from scripts for Etherpad {release})'),
+						// etherpad_http_only_session_cookie is no. {release} is
+						// the Etherpad version the address tested reports.
+						// HttpOnly is the name of a cookie attribute; keep it.
+						// A release that allows HttpOnly reads the session
+						// server-side; one that rules it out reads the cookie
+						// in the browser.
+						$this->l10n->t('Session cookie readable by scripts (set by hand; Etherpad {release} allows HttpOnly)'),
 						['release' => DiagnosticText::shorten($release)],
 					),
 					default => $this->fill(
 						// TRANSLATORS: "Set by hand" means that the app setting
-						// etherpad_http_only_session_cookie is no. "auto" is a
-						// value of the app setting
-						// etherpad_http_only_session_cookie, under which the
-						// app decides by the Etherpad version; keep it.
-						// {release} is the Etherpad version the address tested
-						// reports. "Gives the same" means that "auto" would
-						// also leave the cookie readable by scripts.
-						$this->l10n->t('Session cookie readable by scripts (set by hand; "auto" gives the same for Etherpad {release})'),
+						// etherpad_http_only_session_cookie is no. {release} is
+						// the Etherpad version the address tested reports.
+						// HttpOnly is the name of a cookie attribute; keep it.
+						// A release that allows HttpOnly reads the session
+						// server-side; one that rules it out reads the cookie
+						// in the browser.
+						$this->l10n->t('Session cookie readable by scripts (set by hand; Etherpad {release} rules out HttpOnly)'),
 						['release' => DiagnosticText::shorten($release)],
 					),
 				},
@@ -530,17 +534,13 @@ class EtherpadHealthCheckService {
 			: $this->fill(
 				EtherpadReleasePolicy::allowsHttpOnly($release)
 					// TRANSLATORS: "This address" is the Etherpad address
-					// tested. "auto" is a value of the app setting
-					// etherpad_http_only_session_cookie, under which the app
-					// decides by the Etherpad version; keep it. HttpOnly is the
-					// name of a cookie attribute; keep it.
-					? $this->l10n->t('This address reports Etherpad {release}, which reads the session server-side; "auto" would switch HttpOnly on too.')
+					// tested. HttpOnly is the name of a cookie attribute; keep
+					// it.
+					? $this->l10n->t('This address reports Etherpad {release}, which reads the session server-side and allows HttpOnly.')
 					// TRANSLATORS: "This address" is the Etherpad address
-					// tested. "auto" is a value of the app setting
-					// etherpad_http_only_session_cookie, under which the app
-					// decides by the Etherpad version; keep it. HttpOnly is the
-					// name of a cookie attribute; keep it.
-					: $this->l10n->t('This address reports Etherpad {release}, which reads the session in the browser; "auto" would leave HttpOnly off.'),
+					// tested. HttpOnly is the name of a cookie attribute; keep
+					// it.
+					: $this->l10n->t('This address reports Etherpad {release}, which reads the session in the browser and rules out HttpOnly.'),
 				['release' => DiagnosticText::shorten($release)],
 			);
 
@@ -548,7 +548,9 @@ class EtherpadHealthCheckService {
 			HealthCheckItem::STATUS_WARNING,
 			$this->l10n->t('Etherpad session cookie'),
 			// TRANSLATORS: HttpOnly is the name of a cookie attribute; keep it.
-			$this->l10n->t('HttpOnly is switched on by hand. An Etherpad below 3.0 cannot read the cookie, and no protected pad will open.') . ' ' . $serverReads,
+			// Opening for editing is the open that needs an Etherpad session;
+			// readers still see the pad.
+			$this->l10n->t('HttpOnly is switched on by hand. An Etherpad below 3.0 cannot read the cookie, and no protected pad will open for editing.') . ' ' . $serverReads,
 		);
 	}
 
