@@ -149,6 +149,21 @@ class CookieDomainPolicy {
 		return $this->domainCovers($domain, $host);
 	}
 
+	/**
+	 * Whether the cookie of a decision reaches a URL or host. A domain cookie
+	 * reaches what its domain covers. A host-only one reaches the host that
+	 * set it, Nextcloud's, on any port: a cookie is scoped by host alone. It
+	 * reaches none of that host's subdomains.
+	 */
+	public function reaches(string $urlOrHost, CookieDomainDecision $decision): bool {
+		if ($decision->effectiveDomain !== '') {
+			return $this->isCoveredBy($urlOrHost, $decision->effectiveDomain);
+		}
+
+		$host = $this->extractHost($urlOrHost);
+		return $host !== '' && $host === $decision->nextcloudHost;
+	}
+
 	private function domainCovers(string $domain, string $host): bool {
 		return $host === $domain || str_ends_with($host, '.' . $domain);
 	}

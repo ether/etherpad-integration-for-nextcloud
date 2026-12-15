@@ -403,8 +403,8 @@ class EtherpadHealthCheckService {
 	}
 
 	/**
-	 * An embed origin outside the cookie's domain while the cookie stays
-	 * same-site. Such an origin may still be on the same site; if it is
+	 * An embed origin the session cookie does not reach while the cookie
+	 * stays same-site. Such an origin may still be on the same site; if it is
 	 * not, the embedded pad gets no session and nothing else says why.
 	 *
 	 * The origins and the domain are the form's, the domain from the same
@@ -412,7 +412,7 @@ class EtherpadHealthCheckService {
 	 * the protected-pads line already warns about the cookie domain, and
 	 * SameSite=None would not mend it, so nothing is added.
 	 *
-	 * CookieDomainPolicy::isCoveredBy() says why 'outside' only means
+	 * CookieDomainPolicy::isCoveredBy() says why 'not reached' only means
 	 * 'worth checking'. Over-warning is acceptable: this asks an admin to
 	 * check, where deciding the cookie from the same comparison would need
 	 * a public suffix list.
@@ -426,7 +426,7 @@ class EtherpadHealthCheckService {
 		$domain = $cookieDomain->effectiveDomain;
 		$outside = array_filter(
 			$origins,
-			fn (string $origin): bool => !$this->cookieDomainPolicy->isCoveredBy($origin, $domain),
+			fn (string $origin): bool => !$this->cookieDomainPolicy->reaches($origin, $cookieDomain),
 		);
 		if ($outside === []) {
 			return '';

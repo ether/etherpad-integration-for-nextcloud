@@ -334,4 +334,27 @@ class CookieDomainPolicyTest extends TestCase {
 			'neither a valid origin nor a domain' => ['https://bad_host', '', false],
 		];
 	}
+
+	/** A host-only cookie stays on the host that set it, whatever the port. */
+	#[DataProvider('reach')]
+	public function testTellsWhetherTheDecidedCookieReachesAnOrigin(string $origin, string $nextcloud, string $etherpad, ?string $configured, bool $reached): void {
+		$this->assertSame($reached, $this->policy->reaches($origin, $this->policy->decide($nextcloud, $etherpad, $configured)));
+	}
+
+	/** @return array<string, array{string, string, string, ?string, bool}> */
+	public static function reach(): array {
+		return [
+			'host-only, the same host on another port' => ['https://cloud.example.org:8443', 'https://cloud.example.org', 'https://cloud.example.org', null, true],
+			'host-only, the same host in capitals' => ['https://CLOUD.example.org', 'https://cloud.example.org', 'https://cloud.example.org', null, true],
+			'host-only, a subdomain of the host' => ['https://portal.cloud.example.org', 'https://cloud.example.org', 'https://cloud.example.org', null, false],
+			'host-only, another host' => ['https://portal.example.org', 'https://cloud.example.org', 'https://cloud.example.org', null, false],
+			// Set by Nextcloud, so it stays there even where Etherpad runs elsewhere.
+			'host-only across hosts, the Nextcloud host' => ['https://cloud.example.org:8443', 'https://cloud.example.org', 'https://pad.example.org', '', true],
+			'host-only across hosts, the Etherpad host' => ['https://pad.example.org', 'https://cloud.example.org', 'https://pad.example.org', '', false],
+			'a domain cookie, a host it covers' => ['https://portal.example.org', 'https://cloud.example.org', 'https://pad.example.org', null, true],
+			'a domain cookie, a host outside' => ['https://portal.example.com', 'https://cloud.example.org', 'https://pad.example.org', null, false],
+			// No hosts at all: without the guard, the two empty strings would count as equal.
+			'neither a valid origin nor a decided host' => ['https://bad_host', '', '', null, false],
+		];
+	}
 }
