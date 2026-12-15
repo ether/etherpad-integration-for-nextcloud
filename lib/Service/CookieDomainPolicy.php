@@ -131,11 +131,6 @@ class CookieDomainPolicy {
 	/**
 	 * Whether a URL or host sits inside a cookie `Domain=`.
 	 *
-	 * Not a same-site test — it is narrower, and deliberately so. A host the
-	 * cookie already reaches is certainly one site with it; a host outside
-	 * may still be, and the caller treats that as "worth checking" rather
-	 * than as an answer.
-	 *
 	 * The suffix test runs on label boundaries, so `example.org` does not
 	 * cover `evil-example.org`.
 	 */
@@ -150,10 +145,16 @@ class CookieDomainPolicy {
 	}
 
 	/**
-	 * Whether the cookie of a decision reaches a URL or host. A domain cookie
-	 * reaches what its domain covers. A host-only one reaches the host that
-	 * set it, Nextcloud's, on any port: a cookie is scoped by host alone. It
-	 * reaches none of that host's subdomains.
+	 * Whether a URL or host lies inside the cookie a decision sends: under its
+	 * domain, or, for a host-only cookie, on the Nextcloud host that sets it,
+	 * on any port. Whether a browser accepts that cookie is the decision's
+	 * status, not this answer.
+	 *
+	 * Not a same-site test: it is narrower, and deliberately so. A host inside
+	 * is certainly one site with the hosts that get the cookie, and a port
+	 * does not change the site. A host outside may still be one, a subdomain
+	 * of a host-only cookie's host for instance, and the caller treats that
+	 * as "worth checking" rather than as an answer.
 	 */
 	public function reaches(string $urlOrHost, CookieDomainDecision $decision): bool {
 		if ($decision->effectiveDomain !== '') {

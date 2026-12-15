@@ -412,7 +412,7 @@ class EtherpadHealthCheckService {
 	 * the protected-pads line already warns about the cookie domain, and
 	 * SameSite=None would not mend it, so nothing is added.
 	 *
-	 * CookieDomainPolicy::isCoveredBy() says why 'not reached' only means
+	 * CookieDomainPolicy::reaches() says why 'not reached' only means
 	 * 'worth checking'. Over-warning is acceptable: this asks an admin to
 	 * check, where deciding the cookie from the same comparison would need
 	 * a public suffix list.

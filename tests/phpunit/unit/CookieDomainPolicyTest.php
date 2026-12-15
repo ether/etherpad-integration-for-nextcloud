@@ -345,6 +345,7 @@ class CookieDomainPolicyTest extends TestCase {
 	public static function reach(): array {
 		return [
 			'host-only, the same host on another port' => ['https://cloud.example.org:8443', 'https://cloud.example.org', 'https://cloud.example.org', null, true],
+			'host-only, the same IPv6 host on another port' => ['https://[::1]:8443', 'http://[::1]', 'http://[::1]', null, true],
 			'host-only, the same host in capitals' => ['https://CLOUD.example.org', 'https://cloud.example.org', 'https://cloud.example.org', null, true],
 			'host-only, a subdomain of the host' => ['https://portal.cloud.example.org', 'https://cloud.example.org', 'https://cloud.example.org', null, false],
 			'host-only, another host' => ['https://portal.example.org', 'https://cloud.example.org', 'https://cloud.example.org', null, false],
