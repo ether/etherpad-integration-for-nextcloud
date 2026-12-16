@@ -20,7 +20,9 @@
 	data-l10n-unanswered="<?php p((string)$_['l10n']['unanswered']); ?>"
 	data-l10n-failed="<?php p((string)$_['l10n']['failed']); ?>"
 	data-l10n-no-url="<?php p((string)$_['l10n']['no_url']); ?>"
-	data-l10n-too-many="<?php p((string)$_['l10n']['too_many']); ?>">
+	data-l10n-too-many="<?php p((string)$_['l10n']['too_many']); ?>"
+	data-l10n-logged-out="<?php p((string)$_['l10n']['logged_out']); ?>"
+	data-l10n-stale-token="<?php p((string)$_['l10n']['stale_token']); ?>">
 	<div class="epnc-embed__loading" data-epnc-embed-create-loading>
 		<?php p((string)$_['l10n']['loading']); ?>
 	</div>

@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  * Copyright (c) 2026 Jacob Bühler
  */
-import { isThrottled, isUnanswered } from './fetch-helpers.js'
+import { isThrottled, isUnanswered, needsNewPage } from './fetch-helpers.js'
 
 /**
  * A floor, and the largest delay `setInterval` can hold - a signed 32-bit
@@ -47,7 +47,8 @@ export const isPadMissingError = (error) => Boolean(error) && error.code === 'pa
  * being initialised (what the server made is taken back, or kept for the
  * file's next open), no answer came, or
  * Nextcloud refused it as one too many (429). Never by itself: a person
- * presses the button, so a throttled client does not keep asking.
+ * presses the button, so a throttled client does not keep asking. Never
+ * when only a new page helps (`needsNewPage()`).
  *
  * Also after an initialise that got no answer: the second try opens
  * first, and finds the pad if the first initialise set it up. One still
@@ -59,6 +60,7 @@ export const isPadMissingError = (error) => Boolean(error) && error.code === 'pa
  * @return {boolean}
  */
 export const isRetryableOpenError = (error) => Boolean(error)
+	&& !needsNewPage(error)
 	&& (error.retryable === true || error.code === 'pad_file_changed' || isUnanswered(error) || isThrottled(error))
 
 /**

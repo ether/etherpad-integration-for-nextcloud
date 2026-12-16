@@ -59,6 +59,10 @@ class EmbedControllerTest extends TestCase {
 		$this->assertSame('[de] Could not recover pad from this file.', $params['l10n']['recovery_failed']);
 		$this->assertSame('[de] Embed configuration is incomplete.', $params['l10n']['incomplete_config']);
 		$this->assertSame('[de] Too many requests. Try again later.', $params['l10n']['too_many']);
+		// For an ended session and an outdated token, which Nextcloud refuses in English.
+		$this->assertSame('[de] Your Nextcloud session has ended. Log in to Nextcloud again, then reload this page.', $params['l10n']['logged_out']);
+		$this->assertSame('[de] Reload the page and try again.', $params['l10n']['stale_token']);
+		$this->assertSame('[de] Reload page', $params['l10n']['reload']);
 	}
 
 	/**
@@ -233,6 +237,8 @@ class EmbedControllerTest extends TestCase {
 		$this->assertSame('[de] Embed configuration is incomplete.', $params['l10n']['incomplete_config']);
 		$this->assertSame('[de] The server did not say where to load this pad from.', $params['l10n']['no_url']);
 		$this->assertSame('[de] Too many requests. Try again later.', $params['l10n']['too_many']);
+		$this->assertSame('[de] Your Nextcloud session has ended. Log in to Nextcloud again, then reload this page.', $params['l10n']['logged_out']);
+		$this->assertSame('[de] Reload the page and try again.', $params['l10n']['stale_token']);
 	}
 
 	private function buildController(UserNodeResolver $userNodeResolver, bool $anonymous = false, ?IL10N $l10n = null): EmbedController {

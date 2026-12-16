@@ -38,7 +38,10 @@
 	data-l10n-initialize-failed="<?php p((string)$_['l10n']['initialize_failed']); ?>"
 	data-l10n-recovery-failed="<?php p((string)$_['l10n']['recovery_failed']); ?>"
 	data-l10n-incomplete-config="<?php p((string)$_['l10n']['incomplete_config']); ?>"
-	data-l10n-too-many="<?php p((string)$_['l10n']['too_many']); ?>">
+	data-l10n-too-many="<?php p((string)$_['l10n']['too_many']); ?>"
+	data-l10n-logged-out="<?php p((string)$_['l10n']['logged_out']); ?>"
+	data-l10n-stale-token="<?php p((string)$_['l10n']['stale_token']); ?>"
+	data-l10n-reload="<?php p((string)$_['l10n']['reload']); ?>">
 	<div class="epnc-embed__loading" data-epnc-embed-loading>
 		<?php p((string)$_['l10n']['loading']); ?>
 	</div>

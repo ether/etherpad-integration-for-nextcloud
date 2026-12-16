@@ -137,6 +137,36 @@ export const isUnanswered = (error) => Boolean(error) && error.unanswered === tr
 export const isThrottled = (error) => Boolean(error) && error.status === 429
 
 /**
+ * Whether the request was answered as coming from no one logged in (401),
+ * by Nextcloud in English or by this app: the page outlived its session,
+ * and only a new login helps.
+ *
+ * @param {unknown} error
+ * @return {boolean}
+ */
+export const isLoggedOut = (error) => Boolean(error) && error.status === 401
+
+/**
+ * Whether Nextcloud refused the request, in English, before this app saw
+ * it (412): an outdated request token, or this app no longer enabled for
+ * the user. Only a new page helps: it brings a new token, or Nextcloud's
+ * own word on the app.
+ *
+ * @param {unknown} error
+ * @return {boolean}
+ */
+export const isPreconditionFailed = (error) => Boolean(error) && error.status === 412
+
+/**
+ * Whether only a new page helps (401, 412): another try meets the same
+ * refusal, also when the body broke off after the status.
+ *
+ * @param {unknown} error
+ * @return {boolean}
+ */
+export const needsNewPage = (error) => isLoggedOut(error) || isPreconditionFailed(error)
+
+/**
  * What to show for a failed request: the server's sentence, or, when
  * nothing came back, the caller's translated `unansweredText` rather than
  * the browser's own English ("Failed to fetch", "Load failed", ...).

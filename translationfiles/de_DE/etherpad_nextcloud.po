@@ -1158,3 +1158,15 @@ msgstr "Sitzungscookie für Skripte lesbar (von Hand gesetzt; Etherpad-Version u
 
 msgid "Etherpad pads as .pad files in Nextcloud: they open in the Files viewer and share like other files."
 msgstr "Etherpad-Pads als .pad-Dateien in Nextcloud: Die Pads öffnen sich im Viewer der Dateien-App und lassen sich wie andere Dateien teilen."
+
+msgid "Your session has ended. Reload the page to log in again."
+msgstr "Ihre Sitzung ist abgelaufen. Laden Sie die Seite neu, um sich wieder anzumelden."
+
+msgid "Your Nextcloud session has ended. Log in to Nextcloud again, then reload this page."
+msgstr "Ihre Nextcloud-Sitzung ist abgelaufen. Melden Sie sich wieder bei Nextcloud an und laden Sie dann diese Seite neu."
+
+msgid "Reload the page and try again."
+msgstr "Laden Sie die Seite neu und versuchen Sie es erneut."
+
+msgid "Reload page"
+msgstr "Seite neu laden"

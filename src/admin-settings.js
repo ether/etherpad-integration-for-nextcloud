@@ -1,4 +1,5 @@
 import { APP_ID } from './lib/constants.js'
+import { isLoggedOut, isPreconditionFailed } from './lib/fetch-helpers.js'
 import { handFocusTo } from './lib/hand-focus.js'
 import { n } from './lib/oc-compat.js'
 
@@ -60,6 +61,8 @@ import { n } from './lib/oc-compat.js'
 		consistencyRunning: root.getAttribute('data-l10n-consistency-running') || 'Running consistency check...',
 		consistencyOk: root.getAttribute('data-l10n-consistency-ok') || 'Consistency check successful. No issues found.',
 		requestFailed: root.getAttribute('data-l10n-request-failed') || 'Request failed.',
+		loggedOut: root.getAttribute('data-l10n-logged-out') || 'Your session has ended. Reload the page to log in again.',
+		staleToken: root.getAttribute('data-l10n-stale-token') || 'Reload the page and try again.',
 		savingFailed: root.getAttribute('data-l10n-saving-failed') || 'Failed to save settings.',
 		healthFailed: root.getAttribute('data-l10n-health-failed') || 'Etherpad connection test failed.',
 		consistencyFailed: root.getAttribute('data-l10n-consistency-failed') || 'Consistency check failed.',
@@ -403,7 +406,7 @@ import { n } from './lib/oc-compat.js'
 		}
 	}
 
-	/** A failure answered over HTTP: the app's own sentence, or the page's with the status. */
+	/** A failure answered over HTTP: the app's own sentence, or one of the page's. */
 	class AdminResponseError extends Error {}
 
 	/**
@@ -418,6 +421,14 @@ import { n } from './lib/oc-compat.js'
 	// One place decides what a response means, so a caller cannot forget to
 	// look at the status or at `ok` in the body.
 	async function readJsonResponse(response) {
+		// The status of a 401 or 412 says all there is to say, even when the
+		// body breaks off.
+		if (isLoggedOut(response)) {
+			throw new AdminResponseError(l10n.loggedOut)
+		}
+		if (isPreconditionFailed(response)) {
+			throw new AdminResponseError(l10n.staleToken)
+		}
 		let data = null
 		const responseText = await response.text()
 		try {

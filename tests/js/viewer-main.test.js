@@ -14,7 +14,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushAsyncWork } from './flush.js'
 import { FILE_CHANGED, LOCKED, LOST_RACE, MISSING_BINDING, MISSING_FRONTMATTER, UNANSWERED_TEXT, UNREACHABLE } from './answers.js'
-import { jsonResponse } from './responses.js'
+import { brokenBody, jsonResponse } from './responses.js'
 
 vi.mock('../../src/lib/oc-compat.js', () => ({
 	ocGenerateUrl: (path) => path,
@@ -610,17 +610,19 @@ describe('viewer component — resolveOpenUrl', () => {
 		expect(vm.iframeSrc).toBe('https://pad.example/by-path')
 	})
 
-	it('surfaces an expired session instead of retrying by path', async () => {
-		const fetchMock = stubFetch(jsonResponse({ message: 'Not authenticated.' }, false, 401))
+	it('surfaces an expired session instead of retrying by path', () => marked(async () => {
+		const fetchMock = stubFetch(jsonResponse({ message: 'Current user is not logged in' }, false, 401))
 		const vm = makeInstance({ fileid: 42, fileInfo: { path: '/x.pad' } })
 
 		await vm.resolveOpenUrl()
 
 		expect(fetchMock).toHaveBeenCalledTimes(1)
-		expect(vm.loadError).toBe('Not authenticated.')
+		expect(vm.loadError).toBe('«Your session has ended. Reload the page to log in again.»')
+		expect(vm.openNeedsReload).toBe(true)
+		expect(vm.canRetryOpen).toBe(false)
 		expect(vm.canRecover).toBe(false)
 		expect(vm.iframeSrc).toBe('')
-	})
+	}))
 
 	it('carries the status through an initialize that no longer finds the file', async () => {
 		const fetchMock = stubFetch()
@@ -711,16 +713,59 @@ describe('viewer component — resolveOpenUrl', () => {
 		}
 	})
 
-	it('surfaces a stale request token instead of retrying by path', async () => {
+	it('surfaces a stale request token instead of retrying by path', () => marked(async () => {
 		const fetchMock = stubFetch(jsonResponse({ message: 'CSRF check failed' }, false, 412))
 		const vm = makeInstance({ fileid: 42, fileInfo: { path: '/x.pad' } })
 
 		await vm.resolveOpenUrl()
 
 		expect(fetchMock).toHaveBeenCalledTimes(1)
-		expect(vm.loadError).toBe('CSRF check failed')
+		expect(vm.loadError).toBe('«Reload the page and try again.»')
+		expect(vm.openNeedsReload).toBe(true)
 		expect(vm.iframeSrc).toBe('')
+	}))
+
+	// The status is known even when the body breaks off after it.
+	it.each([401, 412])('offers no second try after a %i whose body broke off', async (status) => {
+		stubFetch(brokenBody(status))
+		const vm = makeInstance({ fileid: 42, fileInfo: { path: '/x.pad' } })
+
+		await vm.resolveOpenUrl()
+
+		expect(vm.openNeedsReload).toBe(true)
+		expect(vm.canRetryOpen).toBe(false)
 	})
+
+	it('drops the reload once an open goes through', async () => {
+		stubFetch()
+			.mockResolvedValueOnce(jsonResponse({ message: 'CSRF check failed' }, false, 412))
+			.mockResolvedValueOnce(jsonResponse({ url: 'https://pad.example/x', sync_url: '' }))
+		const vm = makeInstance({ fileid: 42, fileInfo: { path: '/x.pad' } })
+
+		await vm.resolveOpenUrl()
+		await vm.resolveOpenUrl()
+
+		expect(vm.openNeedsReload).toBe(false)
+	})
+
+	// Nextcloud refuses these in English, and loading the content again
+	// cannot help.
+	it.each([
+		[401, 'Your session has ended. Reload the page to log in again.'],
+		[412, 'Reload the page and try again.'],
+	])('offers a new page when the content load meets a %i', (status, sentence) => marked(async () => {
+		loadPadContent.mockRejectedValueOnce(Object.assign(new Error('Nextcloud\'s English'), { status }))
+		const vm = makeInstance({ contentMode: 'content', contentUrl: '/content/42', contentState: 'ready' })
+
+		await vm.loadContent()
+
+		expect(vm.contentError).toBe(`«${sentence}»`)
+		expect(vm.contentNeedsReload).toBe(true)
+
+		await vm.loadContent()
+
+		expect(vm.contentNeedsReload).toBe(false)
+	}))
 
 	it('stays on the public-share route and addresses the file by id', async () => {
 		parsePublicShareTokenFromLocation.mockReturnValue('share-token')
@@ -971,6 +1016,17 @@ describe('viewer component — render', () => {
 		expect(vm.resolveOpenUrl).toHaveBeenCalledWith(true)
 	})
 
+	it('offers a new page, and no second try, when only that helps', () => marked(() => {
+		const reload = vi.spyOn(window.location, 'reload').mockImplementation(() => {})
+		const tree = component.render.call(makeInstance({ loadError: 'Reload the page and try again.', openNeedsReload: true }), h)
+
+		const buttons = findByTag(tree, 'button')
+		expect(buttons.map(allText)).toEqual(['«Reload page»'])
+		buttons[0].data.on.click()
+		expect(reload).toHaveBeenCalledTimes(1)
+		reload.mockRestore()
+	}))
+
 	it('names the card, so the focus can be handed to it', () => {
 		const tree = component.render.call(makeInstance({ loadError: 'Boom' }), h)
 
@@ -1129,6 +1185,43 @@ describe('viewer component — render', () => {
 		expect(allText(tree)).toContain('boom')
 		expect(allText(tree)).toContain('Try again')
 	})
+
+	// Neither the retry nor the toolbar's refresh: another load meets the same refusal.
+	it('offers a new page and no other load when only that helps the content', () => marked(() => {
+		const reload = vi.spyOn(window.location, 'reload').mockImplementation(() => {})
+		const vm = makeInstance({ contentMode: 'content', contentState: 'error', contentError: 'Reload the page and try again.', contentNeedsReload: true })
+		vm.loadContent = vi.fn()
+		const tree = component.render.call(vm, h)
+
+		const buttons = findByTag(tree, 'button')
+		expect(buttons.map(allText)).toEqual(['«Reload page»'])
+		buttons[0].data.on.click()
+		expect(reload).toHaveBeenCalledTimes(1)
+		expect(vm.loadContent).not.toHaveBeenCalled()
+		reload.mockRestore()
+	}))
+
+	it('offers the new page in the toolbar when the pad stays shown', () => marked(() => {
+		const reload = vi.spyOn(window.location, 'reload').mockImplementation(() => {})
+		const vm = makeInstance({
+			contentMode: 'content',
+			contentState: 'error',
+			contentError: 'Reload the page and try again.',
+			contentNeedsReload: true,
+			contentLoaded: true,
+			content: { html: '<p>still here</p>', isEmpty: false },
+		})
+		vm.loadContent = vi.fn()
+		const tree = component.render.call(vm, h)
+
+		expect(findByClass(tree, 'epnc-pad-doc__text--html').data.domProps.innerHTML).toBe('<p>still here</p>')
+		const buttons = findByTag(findByClass(tree, 'epnc-pad-doc__toolbar'), 'button')
+		expect(buttons.map(allText)).toEqual(['«Reload page»'])
+		buttons[0].data.on.click()
+		expect(reload).toHaveBeenCalledTimes(1)
+		expect(vm.loadContent).not.toHaveBeenCalled()
+		reload.mockRestore()
+	}))
 
 	it('shows a loading state while the pad is being fetched', () => {
 		const vm = makeInstance({ contentMode: 'content', contentState: 'loading' })

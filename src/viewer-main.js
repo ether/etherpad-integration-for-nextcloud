@@ -7,7 +7,7 @@
 
 import { APP_ID } from './lib/constants.js'
 import { apiFindOriginalPad, apiRecoverFromSnapshot, apiResolvePadByPath } from './lib/api-client.js'
-import { fetchJsonWithTimeout, isThrottled, requestErrorMessage } from './lib/fetch-helpers.js'
+import { fetchJsonWithTimeout, isLoggedOut, isPreconditionFailed, isThrottled, needsNewPage, requestErrorMessage } from './lib/fetch-helpers.js'
 import { handFocusTo } from './lib/hand-focus.js'
 import { ocGenerateUrl, ocRequestToken, t } from './lib/oc-compat.js'
 import { createPadSync } from './lib/pad-sync.js'
@@ -20,9 +20,21 @@ const requestFailedText = () => t(APP_ID, 'Request failed.')
 
 // When nothing came back: our own sentence, not the browser's English.
 // A throttle's refusal works later: say that, not what the throttle sent.
-const messageOf = (error) => isThrottled(error)
-	? t(APP_ID, 'Too many requests. Try again later.')
-	: requestErrorMessage(error, t(APP_ID, 'Nextcloud did not answer. Check your connection and try again.'), requestFailedText())
+// After a 401 or 412, say what helps instead of what came back.
+const messageOf = (error) => {
+	if (isThrottled(error)) {
+		return t(APP_ID, 'Too many requests. Try again later.')
+	}
+	if (isLoggedOut(error)) {
+		return t(APP_ID, 'Your session has ended. Reload the page to log in again.')
+	}
+	if (isPreconditionFailed(error)) {
+		return t(APP_ID, 'Reload the page and try again.')
+	}
+	return requestErrorMessage(error, t(APP_ID, 'Nextcloud did not answer. Check your connection and try again.'), requestFailedText())
+}
+
+const reloadPage = () => { window.location.reload() }
 
 const component = {
 	name: 'EtherpadNextcloudViewer',
@@ -42,6 +54,7 @@ const component = {
 			canRecover: false,
 			padLost: false,
 			canRetryOpen: false,
+			openNeedsReload: false,
 			maybeStaleFileId: false,
 			// Recovery may resolve this from the path when Viewer supplies no id.
 			recoveryFileId: null,
@@ -55,6 +68,7 @@ const component = {
 			contentUrl: '',
 			contentState: 'idle',
 			contentError: '',
+			contentNeedsReload: false,
 			content: { html: '', isEmpty: false },
 			// A refresh keeps previously loaded content visible.
 			contentLoaded: false,
@@ -220,6 +234,7 @@ const component = {
 			this.canRecover = false
 			this.padLost = false
 			this.canRetryOpen = false
+			this.openNeedsReload = false
 			this.maybeStaleFileId = false
 			this.recoveryFileId = null
 			this.recoveryPath = ''
@@ -231,6 +246,7 @@ const component = {
 			this.contentUrl = ''
 			this.contentState = 'idle'
 			this.contentError = ''
+			this.contentNeedsReload = false
 			this.content = { html: '', isEmpty: false }
 			this.contentLoaded = false
 			this._contentAbort?.abort()
@@ -329,6 +345,7 @@ const component = {
 				this.maybeStaleFileId = this.resolvedFileId !== null
 					&& Boolean(error) && error.status === 404 && !error.code
 				this.canRetryOpen = isRetryableOpenError(error)
+				this.openNeedsReload = needsNewPage(error)
 				// Recovery may resolve only the same path that failed to open.
 				let recoveryFileId = this.resolvedFileId
 				this.recoveryPath = openPath
@@ -422,6 +439,7 @@ const component = {
 			this._contentAbort = abort
 			this.contentState = 'loading'
 			this.contentError = ''
+			this.contentNeedsReload = false
 
 			try {
 				const content = await loadPadContent(this.contentUrl, { signal: abort?.signal, fallbackMessage: t(APP_ID, 'Could not load the pad content.') })
@@ -433,6 +451,7 @@ const component = {
 				if (!isCurrent() || (error && error.name === 'AbortError')) return
 				this.contentState = 'error'
 				this.contentError = messageOf(error)
+				this.contentNeedsReload = needsNewPage(error)
 			}
 		},
 		renderContentView(createElement, options) {
@@ -446,11 +465,22 @@ const component = {
 							? createElement('span', { class: 'epnc-pad-doc__toolbar-error' },
 								this.contentError || t(APP_ID, 'Could not load the pad content.'))
 							: null,
-						createElement('button', {
-							class: 'button epnc-pad-doc__refresh',
-							attrs: { type: 'button', disabled: isBusy },
-							on: { click: () => { void this.loadContent() } },
-						}, isBusy ? t(APP_ID, 'Refreshing...') : t(APP_ID, 'Refresh')),
+						// With the pad still shown, the toolbar offers the new page.
+						(this.contentLoaded && this.contentNeedsReload)
+							? createElement('button', {
+								class: 'button',
+								attrs: { type: 'button' },
+								on: { click: reloadPage },
+							}, t(APP_ID, 'Reload page'))
+							: null,
+						// It would only send the refused request again.
+						this.contentNeedsReload
+							? null
+							: createElement('button', {
+								class: 'button epnc-pad-doc__refresh',
+								attrs: { type: 'button', disabled: isBusy },
+								on: { click: () => { void this.loadContent() } },
+							}, isBusy ? t(APP_ID, 'Refreshing...') : t(APP_ID, 'Refresh')),
 						...extraActions,
 					]),
 					this.renderContentBody(createElement),
@@ -468,8 +498,8 @@ const component = {
 					createElement('button', {
 						class: 'button primary',
 						attrs: { type: 'button' },
-						on: { click: () => { void this.loadContent() } },
-					}, t(APP_ID, 'Try again')),
+						on: { click: this.contentNeedsReload ? reloadPage : () => { void this.loadContent() } },
+					}, this.contentNeedsReload ? t(APP_ID, 'Reload page') : t(APP_ID, 'Try again')),
 				])
 			}
 			if (this.contentState !== 'ready') {
@@ -520,6 +550,15 @@ const component = {
 						attrs: { type: 'button' },
 						on: { click: () => { void this.resolveOpenUrl(true) } },
 					}, t(APP_ID, 'Try again')),
+				)
+			}
+			if (this.openNeedsReload) {
+				cardChildren.push(
+					createElement('button', {
+						class: 'button primary epnc-native-error-action',
+						attrs: { type: 'button' },
+						on: { click: reloadPage },
+					}, t(APP_ID, 'Reload page')),
 				)
 			}
 			if (this.canRecover && this.padLost) {
