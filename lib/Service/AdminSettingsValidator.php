@@ -11,6 +11,7 @@ namespace OCA\EtherpadNextcloud\Service;
 
 use OCA\EtherpadNextcloud\Exception\AdminValidationException;
 use OCA\EtherpadNextcloud\Exception\EtherpadClientException;
+use OCA\EtherpadNextcloud\Util\Origin;
 use OCA\EtherpadNextcloud\Util\SafeError;
 use OCP\IL10N;
 use Psr\Log\LoggerInterface;
@@ -119,15 +120,21 @@ class AdminSettingsValidator {
 			throw new AdminValidationException('etherpad_host', $this->l10n->t('Etherpad Base URL must use https.'));
 		}
 
+		// parse_url() writes a control character as `_`, so the address
+		// stored would not be the one typed.
+		if (preg_match('/[\x00-\x1F\x7F]/', $trimmed) === 1) {
+			throw new AdminValidationException('etherpad_host', $this->l10n->t('Invalid Etherpad Base URL.'));
+		}
 		$parts = parse_url($trimmed);
-		if (!is_array($parts) || !isset($parts['scheme'], $parts['host'])) {
+		// EtherpadClient::normalizeOrigin() would leave such a host out of frame-src.
+		if (!is_array($parts) || !isset($parts['scheme'], $parts['host']) || !Origin::isHeaderSafeHost($parts['host'])) {
 			throw new AdminValidationException('etherpad_host', $this->l10n->t('Invalid Etherpad Base URL.'));
 		}
 		if (isset($parts['query']) || isset($parts['fragment'])) {
 			throw new AdminValidationException('etherpad_host', $this->l10n->t('Etherpad Base URL must not include query or fragment.'));
 		}
 
-		return $this->normalizeHostUrl($parts);
+		return self::normalizeHostUrl($trimmed);
 	}
 
 	private function normalizeEtherpadApiHost(string $rawHost, string $fallbackPublicHost): string {
@@ -149,26 +156,32 @@ class AdminSettingsValidator {
 			throw new AdminValidationException('etherpad_api_host', $this->l10n->t('Etherpad API URL must use http or https.'));
 		}
 
-		return $this->normalizeHostUrl($parts);
+		return self::normalizeHostUrl($trimmed);
 	}
 
-	/** @param array<string,mixed> $parts */
-	private function normalizeHostUrl(array $parts): string {
-		$scheme = strtolower((string)$parts['scheme']);
-		$host = strtolower((string)$parts['host']);
-		$port = isset($parts['port']) ? (int)$parts['port'] : 0;
-		$path = trim((string)($parts['path'] ?? ''));
+	/**
+	 * Scheme, host, port and path of an address as this class stores them,
+	 * or '' without a scheme and host, or with a query or fragment: saving
+	 * refuses those, and the client would send other requests.
+	 * Public so a value stored by other means, such as occ, can be compared
+	 * with what saving would store.
+	 */
+	public static function normalizeHostUrl(string $address): string {
+		$parts = parse_url($address);
+		if (!is_array($parts) || !isset($parts['scheme'], $parts['host']) || isset($parts['query']) || isset($parts['fragment'])) {
+			return '';
+		}
+		$port = $parts['port'] ?? 0;
+		$path = trim($parts['path'] ?? '');
 
-		$normalizedHost = filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false
-			? '[' . $host . ']'
-			: $host;
-		$normalized = $scheme . '://' . $normalizedHost;
+		$normalized = strtolower($parts['scheme']) . '://' . Origin::host($parts['host']);
 		if ($port > 0) {
 			$normalized .= ':' . $port;
 		}
+		// Leading slashes stay, as the client sends them: //tenant may be
+		// routed apart from /tenant.
 		if ($path !== '') {
-			$normalized .= '/' . ltrim($path, '/');
-			$normalized = rtrim($normalized, '/');
+			$normalized = rtrim($normalized . $path, '/');
 		}
 		return $normalized;
 	}
@@ -256,7 +269,7 @@ class AdminSettingsValidator {
 		} catch (EtherpadClientException $e) {
 			$storedVersion = trim($stored->apiVersion);
 			$known = self::isApiVersion($storedVersion)
-				&& rtrim($this->etherpadClient->configuredApiHost(), '/') === rtrim($host, '/');
+				&& self::normalizeHostUrl($this->etherpadClient->configuredApiHost()) === $host;
 			$this->logger->info(
 				$known
 					? 'Etherpad API version auto-detection failed; keeping the stored API version.'

@@ -13,6 +13,7 @@ use OCA\EtherpadNextcloud\Exception\EtherpadTooLargeException;
 use OCA\EtherpadNextcloud\Exception\ExternalPadExportNotFoundException;
 use OCA\EtherpadNextcloud\Exception\ExternalPadHttpErrorException;
 use OCA\EtherpadNextcloud\Http\ExportAttemptSink;
+use OCA\EtherpadNextcloud\Util\Origin;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IConfig;
 
@@ -514,7 +515,7 @@ class ExternalPadExportFetcher {
 		if ($scheme !== 'https' || $host === '' || $port <= 0 || $port > 65535) {
 			return '';
 		}
-		return $port === 443 ? 'https://' . $host : 'https://' . $host . ':' . $port;
+		return Origin::format('https', $host, $port);
 	}
 
 	/** @return array{origin:string,pad_id:string,pad_url:string,host:string,port:int} */
@@ -542,10 +543,13 @@ class ExternalPadExportFetcher {
 		// parse_url() keeps the brackets around a host and checks neither
 		// what is in them nor that they close. Only an IPv6 address without
 		// a zone belongs there: cURL refuses an IPv4 address, and a zone
-		// names an interface of this server.
+		// names an interface of this server. Without them parse_url() reads
+		// the last group of an IPv6 address as the port, where a browser
+		// refuses the link.
 		if ($scheme !== 'https' || $host === '' || $port <= 0 || $port > 65535
 			|| (str_starts_with($host, '[') && (!str_ends_with($host, ']')
 				|| filter_var(substr($host, 1, -1), FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) === false))
+			|| (!str_starts_with($host, '[') && str_contains($host, ':'))
 			|| preg_match('/[\x00-\x1F\x7F]/', $decodedPath) === 1) {
 			throw new ExternalPadException('Invalid public pad URL.', ExternalPadException::INVALID_URL);
 		}
@@ -560,10 +564,7 @@ class ExternalPadExportFetcher {
 			throw new ExternalPadException('Public pad URL names no pad after /p/.', ExternalPadException::NOT_A_PAD_URL);
 		}
 
-		$origin = $scheme . '://' . $host;
-		if ($port !== 443) {
-			$origin .= ':' . $port;
-		}
+		$origin = Origin::format($scheme, $host, $port);
 		$normalizedBasePath = $basePath === '' ? '' : $basePath;
 		$canonicalPadUrl = $origin . $normalizedBasePath . '/p/' . rawurlencode($padId);
 

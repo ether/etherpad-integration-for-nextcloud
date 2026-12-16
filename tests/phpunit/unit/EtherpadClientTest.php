@@ -979,6 +979,9 @@ class EtherpadClientTest extends TestCase {
 			'another port' => ['https://pad.example.test:9001', 'https://pad.example.test:9001'],
 			// Not https only, unlike a public pad link: an admin may run Etherpad on http in a private network.
 			'http' => ['http://pad.internal.lan', 'http://pad.internal.lan'],
+			'IPv6 in brackets' => ['https://[::1]:9001', 'https://[::1]:9001'],
+			// parse_url() reads a host out of it, so the origin is written as a URL has it.
+			'IPv6 without brackets' => ['https://fe80::1:9001', 'https://[fe80::1]:9001'],
 		];
 	}
 

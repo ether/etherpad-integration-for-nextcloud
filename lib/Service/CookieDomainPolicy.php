@@ -85,6 +85,12 @@ class CookieDomainPolicy {
 		$bare = ltrim(strtolower($configured), '.');
 		$domain = '.' . $bare;
 
+		// A browser takes Domain= on an IP address only as that same address,
+		// and the two hosts differ, so no other domain would do either.
+		if (filter_var($nextcloudHost, FILTER_VALIDATE_IP) !== false || filter_var($etherpadHost, FILTER_VALIDATE_IP) !== false) {
+			return $this->decision($domain, CookieDomainDecision::STATUS_WARNING, CookieDomainDecision::REASON_HOST_NOT_COOKIE_CAPABLE, $nextcloudHost, $etherpadHost, CookieDomainDecision::SOURCE_CONFIGURED);
+		}
+
 		if (!$this->domainCovers($bare, $nextcloudHost) || !$this->domainCovers($bare, $etherpadHost)) {
 			// Naming the domain that would work turns "this is wrong" into
 			// something the admin can act on without working it out by hand.
@@ -191,6 +197,11 @@ class CookieDomainPolicy {
 	 * @param list<string> $labels
 	 */
 	private function mayBePublicSuffix(array $labels): bool {
+		// A single label is a top-level domain, and browsers count even one
+		// they do not know, such as lan, as a public suffix.
+		if (count($labels) === 1) {
+			return true;
+		}
 		if (count($labels) !== 2) {
 			return false;
 		}
@@ -227,10 +238,11 @@ class CookieDomainPolicy {
 			$host = preg_replace('/:\d+$/', '', $value) ?? '';
 		}
 		$host = trim(strtolower($host), "[] \t\n\r\0\x0B.");
-		return $this->isValidHost($host) ? $host : '';
+		return self::isValidHost($host) ? $host : '';
 	}
 
-	private function isValidHost(string $host): bool {
+	/** Whether this is a lower-case host name, or an IP address, without brackets or a dot at the end. */
+	public static function isValidHost(string $host): bool {
 		if ($host === '' || strlen($host) > 253) {
 			return false;
 		}

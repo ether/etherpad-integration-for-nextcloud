@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OCA\EtherpadNextcloud\Service;
 
 use OCA\EtherpadNextcloud\Exception\AdminValidationException;
+use OCA\EtherpadNextcloud\Util\Origin;
 use OCP\IL10N;
 
 class TrustedEmbedOriginsNormalizer {
@@ -48,14 +49,7 @@ class TrustedEmbedOriginsNormalizer {
 	private function normalizeOrigin(string $entry, bool $throwOnInvalid): string {
 		$parts = parse_url($entry);
 		if (!is_array($parts) || !isset($parts['scheme'], $parts['host'])) {
-			return $this->invalid(
-				$throwOnInvalid,
-				// TRANSLATORS: "Trusted embed origins" is the setting of that
-				// name; {origin} is one of its entries as it was entered. Keep
-				// https://portal.example.org as it is.
-				$this->l10n->t('Trusted embed origins must look like https://portal.example.org: {origin}'),
-				$entry,
-			);
+			return $this->notAnOrigin($throwOnInvalid, $entry);
 		}
 		if (isset($parts['path']) && trim($parts['path'], '/') !== '') {
 			return $this->invalid(
@@ -88,29 +82,56 @@ class TrustedEmbedOriginsNormalizer {
 		}
 
 		$host = strtolower($parts['host']);
-		if (str_contains($host, ':') && !str_starts_with($host, '[')) {
-			$host = '[' . $host . ']';
+		$port = $parts['port'] ?? null;
+		// Saving takes a host name, an IPv4 address or an IPv6 address in
+		// brackets, and an entry only as parse_url() reads it. A stored entry
+		// stays in frame-ancestors, which honours *.example.org, while its host
+		// holds only visible ASCII and no colon: the embed page splits its list
+		// on whitespace, and parse_url() leaves the first of two ports in the host.
+		$asWritten = strtolower(rtrim($entry, '/')) === $scheme . '://' . $host . ($port === null ? '' : ':' . $port);
+		if ((!$asWritten || !self::namesAHost($host)) && ($throwOnInvalid || preg_match('/[^!-~]|:/', $host) === 1)) {
+			return $this->notAnOrigin($throwOnInvalid, $entry);
 		}
-		$origin = $scheme . '://' . $host;
-		if (isset($parts['port'])) {
-			$port = $parts['port'];
-			if ($port < 1 || $port > 65535) {
-				return $this->invalid(
-					$throwOnInvalid,
-					// TRANSLATORS: "Trusted embed origins" is the setting of
-					// that name; {origin} is one of its entries as it was
-					// entered.
-					$this->l10n->t('Trusted embed origins must use a valid TCP port: {origin}'),
-					$entry,
-				);
-			}
-			// A browser leaves the default port out of an origin, and the
-			// embed page compares the host's messages with these as they are.
-			if ($port !== 443) {
-				$origin .= ':' . $port;
-			}
+		if ($port !== null && ($port < 1 || $port > 65535)) {
+			return $this->invalid(
+				$throwOnInvalid,
+				// TRANSLATORS: "Trusted embed origins" is the setting of
+				// that name; {origin} is one of its entries as it was
+				// entered.
+				$this->l10n->t('Trusted embed origins must use a valid TCP port: {origin}'),
+				$entry,
+			);
 		}
-		return $origin;
+		return Origin::format($scheme, $host, $port);
+	}
+
+	/** Whether the host is a name, an IPv4 address or an IPv6 address in brackets. */
+	private static function namesAHost(string $host): bool {
+		$inBrackets = substr($host, 1, -1);
+		if ($host === '[' . $inBrackets . ']') {
+			return filter_var($inBrackets, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false;
+		}
+		// Without brackets an IPv6 address and the port run together.
+		if (str_contains($host, ':')) {
+			return false;
+		}
+		// A browser reads a host whose last label is a number as an IPv4
+		// address, 192.168.1 as 192.168.0.1 say, so only a whole one fits.
+		if (preg_match('/(?:^|\.)(?:\d+|0x[0-9a-f]*)$/', $host) === 1) {
+			return filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) !== false;
+		}
+		return CookieDomainPolicy::isValidHost($host);
+	}
+
+	private function notAnOrigin(bool $throwOnInvalid, string $entry): string {
+		return $this->invalid(
+			$throwOnInvalid,
+			// TRANSLATORS: "Trusted embed origins" is the setting of that
+			// name; {origin} is one of its entries as it was entered. Keep
+			// https://portal.example.org as it is.
+			$this->l10n->t('Trusted embed origins must look like https://portal.example.org: {origin}'),
+			$entry,
+		);
 	}
 
 	private function invalid(bool $throwOnInvalid, string $message, string $origin): string {

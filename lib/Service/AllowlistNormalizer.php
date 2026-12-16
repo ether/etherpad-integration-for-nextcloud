@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OCA\EtherpadNextcloud\Service;
 
 use OCA\EtherpadNextcloud\Exception\AdminValidationException;
+use OCA\EtherpadNextcloud\Util\Origin;
 use OCP\IL10N;
 
 class AllowlistNormalizer {
@@ -65,8 +66,7 @@ class AllowlistNormalizer {
 			);
 		}
 
-		$normalizedHost = $this->normalizeHost($host, $entry);
-		return $port === 443 ? 'https://' . $normalizedHost : 'https://' . $normalizedHost . ':' . $port;
+		return Origin::format('https', $this->normalizeHost($host, $entry), $port);
 	}
 
 	private function normalizeHost(string $rawHost, string $sourceToken): string {

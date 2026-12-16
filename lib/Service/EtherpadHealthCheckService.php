@@ -261,11 +261,12 @@ class EtherpadHealthCheckService {
 
 		// The stored host is the one the open path resolves. Comparing a
 		// probe of an address being typed against what pads are doing would
-		// read every planned migration as a live lockout.
+		// read every planned migration as a live lockout. It is compared as
+		// saving would write it, since occ stores it as typed.
 		// Before the first save there is none, and no address is in use: the
 		// one tested is not it either.
 		$configuredHost = $this->etherpadClient->configuredApiHost();
-		$testsSavedAddress = $configuredHost === $settings->effectiveApiHost();
+		$testsSavedAddress = AdminSettingsValidator::normalizeHostUrl($configuredHost) === $settings->effectiveApiHost();
 
 		$override = $this->releasePolicy->overrideMode();
 		if ($override !== EtherpadReleasePolicy::OVERRIDE_AUTO) {
