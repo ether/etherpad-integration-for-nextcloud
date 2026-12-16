@@ -122,7 +122,7 @@ class PadControllerErrorMapper {
 		} catch (PadAlreadyHasBindingException $e) {
 			return $this->answer($options, $e, ['message' => $this->l10n->t('This .pad file is already linked to a pad.')], Http::STATUS_CONFLICT);
 		} catch (PadParentFolderNotFoundException $e) {
-			return $this->answer($options, $e, ['message' => $this->l10n->t('Cannot resolve selected parent folder.')], Http::STATUS_NOT_FOUND);
+			return $this->answer($options, $e, ['message' => $this->l10n->t('Cannot find the selected parent folder.')], Http::STATUS_NOT_FOUND);
 		} catch (PadParentFolderNotWritableException $e) {
 			return $this->answer($options, $e, ['message' => $this->l10n->t('Selected parent folder is not writable.')], Http::STATUS_FORBIDDEN);
 		} catch (PadFileNotWritableException $e) {

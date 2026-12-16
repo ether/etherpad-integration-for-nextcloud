@@ -60,11 +60,11 @@ class ViewerControllerErrorMapperTest extends TestCase {
 		$response = $this->buildMapper()->runForTemplate(
 			static function (): never { throw new NotFoundException(); },
 			static fn ($value) => $this->fail('unreachable'),
-			notFoundMessage: 'Cannot resolve file path for file ID.',
+			notFoundMessage: 'Cannot find the file path for this file ID.',
 		);
 
 		$this->assertInstanceOf(TemplateResponse::class, $response);
-		$this->assertSame('Cannot resolve file path for file ID.', $response->getParams()['error']);
+		$this->assertSame('Cannot find the file path for this file ID.', $response->getParams()['error']);
 	}
 
 	public function testRunLogsUnhandledExceptionAndReturnsGenericMessage(): void {

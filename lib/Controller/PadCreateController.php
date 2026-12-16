@@ -63,7 +63,7 @@ class PadCreateController extends AbstractPadController {
 			fn(array $result): DataResponse => new DataResponse($this->padResponses->withViewerAndEmbedUrls($result)),
 			[
 				'invalid_argument' => $this->l10n->t('Invalid pad name.'),
-				'not_found' => $this->l10n->t('Cannot resolve selected parent folder.'),
+				'not_found' => $this->l10n->t('Cannot find the selected parent folder.'),
 				'binding_message' => $this->l10n->t('A file with this name already exists.'),
 				'binding_status' => Http::STATUS_CONFLICT,
 				'generic' => $this->l10n->t('Could not create pad'),

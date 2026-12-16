@@ -10,10 +10,12 @@ use OCA\EtherpadNextcloud\Service\AppConfigService;
 use OCA\EtherpadNextcloud\Service\PadCreationService;
 use OCA\EtherpadNextcloud\Service\PadResponseService;
 use OCP\AppFramework\Http;
+use OCP\Files\NotFoundException;
 use OCP\IRequest;
 use OCP\IURLGenerator;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -64,6 +66,27 @@ class PadCreateControllerTest extends TestCase {
 
 		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
 		$this->assertSame('Invalid accessMode. Use public or protected.', $response->getData()['message']);
+	}
+
+	/** @return iterable<string, array{\Throwable, int, string}> */
+	public static function createByParentFailures(): iterable {
+		yield 'a name refused' => [new \InvalidArgumentException('internal wording'), Http::STATUS_BAD_REQUEST, '[de] Invalid pad name.'];
+		yield 'a folder not found' => [new NotFoundException('internal wording'), Http::STATUS_NOT_FOUND, '[de] Cannot find the selected parent folder.'];
+	}
+
+	/** Creating in a folder names the name or the folder, not the mapper's defaults for a file path. */
+	#[DataProvider('createByParentFailures')]
+	public function testCreateByParentSaysWhatFailed(\Throwable $failure, int $status, string $message): void {
+		$user = $this->createMock(IUser::class);
+		$user->method('getUID')->willReturn('alice');
+		$userSession = $this->createMock(IUserSession::class);
+		$userSession->method('getUser')->willReturn($user);
+		$padCreationService = $this->createMock(PadCreationService::class);
+		$padCreationService->method('createInParent')->willThrowException($failure);
+
+		$response = $this->buildController($this->createMock(IRequest::class), $userSession, $padCreationService)->createByParent(12, 'Test');
+
+		$this->assertSame([$status, $message], [$response->getStatus(), $response->getData()['message']]);
 	}
 
 	public function testCreateFromTemplateRejectsInvalidTemplateFileId(): void {

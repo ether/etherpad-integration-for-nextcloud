@@ -629,10 +629,10 @@ class EtherpadClient {
 	}
 
 	/**
-	 * Whether a nonblank Base URL is saved. An API URL alone does not count:
-	 * pad addresses are built from the Base URL (getPublicHost()). The key
+	 * Whether a nonblank base URL is saved. An API URL alone does not count:
+	 * pad addresses are built from the base URL (getPublicHost()). The key
 	 * is not read, as this is asked on every Files page and each read
-	 * decrypts it. The admin form saves the Base URL only with a key; a key
+	 * decrypts it. The admin form saves the base URL only with a key; a key
 	 * missing anyway, with occ, is refused before a call is sent
 	 * (getApiKey()).
 	 */

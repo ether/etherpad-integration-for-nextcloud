@@ -72,8 +72,8 @@ The pad stays as it is, and nothing is written into the file.
 "A background job" runs on every tick of a five-minute system cron; with
 AJAX or webcron, only as often as those run. It deletes the pad of a file
 deleted for good once five minutes have passed, so the pad goes within
-about ten minutes; the admin page's "Check pending pads" does it at once. When Etherpad does not answer, the job deletes the pad once
-it does; until then the admin page counts it as a pending delete.
+about ten minutes; the admin page's "Check pending pads" skips that wait. When Etherpad does not answer, the job deletes the pad once
+it does; until then the admin page counts it among the pending pads.
 
 Once a file is seen deleted for good, its protected pad's sessions go too,
 by a background job of their own: everyone's, so an account deleted also
@@ -138,7 +138,7 @@ consistency check on the admin page counts these pads and lists up to 25 of
 them by pad id (`vanished_file_count`). The admin can delete them from
 there, one listed pad or all of them, after a confirmation that names how
 many: they then go like the pads of files deleted for good, within
-minutes, or at once with "Check pending pads". Only do so when no `.pad`
+minutes, or sooner with "Check pending pads". Only do so when no `.pad`
 file names them any more: after the file cache was rebuilt, or files were
 restored from a backup, a file may still be there under a new id, and its
 pad would go with the others. With `delete_pad_with_file` off, nothing is

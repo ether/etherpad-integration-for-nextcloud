@@ -21,7 +21,11 @@ class HealthCheckItem {
 	public function __construct(
 		public readonly string $id,
 		public readonly string $status,
-		/** Already translated: these are built for display. */
+		/**
+		 * Already translated, like the detail: these are built for display.
+		 * The admin page shows the label of a passing line, and the detail of
+		 * any other, or its label when the detail is empty.
+		 */
 		public readonly string $label,
 		public readonly string $detail = '',
 		/**

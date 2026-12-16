@@ -56,24 +56,26 @@ import { n } from './lib/oc-compat.js'
 		saving: root.getAttribute('data-l10n-saving') || 'Saving settings...',
 		saved: root.getAttribute('data-l10n-saved') || 'Settings saved.',
 		checking: root.getAttribute('data-l10n-checking') || 'Testing Etherpad connection...',
+		settleRunning: root.getAttribute('data-l10n-settle-running') || 'Checking pending pads...',
 		consistencyRunning: root.getAttribute('data-l10n-consistency-running') || 'Running consistency check...',
 		consistencyOk: root.getAttribute('data-l10n-consistency-ok') || 'Consistency check successful. No issues found.',
 		requestFailed: root.getAttribute('data-l10n-request-failed') || 'Request failed.',
 		savingFailed: root.getAttribute('data-l10n-saving-failed') || 'Failed to save settings.',
 		healthFailed: root.getAttribute('data-l10n-health-failed') || 'Etherpad connection test failed.',
 		consistencyFailed: root.getAttribute('data-l10n-consistency-failed') || 'Consistency check failed.',
-		pendingDeleteLabel: root.getAttribute('data-l10n-pending-delete-label') || 'Pending Etherpad deletes',
+		pendingDeleteLabel: root.getAttribute('data-l10n-pending-delete-label') || 'Pending pads: {count}',
 		settleFailed: root.getAttribute('data-l10n-settle-failed') || 'Pending pad check failed.',
 		vanishedShown: root.getAttribute('data-l10n-vanished-shown') || 'Showing {shown} of {total}:',
 		deleteVanishedRunning: root.getAttribute('data-l10n-delete-vanished-running') || 'Marking the pads of the vanished files for deletion...',
-		deleteVanishedFailed: root.getAttribute('data-l10n-delete-vanished-failed') || 'Could not delete the pads of the vanished files.',
+		deleteVanishedFailed: root.getAttribute('data-l10n-delete-vanished-failed') || 'Could not delete the pads of all vanished files. Some may be marked for deletion already: check the list again.',
+		deleteVanishedOneFailed: root.getAttribute('data-l10n-delete-vanished-one-failed') || 'Could not delete the pad of the vanished file. It may be marked for deletion already: check the list again.',
 		vanishedDeleteOne: root.getAttribute('data-l10n-vanished-delete-one') || 'Delete',
 		vanishedForgetOne: root.getAttribute('data-l10n-vanished-forget-one') || 'Forget',
 		vanishedDeleteLabel: root.getAttribute('data-l10n-vanished-delete-label') || 'Delete pad {pad}',
 		vanishedForgetLabel: root.getAttribute('data-l10n-vanished-forget-label') || 'Forget pad {pad}',
 		deleteVanishedOneConfirm: root.getAttribute('data-l10n-delete-vanished-one-confirm') || 'Delete the pad {pad}? Etherpad deletes it for good.',
 		forgetVanishedConfirm: root.getAttribute('data-l10n-forget-vanished-confirm') || 'Take {pad} off this list and leave it in Etherpad? The app never cleans it up after that, and anyone with its link can still open it.',
-		forgetVanishedFailed: root.getAttribute('data-l10n-forget-vanished-failed') || 'Could not forget the pad of the vanished file.',
+		forgetVanishedFailed: root.getAttribute('data-l10n-forget-vanished-failed') || 'Could not forget the pad of the vanished file. The app may have forgotten it already: check the list again.',
 		deleteVanishedOneRunning: root.getAttribute('data-l10n-delete-vanished-one-running') || 'Marking the pad for deletion...',
 		forgetVanishedRunning: root.getAttribute('data-l10n-forget-vanished-running') || 'Forgetting the pad...',
 		templateUploading: root.getAttribute('data-l10n-template-uploading') || 'Uploading template...',
@@ -295,7 +297,7 @@ import { n } from './lib/oc-compat.js'
 				return
 			}
 			showTemplateEmptyState(false)
-			setStatus(error instanceof Error ? error.message : l10n.requestFailed, 'error', templateStatusNode)
+			setStatus(failureText(error, l10n.requestFailed), 'error', templateStatusNode)
 		}
 	}
 
@@ -326,7 +328,7 @@ import { n } from './lib/oc-compat.js'
 				setStatus('', null, templateStatusNode)
 				return
 			}
-			setStatus(error instanceof Error ? error.message : l10n.requestFailed, 'error', templateStatusNode)
+			setStatus(failureText(error, l10n.requestFailed), 'error', templateStatusNode)
 		}
 	}
 
@@ -336,7 +338,7 @@ import { n } from './lib/oc-compat.js'
 			setStatus(String(data.message || ''), 'success', templateStatusNode)
 			await loadTemplates()
 		} catch (error) {
-			setStatus(error instanceof Error ? error.message : l10n.requestFailed, 'error', templateStatusNode)
+			setStatus(failureText(error, l10n.requestFailed), 'error', templateStatusNode)
 		}
 	}
 
@@ -392,13 +394,25 @@ import { n } from './lib/oc-compat.js'
 			pendingActions.style.display = bindingCounts.pendingDeletes > 0 ? '' : 'none'
 		}
 		if (pendingCountNode instanceof HTMLElement) {
-			pendingCountNode.textContent = `${l10n.pendingDeleteLabel}: ${String(bindingCounts.pendingDeletes)}`
+			pendingCountNode.textContent = l10n.pendingDeleteLabel.replace('{count}', String(bindingCounts.pendingDeletes))
 		}
 		// The check deletes a pad only once its file is gone for good, and
 		// nothing here is more than a nudge to the job that does the same.
 		if (settlePendingButton instanceof HTMLButtonElement) {
 			settlePendingButton.disabled = vanishedBusy || bindingCounts.pendingDeletes <= 0
 		}
+	}
+
+	/** A failure answered over HTTP: the app's own sentence, or the page's with the status. */
+	class AdminResponseError extends Error {}
+
+	/**
+	 * The sentence for a failed action: what the response said, else the
+	 * action's own. When the network fails, the browser's error speaks the
+	 * browser's language, not the admin's.
+	 */
+	function failureText(error, fallback) {
+		return error instanceof AdminResponseError ? error.message : fallback
 	}
 
 	// One place decides what a response means, so a caller cannot forget to
@@ -419,7 +433,7 @@ import { n } from './lib/oc-compat.js'
 			const message = (data && data.message)
 				? String(data.message)
 				: `${l10n.requestFailed} (HTTP ${response.status})`
-			const err = new Error(message)
+			const err = new AdminResponseError(message)
 			err.field = (data && typeof data.field === 'string') ? data.field : ''
 			throw err
 		}
@@ -482,7 +496,7 @@ import { n } from './lib/oc-compat.js'
 			if (error && typeof error.field === 'string' && error.field !== '') {
 				showFieldError(error.field, error.message || l10n.savingFailed)
 			}
-			setStatus(error instanceof Error ? error.message : l10n.savingFailed, 'error')
+			setStatus(failureText(error, l10n.savingFailed), 'error')
 		}
 	})
 
@@ -493,8 +507,6 @@ import { n } from './lib/oc-compat.js'
 		try {
 			const data = await postJson(healthUrl, getPayload())
 			updateBindingCounts(data)
-			// The per-field results carry the target and latency and the
-			// protected-pads verdict, so the summary stays a summary.
 			renderConnectionChecks(data.checks)
 			const needsAttention = Array.isArray(data.checks)
 				&& data.checks.some((check) => check && check.status === 'warning')
@@ -503,7 +515,7 @@ import { n } from './lib/oc-compat.js'
 			if (error && typeof error.field === 'string' && error.field !== '') {
 				showFieldError(error.field, error.message || l10n.healthFailed)
 			}
-			setStatus(error instanceof Error ? error.message : l10n.healthFailed, 'error', connectionTarget)
+			setStatus(failureText(error, l10n.healthFailed), 'error', connectionTarget)
 		}
 	})
 
@@ -520,7 +532,7 @@ import { n } from './lib/oc-compat.js'
 				updateBindingCounts(data)
 				showVanished(data.samples && data.samples.vanished_files, vanishedFile)
 			} catch (error) {
-				setStatus(error instanceof Error ? error.message : l10n.consistencyFailed, 'error', diagnosticsTarget)
+				setStatus(failureText(error, l10n.consistencyFailed), 'error', diagnosticsTarget)
 			} finally {
 				setVanishedBusy(false)
 			}
@@ -630,7 +642,7 @@ import { n } from './lib/oc-compat.js'
 			reportAction(data, keys, done(data))
 			showVanished(data.samples && data.samples.vanished_files, data.vanished_file_count)
 		} catch (error) {
-			setStatus(error instanceof Error ? error.message : failed, 'error', diagnosticsTarget)
+			setStatus(failureText(error, failed), 'error', diagnosticsTarget)
 			await refreshVanished()
 		} finally {
 			setVanishedBusy(false)
@@ -656,7 +668,7 @@ import { n } from './lib/oc-compat.js'
 		const actions = []
 		// A pad the app leaves in Etherpad offers no Delete it would not do.
 		if (row.can_delete !== false) {
-			actions.push({ url: deleteVanishedUrl, text: l10n.vanishedDeleteOne, label: l10n.vanishedDeleteLabel, confirm: l10n.deleteVanishedOneConfirm, running: l10n.deleteVanishedOneRunning, failed: l10n.deleteVanishedFailed, doneKey: 'marked' })
+			actions.push({ url: deleteVanishedUrl, text: l10n.vanishedDeleteOne, label: l10n.vanishedDeleteLabel, confirm: l10n.deleteVanishedOneConfirm, running: l10n.deleteVanishedOneRunning, failed: l10n.deleteVanishedOneFailed, doneKey: 'marked' })
 		}
 		// Only a public pad is forgotten (docs/deleting-pads.md says why).
 		if (row.access_mode === 'public') {
@@ -688,6 +700,9 @@ import { n } from './lib/oc-compat.js'
 	if (deleteVanishedButton instanceof HTMLElement && deleteAllVanishedUrl !== '') {
 		deleteVanishedButton.addEventListener('click', () => {
 			const confirm = n(APP_ID,
+				// TRANSLATORS: A vanished file is a .pad file that is gone from
+				// Nextcloud without the app having seen it deleted. Ownpad is
+				// the name of another Nextcloud app; keep it.
 				'Delete the pad of %n vanished file? Etherpad deletes it for good. A public pad imported from a .pad file in Ownpad\'s format stays there and only leaves this list.',
 				'Delete the pads of all %n vanished files? Etherpad deletes them for good. A public pad imported from a .pad file in Ownpad\'s format stays there and only leaves this list.',
 				vanishedTotal)
@@ -706,7 +721,7 @@ import { n } from './lib/oc-compat.js'
 	if (settlePendingButton instanceof HTMLElement) {
 		settlePendingButton.addEventListener('click', async () => {
 			clearFieldErrors()
-			beginStatus(l10n.checking, diagnosticsTarget)
+			beginStatus(l10n.settleRunning, diagnosticsTarget)
 			setVanishedBusy(true)
 			try {
 				const data = await postJson(settlePendingUrl, {})
@@ -715,7 +730,7 @@ import { n } from './lib/oc-compat.js'
 				// Etherpad refusing - is no success.
 				reportAction(data, ['checked', 'settled', 'pending_delete_count'], Number(data.settled) > 0 || Number(data.pending_delete_count) === 0)
 			} catch (error) {
-				setStatus(error instanceof Error ? error.message : l10n.settleFailed, 'error', diagnosticsTarget)
+				setStatus(failureText(error, l10n.settleFailed), 'error', diagnosticsTarget)
 			} finally {
 				setVanishedBusy(false)
 			}

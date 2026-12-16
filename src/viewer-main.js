@@ -536,7 +536,7 @@ const component = {
 					// Wait before choosing the primary recovery action.
 					cardChildren.push(
 						createElement('div', { class: 'epnc-native-error-message' },
-							t(APP_ID, 'Checking for the original pad...')),
+							t(APP_ID, 'Checking for the original .pad file...')),
 					)
 				} else if (this.originalPad) {
 					cardChildren.push(

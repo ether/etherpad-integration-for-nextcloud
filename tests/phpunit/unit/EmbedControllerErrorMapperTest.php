@@ -70,10 +70,10 @@ class EmbedControllerErrorMapperTest extends TestCase {
 			static function (): never { throw new NotFoundException(); },
 			static fn ($value) => $this->fail('unreachable'),
 			errorTitle: 'Could not create pad',
-			notFoundMessage: 'Cannot resolve selected parent folder.',
+			notFoundMessage: 'Cannot find the selected parent folder.',
 		);
 
-		$this->assertSame('Cannot resolve selected parent folder.', $response->getParams()['error']);
+		$this->assertSame('Cannot find the selected parent folder.', $response->getParams()['error']);
 		$this->assertSame('Could not create pad', $response->getParams()['title']);
 	}
 

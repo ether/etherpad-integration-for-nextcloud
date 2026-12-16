@@ -24,6 +24,9 @@ const setupAdminDom = () => {
 			data-l10n-saving="Saving..."
 			data-l10n-saved="Saved."
 			data-l10n-checking="Checking..."
+			data-l10n-settle-running="Ausstehende Pads werden geprüft ..."
+			data-l10n-delete-vanished-one-failed="Das Pad wurde nicht gelöscht."
+			data-l10n-saving-failed="Einstellungen konnten nicht gespeichert werden."
 			data-templates-url="/templates"
 			data-templates-delete-url="/templates/delete"
 			data-l10n-template-delete="Delete"
@@ -204,14 +207,14 @@ describe('admin settings status areas', () => {
 		document.getElementById('etherpad-nextcloud-health-check').click()
 		await flushAsyncWork()
 
-		expect(document.getElementById('etherpad-nextcloud-pending-count').textContent).toBe('Pending Etherpad deletes: 2')
+		expect(document.getElementById('etherpad-nextcloud-pending-count').textContent).toBe('Pending pads: 2')
 		expect(settleButton.disabled).toBe(false)
 
 		settleButton.click()
 		await flushAsyncWork()
 
 		expect(diagnosticsStatus().textContent).toContain('settled=1')
-		expect(document.getElementById('etherpad-nextcloud-pending-count').textContent).toBe('Pending Etherpad deletes: 1')
+		expect(document.getElementById('etherpad-nextcloud-pending-count').textContent).toBe('Pending pads: 1')
 		// One still waits - Etherpad refused it, say - so there is still something to check.
 		expect(document.getElementById('etherpad-nextcloud-pending-actions').style.display).toBe('')
 		expect(settleButton.disabled).toBe(false)
@@ -261,7 +264,7 @@ describe('admin settings status areas', () => {
 		expect(items()).toEqual(['g.abc$Notes (protected, fileid 7)', '<b>pad</b> (fileid 9)'])
 		expect(document.getElementById('etherpad-nextcloud-vanished-shown').textContent).toBe('2 von 2:')
 		// The check says how many pads wait, too, and offers their check.
-		expect(document.getElementById('etherpad-nextcloud-pending-count').textContent).toBe('Pending Etherpad deletes: 3')
+		expect(document.getElementById('etherpad-nextcloud-pending-count').textContent).toBe('Pending pads: 3')
 		expect(document.getElementById('etherpad-nextcloud-pending-actions').style.display).toBe('')
 
 		vanished = []
@@ -568,11 +571,12 @@ describe('admin settings status areas', () => {
 		release()
 		await flushAsyncWork()
 		expect(settle.disabled).toBe(false)
-		expect(document.getElementById('etherpad-nextcloud-pending-count').textContent).toBe('Pending Etherpad deletes: 3')
+		expect(document.getElementById('etherpad-nextcloud-pending-count').textContent).toBe('Pending pads: 3')
 
 		// A pending check under way: no action, no check, no second one.
 		settle.click()
 		await flushAsyncWork()
+		expect(diagnosticsStatus().textContent).toBe('Ausstehende Pads werden geprüft ...')
 		expect([check, settle, ...listButtons()].every((button) => button.disabled)).toBe(true)
 		document.querySelector('#etherpad-nextcloud-vanished-list button').click()
 		settle.click()
@@ -583,6 +587,32 @@ describe('admin settings status areas', () => {
 		expect([check, ...listButtons()].some((button) => button.disabled)).toBe(false)
 		// Nothing waits any more: nothing to check.
 		expect(settle.disabled).toBe(true)
+	})
+
+	it('says in the singular that the pad of one vanished file was not deleted', async () => {
+		const row = { file_id: 9, pad_id: 'public-pad', access_mode: 'public' }
+		vi.stubGlobal('fetch', vi.fn((url) => url === '/delete-vanished'
+			? Promise.reject(new TypeError('Failed to fetch'))
+			: Promise.resolve(okResponse({ message: 'Done.', vanished_file_count: 1, pending_delete_count: 0, samples: { vanished_files: [row] } }))))
+		vi.stubGlobal('confirm', vi.fn(() => true))
+		await import(MODULE)
+		document.getElementById('etherpad-nextcloud-consistency-check').click()
+		await flushAsyncWork()
+
+		document.querySelector('#etherpad-nextcloud-vanished-list button').click()
+		await flushAsyncWork()
+
+		expect(diagnosticsStatus().textContent).toBe('Das Pad wurde nicht gelöscht.')
+	})
+
+	it('says its own sentence, not the browser\'s, when the network fails', async () => {
+		vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new TypeError('Failed to fetch'))))
+		await import(MODULE)
+
+		document.querySelector('form').requestSubmit()
+		await flushAsyncWork()
+
+		expect(saveStatus().textContent).toBe('Einstellungen konnten nicht gespeichert werden.')
 	})
 
 	/**
@@ -611,7 +641,7 @@ describe('admin settings status areas', () => {
 		await flushAsyncWork()
 
 		expect(document.getElementById('etherpad-nextcloud-pending-actions').style.display).toBe('')
-		expect(document.getElementById('etherpad-nextcloud-pending-count').textContent).toBe('Pending Etherpad deletes: 500')
+		expect(document.getElementById('etherpad-nextcloud-pending-count').textContent).toBe('Pending pads: 500')
 		expect(document.getElementById('etherpad-nextcloud-settle-pending').disabled).toBe(false)
 		expect(diagnosticsStatus().textContent).toContain('Some may be marked already.')
 		expect(diagnosticsStatus().classList.contains('ep-status-error')).toBe(true)
