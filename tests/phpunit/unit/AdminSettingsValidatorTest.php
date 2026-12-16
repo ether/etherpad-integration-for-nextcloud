@@ -127,6 +127,23 @@ class AdminSettingsValidatorTest extends TestCase {
 		], $this->stored(apiKey: ''));
 	}
 
+	/** @return iterable<string, array{string}> */
+	public static function blankBaseUrls(): iterable {
+		yield 'empty' => [''];
+		yield 'only spaces' => ['   '];
+	}
+
+	#[DataProvider('blankBaseUrls')]
+	public function testValidateRejectsABlankBaseUrl(string $baseUrl): void {
+		$this->expectException(AdminValidationException::class);
+		$this->expectExceptionMessage('Etherpad base URL is required.');
+
+		$this->buildValidator()->validateForSave([
+			'etherpad_host' => $baseUrl,
+			'etherpad_api_key' => 'key',
+		], $this->stored());
+	}
+
 	public function testValidateRejectsNonHttpsPublicHost(): void {
 		$this->expectException(AdminValidationException::class);
 		$this->expectExceptionMessage('Etherpad base URL must use https.');
