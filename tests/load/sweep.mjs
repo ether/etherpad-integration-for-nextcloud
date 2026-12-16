@@ -11,9 +11,9 @@
 // it took, the rows it took, the rows left and the Etherpad calls it
 // made. With --plans, Postgres explains the statements
 // on the app's table meanwhile, which slows them: time a run without it.
-// A folder deleted past the trash would do from Nextcloud 35.0.1, which
-// has the fix for the ids a folder's files are reported under; earlier
-// releases report them wrongly (docs/deleting-pads.md).
+// A folder deleted past the trash would do, but not on Nextcloud 34 before
+// 34.0.7 or 35.0.0, which report the ids of a folder's files wrongly
+// (docs/deleting-pads.md).
 //
 //   node tests/load/sweep.mjs --skip 2000 --pads 1000
 
