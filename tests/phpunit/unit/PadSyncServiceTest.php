@@ -41,6 +41,8 @@ class PadSyncServiceTest extends TestCase {
 
 	public function testSyncStatusReturnsUnavailableForExternalPads(): void {
 		$file = $this->createMock(File::class);
+		$file->method('isUpdateable')->willReturn(true);
+		$file->method('getName')->willReturn('Remote.pad');
 		$file->method('getContent')->willReturn('frontmatter');
 
 		$userNodeResolver = $this->createMock(UserNodeResolver::class);
@@ -102,6 +104,8 @@ class PadSyncServiceTest extends TestCase {
 
 	public function testSyncStatusReportsOutOfSyncInternalPad(): void {
 		$file = $this->createMock(File::class);
+		$file->method('isUpdateable')->willReturn(true);
+		$file->method('getName')->willReturn('Notes.pad');
 		$file->method('getContent')->willReturn('frontmatter');
 
 		$userNodeResolver = $this->createMock(UserNodeResolver::class);
@@ -416,11 +420,7 @@ class PadSyncServiceTest extends TestCase {
 		}
 	}
 
-	/**
-	 * A sync may write the file, so a reader is refused before the sync
-	 * knows whether it would write - before its lock, the file and Etherpad,
-	 * whether or not the sync is forced.
-	 */
+	/** Even a forced sync or a status check needs write access, before the lock, the file or Etherpad. */
 	public function testAReaderWhoMayNotChangeTheFileIsRefusedBeforeAnythingIsAsked(): void {
 		$file = $this->createMock(File::class);
 		$file->method('isUpdateable')->willReturn(false);
@@ -438,10 +438,14 @@ class PadSyncServiceTest extends TestCase {
 
 		$service = $this->buildService(new PadFileService(new FixedClock()), $userNodeResolver, null, $etherpadClient, $lockRetryService, null, $syncLock);
 
-		foreach ([false, true] as $force) {
+		foreach ([
+			'sync' => static fn () => $service->syncById('bob', 138, false),
+			'forced sync' => static fn () => $service->syncById('bob', 138, true),
+			'status' => static fn () => $service->syncStatusById('bob', 138),
+		] as $case => $call) {
 			try {
-				$service->syncById('bob', 138, $force);
-				$this->fail('force=' . var_export($force, true) . ': synced.');
+				$call();
+				$this->fail($case . ': answered.');
 			} catch (PadFileNotWritableException) {
 				$this->addToAssertionCount(1);
 			}
@@ -474,6 +478,19 @@ class PadSyncServiceTest extends TestCase {
 				$this->assertSame($expected, $e::class, $case);
 			}
 		}
+	}
+
+	public function testTheStatusOfAFileThatIsNoPadIsRefusedUnread(): void {
+		$file = $this->createMock(File::class);
+		// Without write access either, so the name check has to come first.
+		$file->method('isUpdateable')->willReturn(false);
+		$file->method('getName')->willReturn('Notes.txt');
+		$file->expects($this->never())->method('getContent');
+		$userNodeResolver = $this->createMock(UserNodeResolver::class);
+		$userNodeResolver->method('resolveUserFileNodeById')->willReturn($file);
+
+		$this->expectException(NotAPadFileException::class);
+		$this->buildService(new PadFileService(new FixedClock()), $userNodeResolver)->syncStatusById('alice', 138);
 	}
 
 	/** The fetch takes a while: a row made during it wins over the text the sync would write. */
