@@ -88,11 +88,13 @@ export const opensAgainAfterRecovery = (error) => isUnanswered(error)
  * would reach an iframe as `undefined`.
  *
  * @param {any} data
+ * @param {string} noUrlMessage the caller's sentence, in the reader's
+ *   language, for a payload that names no pad
  * @return {any}
  */
-export const assertOpenPayload = (data) => {
+export const assertOpenPayload = (data, noUrlMessage) => {
 	if (!data || (data.is_readonly_view !== true && padUrlFrom(data) === '')) {
-		throw new Error('Pad open API did not return a valid URL.')
+		throw new Error(noUrlMessage)
 	}
 	return data
 }

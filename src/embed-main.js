@@ -350,7 +350,7 @@ import { assertOpenPayload, contentUrlFrom, contentViewFrom, isMissingBindingErr
 			},
 			body: body.toString(),
 		}, { fallbackMessage: requestFailedText })
-		return assertOpenPayload(data)
+		return assertOpenPayload(data, contentNoUrlText)
 	}
 
 	const initializePad = async () => {

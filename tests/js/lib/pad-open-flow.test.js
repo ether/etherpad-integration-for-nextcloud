@@ -72,10 +72,10 @@ describe('opensAgainAfterRecovery', () => {
 })
 
 describe('assertOpenPayload', () => {
-	it('refuses a payload that names no pad', () => {
-		expect(() => assertOpenPayload(null)).toThrow('did not return a valid URL')
-		expect(() => assertOpenPayload({})).toThrow('did not return a valid URL')
-		expect(() => assertOpenPayload({ url: '   ' })).toThrow('did not return a valid URL')
+	it('refuses a payload that names no pad, in the caller\'s words', () => {
+		expect(() => assertOpenPayload(null, 'Keine Adresse.')).toThrow('Keine Adresse.')
+		expect(() => assertOpenPayload({}, 'Keine Adresse.')).toThrow('Keine Adresse.')
+		expect(() => assertOpenPayload({ url: '   ' }, 'Keine Adresse.')).toThrow('Keine Adresse.')
 	})
 
 	it('lets a read-only view through, which carries no pad URL by design', () => {

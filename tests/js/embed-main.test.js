@@ -16,6 +16,7 @@ const RECOVERY_FAILED = 'Wiederherstellen fehlgeschlagen.'
 const INCOMPLETE_CONFIG = 'Einbettung unvollständig.'
 const TOO_MANY = 'Zu viele Anfragen.'
 const CONTENT_ERROR = 'Inhalt nicht geladen.'
+const NO_URL = 'Keine Adresse für das Pad.'
 
 // A successful open starts an interval and registers document and window
 // listeners that nothing here can stop again. No test asserts on syncing.
@@ -52,7 +53,8 @@ const setupEmbedDom = () => {
 			data-l10n-recovery-failed="${RECOVERY_FAILED}"
 			data-l10n-incomplete-config="${INCOMPLETE_CONFIG}"
 			data-l10n-too-many="${TOO_MANY}"
-			data-l10n-content-error="${CONTENT_ERROR}">
+			data-l10n-content-error="${CONTENT_ERROR}"
+			data-l10n-content-no-url="${NO_URL}">
 			<div data-epnc-embed-loading>loading</div>
 			<div data-epnc-embed-error hidden>
 				<p data-epnc-embed-error-message></p>
@@ -743,6 +745,15 @@ describe('embed-main', () => {
 
 		expect(fetch).not.toHaveBeenCalled()
 		expect(errorMessage()).toBe(INCOMPLETE_CONFIG)
+	})
+
+	it('says the server named no place for the pad when the open answers without one', async () => {
+		fetch.mockResolvedValueOnce(jsonResponse({ sync_url: '' }))
+
+		await importEmbed()
+		await flushAsyncWork()
+
+		expect(errorMessage()).toBe(NO_URL)
 	})
 
 	/** A proxy's page: no sentence of this app's. */

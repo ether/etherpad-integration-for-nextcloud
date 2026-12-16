@@ -748,16 +748,16 @@ describe('viewer component — resolveOpenUrl', () => {
 		expect(fetchMock.mock.calls[0][0]).not.toContain('fileId=')
 	})
 
-	it('surfaces a payload without a usable URL instead of retrying by path', async () => {
+	it('surfaces a payload without a usable URL instead of retrying by path, translated', () => marked(async () => {
 		const fetchMock = stubFetch(jsonResponse({ sync_url: 'https://sync.example' }))
 		const vm = makeInstance({ fileid: 42, fileInfo: { path: '/x.pad' } })
 
 		await vm.resolveOpenUrl()
 
 		expect(fetchMock).toHaveBeenCalledTimes(1)
-		expect(vm.loadError).toBe('Pad open API did not return a valid URL.')
+		expect(vm.loadError).toBe('«The server did not say where to load this pad from.»')
 		expect(vm.iframeSrc).toBe('')
-	})
+	}))
 
 	it('surfaces a server error from the by-id open instead of retrying by path', async () => {
 		const fetchMock = stubFetch()

@@ -123,7 +123,8 @@ const component = {
 	},
 	methods: {
 		async fetchOpenPayload(url, init = {}) {
-			return assertOpenPayload(await fetchJsonWithTimeout(url, Object.assign({ method: 'GET' }, init), { fallbackMessage: requestFailedText() }))
+			const data = await fetchJsonWithTimeout(url, Object.assign({ method: 'GET' }, init), { fallbackMessage: requestFailedText() })
+			return assertOpenPayload(data, t(APP_ID, 'The server did not say where to load this pad from.'))
 		},
 		async initializeMissingFrontmatter() {
 			const headers = {
