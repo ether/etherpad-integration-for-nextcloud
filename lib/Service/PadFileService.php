@@ -225,16 +225,13 @@ class PadFileService {
 
 	/**
 	 * The document a restore writes: active again, no deletion timestamp, and
-	 * pointed at the pad that was provisioned to replace the old one.
+	 * pointed at the pad that was provisioned to replace the old one, its
+	 * link included: an empty $padUrl leaves none, not the old pad's.
 	 *
 	 * The new pad counts revisions from zero, so the old pad's count cannot
 	 * carry over: the sync would take every revision below it as already
 	 * held. The file records the new pad's count once the snapshot is in it,
 	 * or -1 (not synced yet) when that is not known.
-	 *
-	 * The caller has already split the snapshot it is restoring, so both
-	 * halves arrive here rather than the body being taken apart a second time
-	 * to recover the HTML.
 	 */
 	public function withRestoredSnapshot(
 		ParsedPadFile $pad,
@@ -250,9 +247,7 @@ class PadFileService {
 		$frontmatter['deleted_at'] = null;
 		$frontmatter['pad_id'] = $padId;
 		$frontmatter['snapshot_rev'] = max(-1, $revision);
-		if ($padUrl !== '') {
-			$frontmatter['pad_url'] = $padUrl;
-		}
+		$frontmatter['pad_url'] = $padUrl;
 
 		return $this->serialize($frontmatter, $this->buildSnapshotBody($text, $html));
 	}

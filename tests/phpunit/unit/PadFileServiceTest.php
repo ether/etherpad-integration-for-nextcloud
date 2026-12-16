@@ -873,6 +873,15 @@ class PadFileServiceTest extends TestCase {
 		$this->assertSame(-1, $service->readPad($restored)->snapshotRev);
 	}
 
+	public function testARestoreWithoutALinkLeavesNoneOfTheOldPad(): void {
+		$service = new PadFileService(new FixedClock());
+		$trashed = $service->readPad($service->buildInitialDocument(1, 'old-pad', BindingService::ACCESS_PUBLIC, padUrl: 'https://pad.example.test/p/old-pad'));
+
+		$restored = $service->readPad($service->withRestoredSnapshot($trashed, 'text', '', 'new-pad', ''));
+
+		$this->assertArrayNotHasKey('pad_url', $restored->frontmatter());
+	}
+
 	public function testTheParsedDocumentCarriesTheSnapshotRevision(): void {
 		$service = new PadFileService(new FixedClock());
 		$base = $service->buildInitialDocument(1, 'demo-pad', BindingService::ACCESS_PUBLIC);

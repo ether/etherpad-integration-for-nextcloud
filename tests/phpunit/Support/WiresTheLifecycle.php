@@ -14,9 +14,11 @@ use OCA\EtherpadNextcloud\Service\EtherpadClient;
 use OCA\EtherpadNextcloud\Service\ManagedPadLifecycle;
 use OCA\EtherpadNextcloud\Service\PadFileLockRetryService;
 use OCA\EtherpadNextcloud\Service\PadFileService;
+use OCA\EtherpadNextcloud\Service\PadSyncLock;
 use OCA\EtherpadNextcloud\Service\ProvisionedPadRollback;
 use OCA\EtherpadNextcloud\Service\RestoreService;
 use OCA\EtherpadNextcloud\Service\UserNodeResolver;
+use OCP\Lock\ILockingProvider;
 use OCP\Security\ISecureRandom;
 use Psr\Log\LoggerInterface;
 
@@ -34,6 +36,8 @@ trait WiresTheLifecycle {
 	 * does not name. The pad lifecycle and the rollback are built over the
 	 * same Etherpad client and bindings; they log into $padLifecycleLogger,
 	 * a mock of its own unless the test wants their lines in $logger too.
+	 * Its sync lock goes through $locks, a fresh InMemoryLockingProvider
+	 * unless given.
 	 */
 	private function restoreService(
 		?BindingService $bindings = null,
@@ -43,6 +47,7 @@ trait WiresTheLifecycle {
 		?LoggerInterface $padLifecycleLogger = null,
 		?ISecureRandom $secureRandom = null,
 		?UserNodeResolver $nodes = null,
+		?ILockingProvider $locks = null,
 	): RestoreService {
 		$etherpad ??= $this->createMock(EtherpadClient::class);
 		$padLifecycleLogger ??= $this->createMock(LoggerInterface::class);
@@ -55,6 +60,7 @@ trait WiresTheLifecycle {
 			$padLifecycleLogger,
 			$secureRandom,
 			$nodes,
+			$locks,
 		);
 	}
 
@@ -67,6 +73,7 @@ trait WiresTheLifecycle {
 		LoggerInterface $padLifecycleLogger,
 		?ISecureRandom $secureRandom,
 		?UserNodeResolver $nodes = null,
+		?ILockingProvider $locks = null,
 	): RestoreService {
 		return new RestoreService(
 			$bindings,
@@ -80,6 +87,8 @@ trait WiresTheLifecycle {
 			$nodes ?? $this->createMock(UserNodeResolver::class),
 			// Waits for a lock without sleeping.
 			new PadFileLockRetryService(static function (int $delay): void {
+			}),
+			new PadSyncLock($locks ?? new InMemoryLockingProvider(), $logger, static function (int $delay): void {
 			}),
 		);
 	}
