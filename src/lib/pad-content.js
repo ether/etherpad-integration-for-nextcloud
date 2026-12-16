@@ -12,21 +12,24 @@ const CONTENT_TIMEOUT_MS = 25000
  * Loads the current pad content for a read-only view.
  *
  * @param {string} contentUrl endpoint from the open response
- * @param {{signal?: AbortSignal}} options
+ * @param {{signal?: AbortSignal, fallbackMessage?: string}} options
+ *   fallbackMessage: the caller's sentence, in the reader's language, for
+ *   an error answer without a message and for an answer that is no pad
+ *   content
  * @return {Promise<{html: string, isEmpty: boolean}>}
  */
-export const loadPadContent = async (contentUrl, { signal } = {}) => {
+export const loadPadContent = async (contentUrl, { signal, fallbackMessage = 'Could not load the pad content.' } = {}) => {
 	const data = await fetchJsonWithTimeout(
 		contentUrl,
 		{ method: 'GET', signal },
-		{ timeoutMs: CONTENT_TIMEOUT_MS, fallbackMessage: 'Could not load the pad content.' },
+		{ timeoutMs: CONTENT_TIMEOUT_MS, fallbackMessage },
 	)
 
 	// The failure this catches looks exactly like success: a login page or
 	// a maintenance notice answered with HTTP 200 carries no `html`, and a
 	// missing field read as `''` would be shown as an empty pad.
 	if (!data || typeof data !== 'object' || typeof data.html !== 'string' || typeof data.is_empty !== 'boolean') {
-		throw new Error('Could not load the pad content.')
+		throw new Error(fallbackMessage)
 	}
 
 	const html = sanitizeSnapshotHtml(data.html)

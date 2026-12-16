@@ -12,6 +12,7 @@ namespace OCA\EtherpadNextcloud\Controller;
 use OCA\EtherpadNextcloud\Exception\BindingException;
 use OCA\EtherpadNextcloud\Exception\ControllerBadRequestException;
 use OCA\EtherpadNextcloud\Exception\EtherpadClientException;
+use OCA\EtherpadNextcloud\Exception\EtherpadKeyRejectedException;
 use OCA\EtherpadNextcloud\Exception\EtherpadRefusedException;
 use OCA\EtherpadNextcloud\Exception\EtherpadTooLargeException;
 use OCA\EtherpadNextcloud\Exception\ExternalPadException;
@@ -180,6 +181,10 @@ class PadControllerErrorMapper {
 			// server, in the user's language. Mostly the user's to mend; the
 			// few this admin mends say so.
 			return $this->answer($options, $e, ['message' => $this->whyAnExternalPadFailed($e)], Http::STATUS_BAD_REQUEST);
+		} catch (EtherpadKeyRejectedException $e) {
+			// Retryable like an outage (see the exception); only an admin
+			// can fix the key, so the sentence says whom to ask.
+			return $this->answer($options, $e, ['message' => $this->l10n->t('Etherpad refused the request. Please contact your administrator.')], Http::STATUS_SERVICE_UNAVAILABLE);
 		} catch (EtherpadClientException $e) {
 			// Not reachable, or no proper answer: the same request may work
 			// once Etherpad is back.

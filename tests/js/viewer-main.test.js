@@ -444,6 +444,35 @@ describe('viewer component — resolveOpenUrl', () => {
 		expect(vm.canRecover).toBe(false)
 	})
 
+	/** A proxy's refusal, say: no sentence of this app's, so one of the viewer's. */
+	it('says the open failed in the user\'s language when the answer brings no sentence', () => marked(async () => {
+		stubFetch(jsonResponse({}, false, 403))
+		const vm = makeInstance({ fileid: 42, fileInfo: { path: '/x.pad' } })
+
+		await vm.resolveOpenUrl()
+
+		expect(vm.loadError).toBe('«Request failed.»')
+	}))
+
+	it('says the initialise failed in the user\'s language when the answer brings no sentence', () => marked(async () => {
+		stubFetch()
+			.mockResolvedValueOnce(jsonResponse(MISSING_FRONTMATTER, false, 400))
+			.mockResolvedValueOnce(jsonResponse({}, false, 403))
+		const vm = makeInstance({ fileid: 42, fileInfo: { path: '/x.pad' } })
+
+		await vm.resolveOpenUrl()
+
+		expect(vm.loadError).toBe('«Could not initialize .pad file.»')
+	}))
+
+	it('hands the content loader its sentence in the user\'s language', () => marked(async () => {
+		const vm = makeInstance({ contentMode: 'content', contentUrl: '/content/42', contentState: 'ready' })
+
+		await vm.loadContent()
+
+		expect(loadPadContent).toHaveBeenCalledWith('/content/42', expect.objectContaining({ fallbackMessage: '«Could not load the pad content.»' }))
+	}))
+
 	it('says why the content did not load when the throttle refused it', async () => {
 		loadPadContent.mockRejectedValueOnce(Object.assign(new Error('Could not load the pad content.'), { status: 429 }))
 		const vm = makeInstance({ contentMode: 'content', contentUrl: '/content/42', contentState: 'ready' })

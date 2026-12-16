@@ -62,6 +62,16 @@ describe('loadPadContent', () => {
 		await expect(loadPadContent('/content/42')).rejects.toThrow('Could not load the pad content.')
 	})
 
+	// The pages pass their translated sentence; the module has no catalog.
+	it.each([
+		['an answer without a sentence', () => jsonResponse({}, false, 403)],
+		['an answer it cannot show', () => jsonResponse({ message: 'maintenance' })],
+	])('says the caller\'s sentence for %s', async (_label, answer) => {
+		fetch.mockResolvedValueOnce(answer())
+
+		await expect(loadPadContent('/content/42', { fallbackMessage: 'Inhalt nicht geladen.' })).rejects.toThrow('Inhalt nicht geladen.')
+	})
+
 	it('reports the server message when the request fails', async () => {
 		fetch.mockResolvedValueOnce(jsonResponse({ message: 'Could not load the pad content.' }, false, 502))
 

@@ -6,7 +6,7 @@
 /** Client helpers for pad resolution and snapshot recovery. */
 
 import { APP_ID } from './constants.js'
-import { ocGenerateUrl, ocRequestToken } from './oc-compat.js'
+import { ocGenerateUrl, ocRequestToken, t } from './oc-compat.js'
 import { fetchJsonWithTimeout } from './fetch-helpers.js'
 
 const RESOLVE_CACHE = new Map()
@@ -57,7 +57,7 @@ export const apiRecoverFromSnapshot = async (fileId, path = '') => {
 			Accept: 'application/json',
 			requesttoken: ocRequestToken(),
 		},
-	}, { fallbackMessage: 'Recovery failed.', timeoutMs: null })
+	}, { fallbackMessage: t(APP_ID, 'Could not recover pad from this file.'), timeoutMs: null })
 	// Only this path: flushing every entry would throw away answers for
 	// unrelated files the session has already looked up.
 	if (typeof path === 'string' && path !== '') {

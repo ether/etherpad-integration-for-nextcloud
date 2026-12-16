@@ -24,7 +24,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 class EmbedControllerTest extends TestCase {
-	public function testShowByIdUsesInjectedCsrfTokenAndTrustedOriginsInTemplateData(): void {
+	public function testShowByIdBuildsEmbedTemplate(): void {
 		$file = $this->createMock(File::class);
 		$file->method('getName')->willReturn('Example.pad');
 
@@ -34,7 +34,7 @@ class EmbedControllerTest extends TestCase {
 			->with('alice', 42)
 			->willReturn($file);
 
-		$controller = $this->buildController($userNodeResolver);
+		$controller = $this->buildController($userNodeResolver, l10n: $this->translatingL10n());
 
 		$response = $controller->showById(42);
 		$params = $response->getParams();
@@ -51,7 +51,14 @@ class EmbedControllerTest extends TestCase {
 			$params['find_original_url_template'],
 		]);
 		// The page's own sentence for a request nothing came back for.
-		$this->assertSame('Nextcloud did not answer. Check your connection and try again.', $params['l10n']['unanswered']);
+		$this->assertSame('[de] Nextcloud did not answer. Check your connection and try again.', $params['l10n']['unanswered']);
+		// For an answer without a sentence of its own, for a throttle, and for
+		// a page missing what it needs.
+		$this->assertSame('[de] Request failed.', $params['l10n']['request_failed']);
+		$this->assertSame('[de] Could not initialize .pad file.', $params['l10n']['initialize_failed']);
+		$this->assertSame('[de] Could not recover pad from this file.', $params['l10n']['recovery_failed']);
+		$this->assertSame('[de] Embed configuration is incomplete.', $params['l10n']['incomplete_config']);
+		$this->assertSame('[de] Too many requests. Try again later.', $params['l10n']['too_many']);
 	}
 
 	/**
@@ -224,6 +231,8 @@ class EmbedControllerTest extends TestCase {
 		// What the embedding site sent wrong, read by its visitors.
 		$this->assertSame('[de] Invalid access mode.', $params['l10n']['invalid_access_mode']);
 		$this->assertSame('[de] Embed configuration is incomplete.', $params['l10n']['incomplete_config']);
+		$this->assertSame('[de] The server did not say where to load this pad from.', $params['l10n']['no_url']);
+		$this->assertSame('[de] Too many requests. Try again later.', $params['l10n']['too_many']);
 	}
 
 	private function buildController(UserNodeResolver $userNodeResolver, bool $anonymous = false, ?IL10N $l10n = null): EmbedController {

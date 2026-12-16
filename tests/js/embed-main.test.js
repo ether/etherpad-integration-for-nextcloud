@@ -5,7 +5,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushAsyncWork } from './flush.js'
 import { FILE_CHANGED, LOCKED, LOST_RACE, MISSING_BINDING, MISSING_FRONTMATTER, UNANSWERED_TEXT, UNREACHABLE } from './answers.js'
-import { errorResponse, jsonResponse } from './responses.js'
+import { errorResponse, jsonResponse, pageResponse } from './responses.js'
+
+// The page's sentences for an answer without one of its own, for a throttle
+// and for a page missing what it needs: its visitors read them, so they come
+// from the page.
+const REQUEST_FAILED = 'Anfrage fehlgeschlagen.'
+const INITIALIZE_FAILED = 'Initialisieren fehlgeschlagen.'
+const RECOVERY_FAILED = 'Wiederherstellen fehlgeschlagen.'
+const INCOMPLETE_CONFIG = 'Einbettung unvollständig.'
+const TOO_MANY = 'Zu viele Anfragen.'
+const CONTENT_ERROR = 'Inhalt nicht geladen.'
 
 // A successful open starts an interval and registers document and window
 // listeners that nothing here can stop again. No test asserts on syncing.
@@ -36,7 +46,13 @@ const setupEmbedDom = () => {
 			data-recover-url-template="/api/recover/__FILE_ID__"
 			data-find-original-url-template="/api/find-original/__FILE_ID__"
 			data-request-token="csrf"
-			data-trusted-origins="https://host.example">
+			data-trusted-origins="https://host.example"
+			data-l10n-request-failed="${REQUEST_FAILED}"
+			data-l10n-initialize-failed="${INITIALIZE_FAILED}"
+			data-l10n-recovery-failed="${RECOVERY_FAILED}"
+			data-l10n-incomplete-config="${INCOMPLETE_CONFIG}"
+			data-l10n-too-many="${TOO_MANY}"
+			data-l10n-content-error="${CONTENT_ERROR}">
 			<div data-epnc-embed-loading>loading</div>
 			<div data-epnc-embed-error hidden>
 				<p data-epnc-embed-error-message></p>
@@ -133,7 +149,7 @@ describe('embed-main', () => {
 
 		// Iframe stays hidden — external pads render our own view instead.
 		expect(iframe().hidden).toBe(true)
-		expect(loadPadContent).toHaveBeenCalledWith('/api/content/42')
+		expect(loadPadContent).toHaveBeenCalledWith('/api/content/42', { fallbackMessage: CONTENT_ERROR })
 		expect(document.body.textContent).toContain('remote body')
 		// The "Open original pad" link points at the remote URL.
 		const link = document.querySelector('a.epnc-pad-doc__link')
@@ -551,7 +567,24 @@ describe('embed-main', () => {
 		await flushAsyncWork()
 
 		expect(fetch).toHaveBeenCalledTimes(3)
-		expect(recoveryMessage()).toBe('Request failed.')
+		expect(recoveryMessage()).toBe(RECOVERY_FAILED)
+		expect(recoveryActions().querySelector('button').disabled).toBe(false)
+	})
+
+	// A throttle in front of Nextcloud: the same recovery works later.
+	it('says there were too many requests when a recovery is held back', async () => {
+		fetch
+			.mockResolvedValueOnce(errorResponse(MISSING_BINDING))
+			.mockResolvedValueOnce(jsonResponse({ found: false }))
+			.mockResolvedValueOnce(errorResponse({ message: 'Too many requests.' }, 429))
+
+		await importEmbed()
+		await flushAsyncWork()
+		recoveryActions().querySelector('button').click()
+		await flushAsyncWork()
+
+		expect(fetch).toHaveBeenCalledTimes(3)
+		expect(recoveryMessage()).toBe(TOO_MANY)
 		expect(recoveryActions().querySelector('button').disabled).toBe(false)
 	})
 
@@ -699,7 +732,7 @@ describe('embed-main', () => {
 
 		expect(fetch).not.toHaveBeenCalled()
 		expect(isHidden('[data-epnc-embed-error]')).toBe(false)
-		expect(errorMessage()).toContain('CSRF')
+		expect(errorMessage()).toBe(INCOMPLETE_CONFIG)
 	})
 
 	it('refuses to run when the embed config is incomplete', async () => {
@@ -709,6 +742,74 @@ describe('embed-main', () => {
 		await flushAsyncWork()
 
 		expect(fetch).not.toHaveBeenCalled()
-		expect(errorMessage()).toContain('configuration is incomplete')
+		expect(errorMessage()).toBe(INCOMPLETE_CONFIG)
+	})
+
+	/** A proxy's page: no sentence of this app's. */
+	it('says the request failed, in its own words, when the open answers without a sentence', async () => {
+		fetch.mockResolvedValueOnce(pageResponse(404))
+
+		await importEmbed()
+		await flushAsyncWork()
+
+		expect(errorMessage()).toBe(REQUEST_FAILED)
+	})
+
+	it('says the initialise failed, in its own words, when it answers without a sentence', async () => {
+		fetch
+			.mockResolvedValueOnce(errorResponse(MISSING_FRONTMATTER))
+			.mockResolvedValueOnce(errorResponse({}, 403))
+
+		await importEmbed()
+		await flushAsyncWork()
+
+		expect(fetch.mock.calls[1][0]).toBe('/api/init/42')
+		expect(errorMessage()).toBe(INITIALIZE_FAILED)
+	})
+
+	// A throttle in front of Nextcloud: no sentence, and the same open works later.
+	it('says there were too many requests, and offers to try again', async () => {
+		fetch.mockResolvedValueOnce(errorResponse({}, 429))
+
+		await importEmbed()
+		await flushAsyncWork()
+
+		expect(errorMessage()).toBe(TOO_MANY)
+		expect(errorActions().querySelectorAll('button')).toHaveLength(1)
+	})
+
+	it('says there were too many requests when the content is held back', async () => {
+		fetch.mockResolvedValueOnce(jsonResponse({ is_readonly_view: true, content_url: '/api/content/42' }))
+		loadPadContent.mockRejectedValueOnce(Object.assign(new Error('Could not load the pad content.'), { status: 429 }))
+
+		await importEmbed()
+		await flushAsyncWork()
+
+		expect(document.querySelector('.epnc-pad-doc__text').textContent).toContain(TOO_MANY)
+	})
+
+	it('says the page is incomplete when it has no frame for the pad', async () => {
+		document.querySelector('[data-epnc-embed-iframe]').remove()
+		fetch.mockResolvedValueOnce(jsonResponse({ url: PAD.url }))
+
+		await importEmbed()
+		await flushAsyncWork()
+
+		expect(errorMessage()).toBe(INCOMPLETE_CONFIG)
+	})
+
+	it('says the page is incomplete when it has no address to recover at', async () => {
+		root().setAttribute('data-recover-url-template', '')
+		fetch
+			.mockResolvedValueOnce(errorResponse(MISSING_BINDING))
+			.mockResolvedValueOnce(jsonResponse({ found: false }))
+
+		await importEmbed()
+		await flushAsyncWork()
+		recoveryActions().querySelector('button').click()
+		await flushAsyncWork()
+
+		expect(fetch).toHaveBeenCalledTimes(2)
+		expect(errorMessage()).toBe(INCOMPLETE_CONFIG)
 	})
 })

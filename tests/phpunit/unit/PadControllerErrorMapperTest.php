@@ -10,6 +10,7 @@ use OCA\EtherpadNextcloud\Controller\PadControllerErrorMapper;
 use OCA\EtherpadNextcloud\Exception\BindingException;
 use OCA\EtherpadNextcloud\Exception\ControllerBadRequestException;
 use OCA\EtherpadNextcloud\Exception\EtherpadClientException;
+use OCA\EtherpadNextcloud\Exception\EtherpadKeyRejectedException;
 use OCA\EtherpadNextcloud\Exception\EtherpadRefusedException;
 use OCA\EtherpadNextcloud\Exception\EtherpadTooLargeException;
 use OCA\EtherpadNextcloud\Exception\ExternalPadException;
@@ -88,6 +89,8 @@ class PadControllerErrorMapperTest extends TestCase {
 		yield 'content neither metadata nor a shortcut' => [new UnrecognisedPadContentException('internal wording'), Http::STATUS_BAD_REQUEST, 'The selected .pad file has an invalid format.', []];
 		// Not reachable: the same request may work once it is back.
 		yield 'Etherpad not reachable' => [new EtherpadClientException('Etherpad API request failed: createPad'), Http::STATUS_SERVICE_UNAVAILABLE, 'Etherpad cannot be reached right now. Try again later.', ['retryable' => true]];
+		// Works again once an admin fixes the key, whom the sentence names.
+		yield 'Etherpad rejecting the key' => [new EtherpadKeyRejectedException('Etherpad API error (createPad): no or wrong API Key'), Http::STATUS_SERVICE_UNAVAILABLE, 'Etherpad refused the request. Please contact your administrator.', ['retryable' => true]];
 		// It answered, and trying again gives the same answer.
 		yield 'Etherpad refusing' => [new EtherpadRefusedException('Etherpad API error (getHTML): padID does not exist'), Http::STATUS_BAD_REQUEST, 'Etherpad refused the request. Please contact your administrator.', []];
 		yield 'anything else' => [new \RuntimeException('internal wording'), Http::STATUS_INTERNAL_SERVER_ERROR, 'Request failed.', []];
@@ -126,7 +129,7 @@ class PadControllerErrorMapperTest extends TestCase {
 			$this->assertTrue($response->getData()['retryable'] ?? false, $case);
 			$seen++;
 		}
-		$this->assertSame(2, $seen, 'a locked file and Etherpad not reachable');
+		$this->assertSame(3, $seen, 'a locked file, Etherpad not reachable and Etherpad rejecting the key');
 	}
 
 	/**

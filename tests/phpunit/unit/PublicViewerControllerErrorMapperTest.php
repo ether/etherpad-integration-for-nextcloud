@@ -9,6 +9,7 @@ use OCA\EtherpadNextcloud\Controller\PublicViewerControllerErrorMapper;
 use OCA\EtherpadNextcloud\Exception\BindingException;
 use OCA\EtherpadNextcloud\Exception\BindingNotCreatedException;
 use OCA\EtherpadNextcloud\Exception\EtherpadClientException;
+use OCA\EtherpadNextcloud\Exception\EtherpadKeyRejectedException;
 use OCA\EtherpadNextcloud\Exception\EtherpadRefusedException;
 use OCA\EtherpadNextcloud\Exception\EtherpadTooLargeException;
 use OCA\EtherpadNextcloud\Exception\ExternalPadException;
@@ -79,6 +80,8 @@ class PublicViewerControllerErrorMapperTest extends TestCase {
 		// Worth trying again, as a locked file is.
 		yield 'Etherpad not reachable' => [new EtherpadClientException('internal wording'), Http::STATUS_SERVICE_UNAVAILABLE, 'Etherpad is currently unavailable for this shared pad.'];
 		yield 'Etherpad refusing' => [new EtherpadRefusedException('internal wording'), Http::STATUS_BAD_REQUEST, 'Etherpad refused to open this shared pad. Please contact the share owner.'];
+		// Works again once an admin fixes the key; the visitor can ask the owner.
+		yield 'Etherpad rejecting the key' => [new EtherpadKeyRejectedException('internal wording'), Http::STATUS_SERVICE_UNAVAILABLE, 'Etherpad refused to open this shared pad. Please contact the share owner.'];
 		yield 'anything else' => [new \RuntimeException('internal wording'), Http::STATUS_INTERNAL_SERVER_ERROR, 'Could not open pad'];
 	}
 
@@ -120,7 +123,7 @@ class PublicViewerControllerErrorMapperTest extends TestCase {
 			$this->assertTrue($data['retryable'] ?? false, $case);
 			$seen++;
 		}
-		$this->assertSame(2, $seen, 'a locked file and Etherpad not reachable');
+		$this->assertSame(3, $seen, 'a locked file, Etherpad not reachable and Etherpad rejecting the key');
 	}
 
 	/**
@@ -140,6 +143,7 @@ class PublicViewerControllerErrorMapperTest extends TestCase {
 			'Etherpad not reachable' => [new EtherpadClientException('Etherpad API request failed: getHTML'), ['retryable' => true]],
 			// Another request made the file's row first; the next open finds it.
 			'a row another request made first' => [new BindingNotCreatedException('Could not create unique pad binding.'), ['retryable' => true]],
+			'Etherpad rejecting the key' => [new EtherpadKeyRejectedException('Etherpad API error (getHTML): no or wrong API Key'), ['retryable' => true]],
 			'Etherpad refusing' => [new EtherpadRefusedException('Etherpad API error (getHTML): padID does not exist'), []],
 			// A pad on another server: worth another try only if it did not answer.
 			'another server not answering' => [new ExternalPadException('Public export transport error: timeout', ExternalPadException::UNREACHABLE), ['retryable' => true]],

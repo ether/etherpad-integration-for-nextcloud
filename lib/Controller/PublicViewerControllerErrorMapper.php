@@ -11,6 +11,7 @@ namespace OCA\EtherpadNextcloud\Controller;
 
 use OCA\EtherpadNextcloud\Exception\BindingException;
 use OCA\EtherpadNextcloud\Exception\EtherpadClientException;
+use OCA\EtherpadNextcloud\Exception\EtherpadKeyRejectedException;
 use OCA\EtherpadNextcloud\Exception\EtherpadRefusedException;
 use OCA\EtherpadNextcloud\Exception\EtherpadTooLargeException;
 use OCA\EtherpadNextcloud\Exception\ExternalPadException;
@@ -103,6 +104,8 @@ class PublicViewerControllerErrorMapper {
 			// read that much of it.
 			$e instanceof EtherpadTooLargeException => [Http::STATUS_BAD_REQUEST, $this->l10n->t('This pad is too large to show here. Open it in Etherpad instead.')],
 			$e instanceof EtherpadRefusedException => [Http::STATUS_BAD_REQUEST, $this->l10n->t('Etherpad refused to open this shared pad. Please contact the share owner.')],
+			// The owner is whom a visitor can ask to have the key fixed.
+			$e instanceof EtherpadKeyRejectedException => [Http::STATUS_SERVICE_UNAVAILABLE, $this->l10n->t('Etherpad refused to open this shared pad. Please contact the share owner.')],
 			$e instanceof ExternalPadException => [Http::STATUS_BAD_REQUEST, $this->l10n->t('The pad this file links to on another server could not be read.')],
 			// Not reachable, or no proper answer, such as no read-only id:
 			// worth trying again, as a locked file is.
