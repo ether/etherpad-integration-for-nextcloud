@@ -65,6 +65,13 @@ class TrustedEmbedOriginsNormalizerTest extends TestCase {
 		];
 	}
 
+	public function testNormalizeAcceptsLowerTcpPortBoundary(): void {
+		$this->assertSame(
+			'https://portal.example.test:1',
+			$this->buildNormalizer()->normalize('https://portal.example.test:1')
+		);
+	}
+
 	public function testNormalizeAcceptsUpperTcpPortBoundary(): void {
 		$this->assertSame(
 			'https://portal.example.test:65535',

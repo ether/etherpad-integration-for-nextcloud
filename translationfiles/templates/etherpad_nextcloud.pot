@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Nextcloud 3.14159\n"
 "Report-Msgid-Bugs-To: translations\\@example.com\n"
-"POT-Creation-Date: 2026-12-16 01:01+0100\n"
+"POT-Creation-Date: 2026-12-16 01:37+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -705,7 +705,7 @@ msgstr ""
 msgid "Etherpad API URL must use http or https."
 msgstr ""
 
-#: lib/Service/AdminSettingsValidator.php:196
+#: lib/Service/AdminSettingsValidator.php:200
 msgid "Cookie domain must be a hostname, not a URL."
 msgstr ""
 
@@ -713,12 +713,12 @@ msgstr ""
 #. domain such as example.org is shared by cloud.example.org and
 #. pad.example.org. It does not mean shared as in Nextcloud's
 #. sharing.
-#: lib/Service/AdminSettingsValidator.php:206
-#: lib/Service/AdminSettingsValidator.php:211
+#: lib/Service/AdminSettingsValidator.php:210
+#: lib/Service/AdminSettingsValidator.php:215
 msgid "Cookie domain must be a valid shared hostname."
 msgstr ""
 
-#: lib/Service/AdminSettingsValidator.php:238
+#: lib/Service/AdminSettingsValidator.php:242
 msgid "Sync interval must be between 5 and 3600 seconds."
 msgstr ""
 

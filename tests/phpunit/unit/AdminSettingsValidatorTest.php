@@ -501,9 +501,12 @@ class AdminSettingsValidatorTest extends TestCase {
 		yield 'with another path' => ['https://pad.example.test', 'https://pad.example.test/other', EtherpadClient::DEFAULT_API_VERSION];
 		yield 'with a second slash before the path' => ['https://pad.example.test/tenant', 'https://pad.example.test//tenant', EtherpadClient::DEFAULT_API_VERSION];
 		yield 'with a query' => ['https://pad.example.test', 'https://pad.example.test/?tenant=a', EtherpadClient::DEFAULT_API_VERSION];
+		yield 'with credentials' => ['https://pad.example.test', 'https://user:secret@pad.example.test', EtherpadClient::DEFAULT_API_VERSION];
+		yield 'with port zero' => ['https://pad.example.test', 'https://pad.example.test:0', EtherpadClient::DEFAULT_API_VERSION];
+		yield 'as an IPv6 address without brackets' => ['https://[fe80::1]:9001', 'https://fe80::1:9001', EtherpadClient::DEFAULT_API_VERSION];
 	}
 
-	/** The stored address is compared as saving would write it. */
+	/** The stored address counts in other letters, but not as another request. */
 	#[DataProvider('storedApiHostSpellings')]
 	public function testAFailedReadKeepsTheVersionOfTheStoredApiHostHoweverItIsSpelled(string $baseUrl, string $stored, string $version): void {
 		$etherpadClient = $this->createMock(EtherpadClient::class);
@@ -519,24 +522,30 @@ class AdminSettingsValidatorTest extends TestCase {
 	}
 
 	/** Before the first save nothing is stored, and a host without a scheme names no address. */
-	public function testNormalizeHostUrlWritesNothingWithoutASchemeAndHost(): void {
-		$this->assertSame('', AdminSettingsValidator::normalizeHostUrl(''));
-		$this->assertSame('', AdminSettingsValidator::normalizeHostUrl('pad.example.test'));
+	public function testAnAddressWithoutASchemeAndHostIsNotTheSavedOne(): void {
+		$this->assertFalse(AdminSettingsValidator::spellsTheSameAddress('', 'https://pad.example.test'));
+		$this->assertFalse(AdminSettingsValidator::spellsTheSameAddress('pad.example.test', 'https://pad.example.test'));
 	}
 
-	/** The client would append its path after them and send other requests. */
-	public function testNormalizeHostUrlWritesNothingWithAQueryOrFragment(): void {
-		$this->assertSame('', AdminSettingsValidator::normalizeHostUrl('https://pad.example.test/?tenant=a'));
-		$this->assertSame('', AdminSettingsValidator::normalizeHostUrl('https://pad.example.test/tenant#a'));
-	}
+	public function testValidateKeepsLeadingSlashesOfThePath(): void {
+		$result = $this->buildValidator()->validateForSave([
+			'etherpad_host' => 'https://pad.example.test//tenant/',
+			'etherpad_api_key' => 'key',
+			'etherpad_api_version' => '1.3.0',
+		], $this->stored());
 
-	public function testNormalizeHostUrlKeepsLeadingSlashes(): void {
-		$this->assertSame('https://pad.example.test//tenant', AdminSettingsValidator::normalizeHostUrl('https://pad.example.test//tenant/'));
+		$this->assertSame('https://pad.example.test//tenant', $result->etherpadHost);
 	}
 
 	/** Brackets keep an IPv6 address apart from the port. */
-	public function testNormalizeHostUrlPutsAnIpv6HostInBrackets(): void {
-		$this->assertSame('https://[fe80::1]:9001', AdminSettingsValidator::normalizeHostUrl('https://fe80::1:9001'));
+	public function testValidatePutsABareIpv6HostInBrackets(): void {
+		$result = $this->buildValidator()->validateForSave([
+			'etherpad_host' => 'https://fe80::1:9001',
+			'etherpad_api_key' => 'key',
+			'etherpad_api_version' => '1.3.0',
+		], $this->stored());
+
+		$this->assertSame('https://[fe80::1]:9001', $result->etherpadHost);
 	}
 
 	private function buildValidator(?EtherpadClient $etherpadClient = null, ?LoggerInterface $logger = null, ?IL10N $l10n = null): AdminSettingsValidator {

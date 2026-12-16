@@ -160,19 +160,23 @@ class AdminSettingsValidator {
 	}
 
 	/**
-	 * Scheme, host, port and path of an address as this class stores them,
-	 * or '' without a scheme and host, or with a query or fragment: saving
-	 * refuses those, and the client would send other requests.
-	 * Public so a value stored by other means, such as occ, can be compared
-	 * with what saving would store.
+	 * Whether a stored address, set through occ say, is the one saving
+	 * wrote as $saved. Only the letter case of its scheme and host and
+	 * slashes at the end may differ: the client sends the rest as it is.
 	 */
-	public static function normalizeHostUrl(string $address): string {
+	public static function spellsTheSameAddress(string $stored, string $saved): bool {
+		$normalized = self::normalizeHostUrl($stored);
+		return $normalized === $saved && strcasecmp($normalized, rtrim($stored, '/')) === 0;
+	}
+
+	/** Scheme, host, port and path of an address as this class stores them, or '' without a scheme and host. */
+	private static function normalizeHostUrl(string $address): string {
 		$parts = parse_url($address);
-		if (!is_array($parts) || !isset($parts['scheme'], $parts['host']) || isset($parts['query']) || isset($parts['fragment'])) {
+		if (!is_array($parts) || !isset($parts['scheme'], $parts['host'])) {
 			return '';
 		}
 		$port = $parts['port'] ?? 0;
-		$path = trim($parts['path'] ?? '');
+		$path = $parts['path'] ?? '';
 
 		$normalized = strtolower($parts['scheme']) . '://' . Origin::host($parts['host']);
 		if ($port > 0) {
@@ -269,7 +273,7 @@ class AdminSettingsValidator {
 		} catch (EtherpadClientException $e) {
 			$storedVersion = trim($stored->apiVersion);
 			$known = self::isApiVersion($storedVersion)
-				&& self::normalizeHostUrl($this->etherpadClient->configuredApiHost()) === $host;
+				&& self::spellsTheSameAddress($this->etherpadClient->configuredApiHost(), $host);
 			$this->logger->info(
 				$known
 					? 'Etherpad API version auto-detection failed; keeping the stored API version.'

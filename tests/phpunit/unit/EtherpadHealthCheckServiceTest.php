@@ -300,11 +300,19 @@ class EtherpadHealthCheckServiceTest extends TestCase {
 		self::assertStringContainsString('HttpOnly cookie for Etherpad 3.3.3 seen earlier', $line->detail);
 	}
 
-	public function testAStoredApiHostWithAnotherPathIsAnotherAddress(): void {
+	/** @return iterable<string, array{string}> */
+	public static function storedApiHostsOfAnotherRequest(): iterable {
+		yield 'another path' => ['https://pad-api.example.test/other'];
+		yield 'credentials' => ['https://user:secret@pad-api.example.test'];
+	}
+
+	/** The client sends the stored address as it is. */
+	#[DataProvider('storedApiHostsOfAnotherRequest')]
+	public function testAStoredApiHostOfAnotherRequestIsAnotherAddress(string $configuredApiHost): void {
 		$etherpad = $this->createMock(EtherpadClient::class);
 		$etherpad->method('detectReleaseVersion')->willReturn('2.7.3');
 
-		$line = $this->sessionCookieLine($etherpad, knownRelease: '3.3.3', configuredApiHost: 'https://pad-api.example.test/other');
+		$line = $this->sessionCookieLine($etherpad, knownRelease: '3.3.3', configuredApiHost: $configuredApiHost);
 		self::assertSame(HealthCheckItem::STATUS_OK, $line->status);
 		self::assertStringContainsString('at this unsaved address', $line->label);
 	}
