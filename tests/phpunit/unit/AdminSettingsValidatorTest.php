@@ -129,7 +129,7 @@ class AdminSettingsValidatorTest extends TestCase {
 
 	public function testValidateRejectsNonHttpsPublicHost(): void {
 		$this->expectException(AdminValidationException::class);
-		$this->expectExceptionMessage('Etherpad Base URL must use https.');
+		$this->expectExceptionMessage('Etherpad base URL must use https.');
 
 		$this->buildValidator()->validateForSave([
 			'etherpad_host' => 'http://pad.example.test',
@@ -139,7 +139,7 @@ class AdminSettingsValidatorTest extends TestCase {
 
 	public function testValidateRejectsInvalidPublicHost(): void {
 		$this->expectException(AdminValidationException::class);
-		$this->expectExceptionMessage('Invalid Etherpad Base URL.');
+		$this->expectExceptionMessage('Invalid Etherpad base URL.');
 
 		$this->buildValidator()->validateForSave([
 			'etherpad_host' => 'https://',
@@ -157,7 +157,7 @@ class AdminSettingsValidatorTest extends TestCase {
 	#[DataProvider('baseUrlHostsTheHeaderCannotCarry')]
 	public function testValidateRejectsABaseUrlHostTheHeaderCannotCarry(string $baseUrl): void {
 		$this->expectException(AdminValidationException::class);
-		$this->expectExceptionMessage('Invalid Etherpad Base URL.');
+		$this->expectExceptionMessage('Invalid Etherpad base URL.');
 
 		$this->buildValidator()->validateForSave([
 			'etherpad_host' => $baseUrl,
@@ -175,7 +175,7 @@ class AdminSettingsValidatorTest extends TestCase {
 	#[DataProvider('baseUrlsWithAControlCharacter')]
 	public function testValidateRejectsAControlCharacterInTheBaseUrl(string $baseUrl): void {
 		$this->expectException(AdminValidationException::class);
-		$this->expectExceptionMessage('Invalid Etherpad Base URL.');
+		$this->expectExceptionMessage('Invalid Etherpad base URL.');
 
 		$this->buildValidator()->validateForSave([
 			'etherpad_host' => $baseUrl,
@@ -208,7 +208,7 @@ class AdminSettingsValidatorTest extends TestCase {
 
 	public function testValidateRejectsQueryInPublicHost(): void {
 		$this->expectException(AdminValidationException::class);
-		$this->expectExceptionMessage('Etherpad Base URL must not include query or fragment.');
+		$this->expectExceptionMessage('Etherpad base URL must not include query or fragment.');
 
 		$this->buildValidator()->validateForSave([
 			'etherpad_host' => 'https://pad.example.test?bad=1',

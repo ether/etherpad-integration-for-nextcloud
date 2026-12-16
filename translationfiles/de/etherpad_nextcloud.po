@@ -15,14 +15,6 @@ msgstr ""
 msgid "Invalid file ID."
 msgstr "Ungültige Datei-ID."
 
-#: lib/Controller/AbstractPadController.php:88
-msgid "Invalid parentFolderId."
-msgstr "Ungültige parentFolderId."
-
-#: lib/Controller/AbstractPadController.php:93
-msgid "Invalid accessMode. Use public or protected."
-msgstr "Ungültiger accessMode. Verwende public oder protected."
-
 #: lib/Controller/AdminController.php:82 lib/Settings/AdminSettings.php:177
 msgid "Settings saved."
 msgstr "Einstellungen gespeichert."
@@ -33,7 +25,7 @@ msgstr "Einstellungen konnten nicht gespeichert werden."
 
 #: lib/Controller/AdminController.php:128 lib/Settings/AdminSettings.php:183
 msgid "Etherpad connection test failed."
-msgstr "Etherpad-Verbindung konnte nicht geprüft werden."
+msgstr "Etherpad-Verbindungstest fehlgeschlagen."
 
 #: lib/Controller/AdminController.php:150
 msgid "Pending pad check finished."
@@ -48,16 +40,12 @@ msgid "Pending pad check failed."
 msgstr "Prüfung ausstehender Pads fehlgeschlagen."
 
 #: lib/Controller/AdminController.php:181
-msgid "The pad of this vanished file is marked for deletion. It is deleted within minutes, or at once with \"Check pending pads\"."
-msgstr "Das Pad dieser verschwundenen Datei ist zum Löschen vorgemerkt. Es wird innerhalb weniger Minuten gelöscht, oder sofort mit „Ausstehende Pads prüfen“."
+msgid "The pad of this vanished file is marked for deletion. The app deletes it in the background, or sooner with \"Check pending pads\"."
+msgstr "Das Pad dieser verschwundenen Datei ist zum Löschen vorgemerkt. Die App löscht es im Hintergrund, oder früher mit „Ausstehende Pads prüfen“."
 
 #: lib/Controller/AdminController.php:182
-msgid "The app does not delete this public pad, imported from a .pad file in Ownpad's format. Forget it instead."
-msgstr "Die App löscht dieses aus einer .pad-Datei im Ownpad-Format importierte öffentliche Pad nicht. Vergiss es stattdessen."
-
-#: lib/Controller/AdminController.php:190 lib/Settings/AdminSettings.php:138
-msgid "Could not delete the pads of the vanished files."
-msgstr "Die Pads der verschwundenen Dateien konnten nicht gelöscht werden."
+msgid "The app does not delete this public pad, imported from a .pad file in Ownpad's format. Use \"Forget\" instead."
+msgstr "Die App löscht dieses aus einer .pad-Datei im Ownpad-Format importierte öffentliche Pad nicht. Nutze stattdessen „Vergessen“."
 
 #: lib/Controller/AdminController.php:214
 msgid "The list of vanished files has changed since it was shown, so no pad was marked for deletion. Check it again."
@@ -76,8 +64,8 @@ msgid "No vanished file was left to mark for deletion."
 msgstr "Es war keine verschwundene Datei mehr zum Löschen vorzumerken."
 
 #: lib/Controller/AdminController.php:223
-msgid "The pads of the vanished files are marked for deletion. They are deleted within minutes, or at once with \"Check pending pads\"."
-msgstr "Die Pads der verschwundenen Dateien sind zum Löschen vorgemerkt. Sie werden innerhalb weniger Minuten gelöscht, oder sofort mit „Ausstehende Pads prüfen“."
+msgid "The pads of the vanished files are marked for deletion. The app works through them in the background, or sooner with \"Check pending pads\"."
+msgstr "Die Pads der verschwundenen Dateien sind zum Löschen vorgemerkt. Die App arbeitet sie im Hintergrund ab, oder früher mit „Ausstehende Pads prüfen“."
 
 #: lib/Controller/AdminController.php:229
 msgid "Could not delete the pads of all vanished files. Some may be marked for deletion already: check the list again."
@@ -92,12 +80,8 @@ msgid "Only a public pad can be forgotten. Delete a protected one instead."
 msgstr "Nur ein öffentliches Pad lässt sich vergessen. Ein geschütztes löschst du stattdessen."
 
 #: lib/Controller/AdminController.php:255 lib/Settings/AdminSettings.php:145
-msgid "Could not forget the pad of the vanished file."
-msgstr "Das Pad der verschwundenen Datei konnte nicht vergessen werden."
-
-#: lib/Controller/AdminController.php:285
-msgid "Invalid count."
-msgstr "Ungültige Anzahl."
+msgid "Could not forget the pad of the vanished file. The app may have forgotten it already: check the list again."
+msgstr "Das Pad der verschwundenen Datei konnte nicht vergessen werden. Die App hat es vielleicht schon vergessen: Prüfe die Liste noch einmal."
 
 #: lib/Controller/AdminController.php:303
 msgid "Deleting pads is switched off, so no pad was marked for deletion."
@@ -182,7 +166,7 @@ msgstr "Dieses Pad ist noch leer."
 
 #: lib/Controller/EmbedController.php:76 src/viewer-main.js:473
 msgid "Loading pad content..."
-msgstr "Pad-Inhalt wird geladen …"
+msgstr "Pad-Inhalt wird geladen ..."
 
 #: lib/Controller/EmbedController.php:77
 #: lib/Controller/PadSessionController.php:88 src/viewer-main.js:432
@@ -205,15 +189,15 @@ msgstr "Aktualisieren"
 
 #: lib/Controller/EmbedController.php:81 src/viewer-main.js:450
 msgid "Refreshing..."
-msgstr "Wird aktualisiert …"
+msgstr "Wird aktualisiert ..."
 
 #: lib/Controller/EmbedController.php:82 src/viewer-main.js:580
 msgid "Open original pad"
 msgstr "Original-Pad öffnen"
 
 #: lib/Controller/EmbedController.php:83 src/viewer-main.js:536
-msgid "Checking for the original pad..."
-msgstr "Suche nach dem Original-Pad ..."
+msgid "Checking for the original .pad file..."
+msgstr "Suche nach der ursprünglichen .pad-Datei ..."
 
 #: lib/Controller/EmbedController.php:84 src/viewer-main.js:541
 msgid "This file looks like a copy of an existing .pad file in your account. Open the original to keep editing the linked pad, or create a new pad to fork the content stored in this file."
@@ -244,10 +228,6 @@ msgstr "Nextcloud hat nicht geantwortet. Prüfe deine Verbindung und versuche es
 #: lib/Controller/EmbedController.php:102
 msgid "Invalid parent folder ID."
 msgstr "Ungültige Zielordner-ID."
-
-#: lib/Controller/EmbedController.php:111
-msgid "Creating pad..."
-msgstr "Pad wird erstellt ..."
 
 #: lib/Controller/EmbedController.php:112
 #: lib/Controller/EmbedController.php:121
@@ -283,8 +263,8 @@ msgstr "Beim Erstellen des Pads ist ein Fehler aufgetreten."
 #: lib/Controller/EmbedController.php:122
 #: lib/Controller/PadControllerErrorMapper.php:124
 #: lib/Controller/PadCreateController.php:66
-msgid "Cannot resolve selected parent folder."
-msgstr "Ausgewählter Zielordner konnte nicht aufgelöst werden."
+msgid "Cannot find the selected parent folder."
+msgstr "Ausgewählter Zielordner wurde nicht gefunden."
 
 #: lib/Controller/EmbedControllerErrorMapper.php:59
 #: lib/Controller/PadControllerErrorMapper.php:93
@@ -467,8 +447,8 @@ msgid "Could not check pad sync status."
 msgstr "Synchronisierungsstatus des Pads konnte nicht ermittelt werden."
 
 #: lib/Controller/PadLifecycleController.php:124
-msgid "Could not look up the original pad."
-msgstr "Original-Pad konnte nicht ermittelt werden."
+msgid "Could not look up the original .pad file."
+msgstr "Die ursprüngliche .pad-Datei konnte nicht ermittelt werden."
 
 #: lib/Controller/PadSessionController.php:99
 #: lib/Controller/PadSessionController.php:111
@@ -480,8 +460,8 @@ msgid "Could not read pad metadata."
 msgstr "Pad-Metadaten konnten nicht gelesen werden."
 
 #: lib/Controller/PadSessionController.php:142
-msgid "Could not resolve .pad file."
-msgstr ".pad-Datei konnte nicht aufgelöst werden."
+msgid "Could not look up the .pad file."
+msgstr ".pad-Datei konnte nicht ermittelt werden."
 
 #: lib/Controller/PublicViewerControllerErrorMapper.php:78
 msgid "This share link is invalid or has expired."
@@ -503,10 +483,6 @@ msgstr "Dieser Freigabelink erlaubt kein Lesen von Dateien."
 #: lib/Controller/PublicViewerControllerErrorMapper.php:85
 msgid "This link does not point to a valid file."
 msgstr "Dieser Link verweist auf keine gültige Datei."
-
-#: lib/Controller/PublicViewerControllerErrorMapper.php:86
-msgid "No .pad file selected. Open a .pad file from this shared folder."
-msgstr "Keine .pad-Datei ausgewählt. Öffne eine .pad-Datei aus diesem freigegebenen Ordner."
 
 #: lib/Controller/PublicViewerControllerErrorMapper.php:88
 msgid "The selected item is not a .pad document."
@@ -541,7 +517,7 @@ msgid "Etherpad is currently unavailable for this shared pad."
 msgstr "Etherpad ist für dieses freigegebene Pad gerade nicht verfügbar."
 
 #: lib/Controller/ViewerController.php:86
-msgid "Cannot resolve file path for file ID."
+msgid "Cannot find the file path for this file ID."
 msgstr "Dateipfad zur Datei-ID konnte nicht ermittelt werden."
 
 #: lib/Listeners/RegisterTemplateCreatorListener.php:49
@@ -562,19 +538,19 @@ msgid "Etherpad API key is required."
 msgstr "Ein Etherpad-API-Schlüssel ist erforderlich."
 
 #: lib/Service/AdminSettingsValidator.php:116
-msgid "Etherpad Base URL is required."
+msgid "Etherpad base URL is required."
 msgstr "Eine Etherpad-Basis-URL ist erforderlich."
 
 #: lib/Service/AdminSettingsValidator.php:119
-msgid "Etherpad Base URL must use https."
+msgid "Etherpad base URL must use https."
 msgstr "Die Etherpad-Basis-URL muss HTTPS verwenden."
 
 #: lib/Service/AdminSettingsValidator.php:124
-msgid "Invalid Etherpad Base URL."
+msgid "Invalid Etherpad base URL."
 msgstr "Ungültige Etherpad-Basis-URL."
 
 #: lib/Service/AdminSettingsValidator.php:127
-msgid "Etherpad Base URL must not include query or fragment."
+msgid "Etherpad base URL must not include query or fragment."
 msgstr "Die Etherpad-Basis-URL darf keinen Query-String und kein Fragment enthalten."
 
 #: lib/Service/AdminSettingsValidator.php:141
@@ -597,10 +573,6 @@ msgstr "Cookie-Domain muss ein Hostname sein, keine URL."
 #: lib/Service/AdminSettingsValidator.php:194
 msgid "Cookie domain must be a valid shared hostname."
 msgstr "Cookie-Domain muss ein gültiger gemeinsamer Hostname sein."
-
-#: lib/Service/AdminSettingsValidator.php:207
-msgid "Invalid Etherpad API version format."
-msgstr "Ungültiges Format für die Etherpad-API-Version."
 
 #: lib/Service/AdminSettingsValidator.php:219
 msgid "Sync interval must be between 5 and 3600 seconds."
@@ -637,7 +609,7 @@ msgstr "{domain} würde beide abdecken."
 
 #: lib/Service/CookieDomainMessages.php:37
 msgid "Nextcloud and Etherpad share no parent domain, so the browser cannot send the session cookie to Etherpad and protected pads will not open. If a proxy exposes Etherpad under the Nextcloud domain, use that address as the base URL. Otherwise, place both services under a shared parent domain or switch protected pads off."
-msgstr "Nextcloud und Etherpad haben keine gemeinsame übergeordnete Domain. Der Browser kann das Sitzungscookie deshalb nicht an Etherpad senden, und geschützte Pads lassen sich nicht öffnen. Wenn ein Proxy Etherpad unter der Nextcloud-Domain bereitstellt, trage diese Adresse als Basis-URL ein. Andernfalls betreibe beide Dienste unter einer gemeinsamen übergeordneten Domain oder schalte geschützte Pads ab."
+msgstr "Nextcloud und Etherpad haben keine gemeinsame übergeordnete Domain. Der Browser kann das Sitzungscookie deshalb nicht an Etherpad senden, und geschützte Pads lassen sich nicht öffnen. Wenn ein Proxy Etherpad unter der Nextcloud-Domain bereitstellt, trage diese Adresse als Basis-URL ein. Andernfalls betreibe beide Dienste unter einer gemeinsamen übergeordneten Domain oder schalte geschützte Pads aus."
 
 #: lib/Service/CookieDomainMessages.php:40
 msgid "IP addresses and single-label hosts cannot share a cookie domain. Use hostnames under a common domain, or serve both from the same host."
@@ -665,11 +637,7 @@ msgstr "Geschützte Pads: Sitzungscookie"
 
 #: lib/Service/CookieDomainMessages.php:65
 msgid "Protected pads are switched off."
-msgstr "Geschützte Pads sind abgeschaltet."
-
-#: lib/Service/CookieDomainMessages.php:70
-msgid "Host-only cookie, Nextcloud and Etherpad share a host."
-msgstr "Cookie nur für diesen Host – Nextcloud und Etherpad laufen auf demselben Host."
+msgstr "Geschützte Pads sind ausgeschaltet."
 
 #: lib/Service/CookieDomainMessages.php:78
 msgid "The session cookie domain could not be verified."
@@ -681,121 +649,103 @@ msgstr "Nextcloud läuft auf {nextcloud_host}, Etherpad auf {etherpad_host}."
 
 #: lib/Service/EtherpadHealthCheckService.php:89
 msgid "Etherpad connection test failed: {detail}"
-msgstr "Etherpad-Verbindung konnte nicht geprüft werden: {detail}"
+msgstr "Etherpad-Verbindungstest fehlgeschlagen: {detail}"
 
 #: lib/Service/EtherpadHealthCheckService.php:128
 msgid "Etherpad API reachable"
 msgstr "Etherpad-API erreichbar"
 
-#: lib/Service/EtherpadHealthCheckService.php:130
-msgid "{target} — {latency} ms"
-msgstr "{target} – {latency} ms"
-
 #: lib/Service/EtherpadHealthCheckService.php:138
 msgid "API key accepted"
 msgstr "API-Schlüssel akzeptiert"
 
-#: lib/Service/EtherpadHealthCheckService.php:139
-msgid "API version {version}"
-msgstr "API-Version {version}"
-
 #: lib/Service/EtherpadHealthCheckService.php:181
 msgid "Session cookie: not checked, protected pads are off"
-msgstr ""
-
-#: lib/Service/EtherpadHealthCheckService.php:196
-#: lib/Service/EtherpadHealthCheckService.php:269
-#: lib/Service/EtherpadHealthCheckService.php:432
-msgid "Etherpad session cookie"
-msgstr ""
+msgstr "Sitzungscookie: nicht geprüft, geschützte Pads sind ausgeschaltet"
 
 #: lib/Service/EtherpadHealthCheckService.php:198
 msgid "\"{value}\" is not one of auto, yes or no, so it is being ignored and the release decides. Set one of those three, or remove the setting."
-msgstr ""
-
-#: lib/Service/EtherpadHealthCheckService.php:229
-msgid "Session cookie: readable by scripts"
-msgstr ""
+msgstr "„{value}“ ist weder auto noch yes noch no, wird daher ignoriert, und die Etherpad-Version entscheidet. Setze einen dieser drei Werte oder entferne die Einstellung."
 
 #: lib/Service/EtherpadHealthCheckService.php:230
 msgid "The Etherpad release could not be read from /health, so the cookie is left readable."
-msgstr ""
+msgstr "Die Etherpad-Version konnte nicht über /health gelesen werden, daher bleibt das Cookie für Skripte lesbar."
 
 #: lib/Service/EtherpadHealthCheckService.php:267
 msgid "Session cookie: Etherpad {release} at this unsaved address allows HttpOnly"
-msgstr ""
+msgstr "Sitzungscookie: Etherpad {release} unter dieser nicht gespeicherten Adresse erlaubt HttpOnly"
 
 #: lib/Service/EtherpadHealthCheckService.php:275
 msgid "Session cookie: Etherpad {release} at this unsaved address rules out HttpOnly"
-msgstr ""
+msgstr "Sitzungscookie: Etherpad {release} unter dieser nicht gespeicherten Adresse schließt HttpOnly aus"
 
 #: lib/Service/EtherpadHealthCheckService.php:293
 msgid "Session cookie decided when a protected pad is next opened for editing (Etherpad {release})"
-msgstr ""
+msgstr "Sitzungscookie wird festgelegt, wenn das nächste Mal ein geschütztes Pad zum Bearbeiten geöffnet wird (Etherpad {release})"
 
 #: lib/Service/EtherpadHealthCheckService.php:314
-msgid "Pads get an HttpOnly cookie for Etherpad {known} seen earlier, but this address reports Etherpad {release}, which reads the cookie in the browser. Protected pads will not open for editing for up to six hours, until the app reads the release again. To open them now, set etherpad_http_only_session_cookie=no."
-msgstr ""
+msgid "Pads may still get an HttpOnly cookie for Etherpad {known} seen earlier, but this address reports Etherpad {release}, which reads the cookie in the browser. Until the app reads the release again, protected pads may fail to open for editing. To open them now, set etherpad_http_only_session_cookie=no."
+msgstr "Pads bekommen vielleicht noch ein HttpOnly-Cookie für das zuvor gesehene Etherpad {known}, aber diese Adresse meldet Etherpad {release}, das das Cookie im Browser liest. Bis die App die Version erneut liest, lassen sich geschützte Pads womöglich nicht zum Bearbeiten öffnen. Um sie sofort zu öffnen, setze etherpad_http_only_session_cookie=no."
 
 #: lib/Service/EtherpadHealthCheckService.php:314
-msgid "This address reports Etherpad {release}, which reads the session server-side, but pads still get a script-readable cookie for Etherpad {known} seen earlier."
-msgstr ""
+msgid "This address reports Etherpad {release}, which reads the session server-side, but pads may still get a script-readable cookie for Etherpad {known} seen earlier."
+msgstr "Diese Adresse meldet Etherpad {release}, das die Sitzung serverseitig liest, aber Pads bekommen vielleicht noch ein für Skripte lesbares Cookie für das zuvor gesehene Etherpad {known}."
 
 #: lib/Service/EtherpadHealthCheckService.php:283
 msgid "Session cookie kept from scripts (Etherpad {release})"
-msgstr ""
+msgstr "Sitzungscookie vor Skripten geschützt (Etherpad {release})"
 
 #: lib/Service/EtherpadHealthCheckService.php:284
 msgid "Session cookie readable by scripts (Etherpad {release})"
-msgstr ""
+msgstr "Sitzungscookie für Skripte lesbar (Etherpad {release})"
 
 #: lib/Service/EtherpadHealthCheckService.php:326
 msgid "\"{value}\" is not one of lax or none, so the session cookie stays same-site. Set one of those two, or remove the setting."
-msgstr ""
+msgstr "„{value}“ ist weder lax noch none, daher bleibt das Sitzungscookie auf dieselbe Site beschränkt. Setze einen dieser beiden Werte oder entferne die Einstellung."
 
 #: lib/Service/EtherpadHealthCheckService.php:335
-msgid "The session cookie is also sent to other sites (SameSite=None), set by hand so a foreign site can frame the embed routes. It only works where Nextcloud authenticates without a cookie — proxy REMOTE_USER, Kerberos, SAML in environment mode."
-msgstr ""
+msgid "SameSite=None is set by hand, so the browser sends the session cookie to Etherpad even when a foreign site frames the embed routes. It only works where Nextcloud authenticates without a cookie — proxy REMOTE_USER, Kerberos, SAML in environment mode."
+msgstr "SameSite=None ist von Hand gesetzt. Damit sendet der Browser das Sitzungscookie auch dann an Etherpad, wenn eine fremde Site die Embed-Routen einbettet. Das funktioniert nur, wo Nextcloud ohne Cookie authentifiziert – Proxy mit REMOTE_USER, Kerberos, SAML im Environment-Modus."
 
 #: lib/Service/EtherpadHealthCheckService.php:339
 msgid "Nextcloud sends its own session cookie as {samesite}, so a cross-site frame is not logged in through it."
-msgstr ""
+msgstr "Nextcloud sendet sein eigenes Sitzungscookie als {samesite}, daher ist ein Frame auf einer anderen Site darüber nicht angemeldet."
 
 #: lib/Service/EtherpadHealthCheckService.php:441
 msgid "Trusted embed origins outside the session cookie domain {domain}: {origins}. Pads embedded on another registrable domain get no Etherpad session unless etherpad_session_cookie_samesite=none."
-msgstr ""
+msgstr "Vertrauenswürdige Embed-Origins außerhalb der Domain des Sitzungscookies {domain}: {origins}. Pads, die auf einer anderen registrierbaren Domain eingebettet sind, bekommen keine Etherpad-Sitzung, außer mit etherpad_session_cookie_samesite=none."
 
 #: lib/Service/EtherpadHealthCheckService.php:455
 msgid "Trusted embed origins not covered by the host-only session cookie: {origins}. Pads embedded on another registrable domain get no Etherpad session unless etherpad_session_cookie_samesite=none."
-msgstr ""
+msgstr "Vertrauenswürdige Embed-Origins, die das auf den Host beschränkte Sitzungscookie nicht abdeckt: {origins}. Pads, die auf einer anderen registrierbaren Domain eingebettet sind, bekommen keine Etherpad-Sitzung, außer mit etherpad_session_cookie_samesite=none."
 
 #: lib/Service/EtherpadHealthCheckService.php:497
 msgid "Session cookie readable by scripts (set by hand; Etherpad release unknown)"
-msgstr ""
+msgstr "Sitzungscookie für Skripte lesbar (von Hand gesetzt; Etherpad-Version unbekannt)"
 
 #: lib/Service/EtherpadHealthCheckService.php:512
 msgid "Session cookie readable by scripts (set by hand; Etherpad {release} allows HttpOnly)"
-msgstr ""
+msgstr "Sitzungscookie für Skripte lesbar (von Hand gesetzt; Etherpad {release} erlaubt HttpOnly)"
 
 #: lib/Service/EtherpadHealthCheckService.php:523
 msgid "Session cookie readable by scripts (set by hand; Etherpad {release} rules out HttpOnly)"
-msgstr ""
+msgstr "Sitzungscookie für Skripte lesbar (von Hand gesetzt; Etherpad {release} schließt HttpOnly aus)"
 
 #: lib/Service/EtherpadHealthCheckService.php:414
 msgid "This address did not report an Etherpad release."
-msgstr ""
+msgstr "Diese Adresse hat keine Etherpad-Version gemeldet."
 
 #: lib/Service/EtherpadHealthCheckService.php:539
 msgid "This address reports Etherpad {release}, which reads the session server-side and allows HttpOnly."
-msgstr ""
+msgstr "Diese Adresse meldet Etherpad {release}, das die Sitzung serverseitig liest und HttpOnly erlaubt."
 
 #: lib/Service/EtherpadHealthCheckService.php:543
 msgid "This address reports Etherpad {release}, which reads the session in the browser and rules out HttpOnly."
-msgstr ""
+msgstr "Diese Adresse meldet Etherpad {release}, das die Sitzung im Browser liest und HttpOnly ausschließt."
 
 #: lib/Service/EtherpadHealthCheckService.php:553
 msgid "HttpOnly is switched on by hand. An Etherpad below 3.0 cannot read the cookie, and no protected pad will open for editing."
-msgstr ""
+msgstr "HttpOnly ist von Hand eingeschaltet. Ein Etherpad unter 3.0 kann das Cookie nicht lesen, und kein geschütztes Pad lässt sich zum Bearbeiten öffnen."
 
 #: lib/Service/EtherpadHealthCheckService.php:506
 msgid "Hint: Etherpad rejected the API key. Check that the key matches Etherpad's APIKEY.txt and that Etherpad's settings.json has \"authenticationMethod\": \"apikey\"."
@@ -918,17 +868,13 @@ msgstr "Vertrauenswürdige Embed-Origins müssen HTTPS verwenden: {origin}"
 msgid "Trusted embed origins must use a valid TCP port: {origin}"
 msgstr "Vertrauenswürdige Embed-Origins müssen einen gültigen TCP-Port verwenden: {origin}"
 
-#: lib/Service/PadTemplateAdminService.php:149
-msgid "That template name is not allowed on this server."
-msgstr "Dieser Vorlagenname ist auf diesem Server nicht zulässig."
-
 #: lib/Settings/AdminSection.php:30 lib/Settings/AdminSettings.php:108
 msgid "Pads"
 msgstr "Pads"
 
 #: lib/Settings/AdminSettings.php:109
-msgid "Configure the Etherpad server and external pad security policy for the Etherpad Nextcloud app."
-msgstr "Konfiguriere den Etherpad-Server und die Sicherheitsrichtlinie für externe Pads in der Etherpad-Nextcloud-App."
+msgid "Configure the Etherpad server and external pad security policy."
+msgstr "Konfiguriere den Etherpad-Server und die Sicherheitsrichtlinie für externe Pads."
 
 #: lib/Settings/AdminSettings.php:110
 msgid "Etherpad server"
@@ -968,7 +914,7 @@ msgstr "Vorlage {name} löschen"
 
 #: lib/Settings/AdminSettings.php:125
 msgid "Uploading template..."
-msgstr "Vorlage wird hochgeladen …"
+msgstr "Vorlage wird hochgeladen ..."
 
 #: lib/Settings/AdminSettings.php:126
 msgid "Delete this template for everyone?"
@@ -977,10 +923,6 @@ msgstr "Diese Vorlage für alle löschen?"
 #: lib/Settings/AdminSettings.php:127
 msgid "Replace the existing template of that name?"
 msgstr "Die vorhandene Vorlage dieses Namens ersetzen?"
-
-#: lib/Settings/AdminSettings.php:128
-msgid "Template request failed."
-msgstr "Vorlagen-Anfrage fehlgeschlagen."
 
 #: lib/Settings/AdminSettings.php:129
 msgid "Diagnostics"
@@ -991,12 +933,12 @@ msgid "Checks that Nextcloud reaches the Etherpad API with the values above."
 msgstr "Prüft, ob Nextcloud die Etherpad-API mit den oben eingetragenen Werten erreicht."
 
 #: lib/Settings/AdminSettings.php:131
-msgid "Looks for pad links whose .pad file no longer exists."
-msgstr "Sucht nach Pad-Verknüpfungen, deren .pad-Datei nicht mehr existiert."
+msgid "Looks for pads whose .pad file no longer exists."
+msgstr "Sucht nach Pads, deren .pad-Datei nicht mehr existiert."
 
 #: lib/Settings/AdminSettings.php:132
-msgid "Pads whose .pad file is gone without a deletion the app saw, removed outside Nextcloud and dropped by a scan, say. The app leaves them in place until you delete them here. Delete them only when no .pad file names them any more: after the file cache was rebuilt, or files were restored from a backup, a file may still be there under a new id, and its pad would go with the others. A public pad imported from a .pad file in Ownpad's format can only be forgotten: the app does not delete it."
-msgstr "Pads, deren .pad-Datei verschwunden ist, ohne dass die App eine Löschung gesehen hat, etwa außerhalb von Nextcloud gelöscht und von einem Scan entfernt. Die App lässt sie stehen, bis du sie hier löschst. Lösche sie nur, wenn keine .pad-Datei sie mehr nennt: Nachdem der Dateicache neu aufgebaut oder Dateien aus einem Backup zurückgespielt wurden, kann eine Datei unter einer neuen ID noch da sein, und ihr Pad ginge mit den anderen. Ein aus einer .pad-Datei im Ownpad-Format importiertes öffentliches Pad lässt sich nur vergessen: Die App löscht es nicht."
+msgid "Pads whose .pad file is gone without a deletion the app saw, for example a file removed outside Nextcloud and then dropped by a scan. The app leaves them in place until you delete them here. Delete them only when no .pad file names them any more: after the file cache was rebuilt, or files were restored from a backup, a file may still be there under a new id, and its pad would go with the others. A public pad imported from a .pad file in Ownpad's format can only be forgotten: the app does not delete it."
+msgstr "Pads, deren .pad-Datei verschwunden ist, ohne dass die App eine Löschung gesehen hat, zum Beispiel eine Datei, die außerhalb von Nextcloud gelöscht und dann von einem Scan entfernt wurde. Die App lässt sie stehen, bis du sie hier löschst. Lösche sie nur, wenn keine .pad-Datei sie mehr nennt: Nachdem der Dateicache neu aufgebaut oder Dateien aus einem Backup zurückgespielt wurden, kann eine Datei unter einer neuen ID noch da sein, und ihr Pad ginge mit den anderen. Ein aus einer .pad-Datei im Ownpad-Format importiertes öffentliches Pad lässt sich nur vergessen: Die App löscht es nicht."
 
 #: lib/Settings/AdminSettings.php:133
 msgid "Showing {shown} of {total}:"
@@ -1008,7 +950,7 @@ msgstr "Pads aller verschwundenen Dateien löschen"
 
 #: lib/Settings/AdminSettings.php:137
 msgid "Marking the pads of the vanished files for deletion..."
-msgstr "Die Pads der verschwundenen Dateien werden zum Löschen vorgemerkt..."
+msgstr "Die Pads der verschwundenen Dateien werden zum Löschen vorgemerkt ..."
 
 #: lib/Settings/AdminSettings.php:140
 msgid "Forget"
@@ -1032,14 +974,14 @@ msgstr "{pad} von dieser Liste nehmen und in Etherpad lassen? Die App räumt es 
 
 #: lib/Settings/AdminSettings.php:146
 msgid "Marking the pad for deletion..."
-msgstr "Das Pad wird zum Löschen vorgemerkt..."
+msgstr "Das Pad wird zum Löschen vorgemerkt ..."
 
 #: lib/Settings/AdminSettings.php:147
 msgid "Forgetting the pad..."
-msgstr "Das Pad wird vergessen..."
+msgstr "Das Pad wird vergessen ..."
 
 #: lib/Settings/AdminSettings.php:148
-msgid "Etherpad Base URL"
+msgid "Etherpad base URL"
 msgstr "Etherpad-Basis-URL"
 
 #: lib/Settings/AdminSettings.php:149
@@ -1047,7 +989,7 @@ msgid "Etherpad API URL (optional)"
 msgstr "Etherpad-API-URL (optional)"
 
 #: lib/Settings/AdminSettings.php:150
-msgid "Optional internal URL for server-side API calls. Leave empty to use Etherpad Base URL."
+msgid "Optional internal URL for server-side API calls. Leave empty to use the Etherpad base URL."
 msgstr "Optionale interne URL für serverseitige API-Aufrufe. Leer lassen, um die Etherpad-Basis-URL zu verwenden."
 
 #: lib/Settings/AdminSettings.php:151
@@ -1056,7 +998,7 @@ msgstr "Domain des Etherpad-Sitzungscookies"
 
 #: lib/Settings/AdminSettings.php:152
 msgid "Required for protected pads unless Nextcloud and Etherpad run on the same host: the session cookie must be valid for both. Auto-filled from the two hosts when they share a parent domain. Leave empty for a host-only cookie."
-msgstr "Für geschützte Pads erforderlich, sofern Nextcloud und Etherpad nicht auf demselben Host laufen: Das Sitzungscookie muss für beide gültig sein. Wird automatisch aus den beiden Hosts ausgefüllt, wenn sie eine gemeinsame übergeordnete Domain haben. Leer lassen für ein Cookie nur für diesen Host."
+msgstr "Für geschützte Pads erforderlich, sofern Nextcloud und Etherpad nicht auf demselben Host laufen: Das Sitzungscookie muss für beide gültig sein. Wird automatisch aus den beiden Hosts ausgefüllt, wenn sie eine gemeinsame übergeordnete Domain haben. Leer lassen für ein auf den Host beschränktes Cookie."
 
 #: lib/Settings/AdminSettings.php:153
 msgid "Etherpad API key"
@@ -1092,7 +1034,7 @@ msgstr "Jede Person mit dem Pad-Link kann es öffnen, auch ohne Nextcloud-Konto.
 
 #: lib/Settings/AdminSettings.php:161
 msgid "With both types switched off, no new pads can be created. Existing pads keep working."
-msgstr "Sind beide Typen deaktiviert, können keine neuen Pads angelegt werden. Bestehende Pads funktionieren weiterhin."
+msgstr "Sind beide Typen ausgeschaltet, können keine neuen Pads angelegt werden. Bestehende Pads funktionieren weiterhin."
 
 #: lib/Settings/AdminSettings.php:162
 msgid "Allow importing protected pads from legacy Ownpad files"
@@ -1112,7 +1054,7 @@ msgstr "Der Papierkorb behält ein Pad. Wenn aktiviert, wird das Pad gelöscht, 
 
 #: lib/Settings/AdminSettings.php:166
 msgid "Allow linking external public pads"
-msgstr "Verlinken externer öffentlicher Pads erlauben"
+msgstr "Verknüpfen externer öffentlicher Pads erlauben"
 
 #: lib/Settings/AdminSettings.php:167
 msgid "External Etherpad host allowlist (optional)"
@@ -1128,7 +1070,7 @@ msgstr "Vertrauenswürdige Embed-Origins (optional)"
 
 #: lib/Settings/AdminSettings.php:170
 msgid "Absolute https origins allowed to embed the /embed/by-id and /embed/create-by-parent routes. Leave empty to disable external embedding. An origin on another registrable domain also needs Nextcloud to authenticate without a cookie (proxy REMOTE_USER, Kerberos, SAML in environment mode) and the app setting etherpad_session_cookie_samesite=none; without both, the embedded pad has no Etherpad session."
-msgstr ""
+msgstr "Absolute HTTPS-Origins, die die Routen /embed/by-id und /embed/create-by-parent einbetten dürfen. Leer lassen, um externes Einbetten abzuschalten. Für die Einbettung auf einer anderen registrierbaren Domain muss Nextcloud ohne Cookie authentifizieren (Proxy mit REMOTE_USER, Kerberos, SAML im Environment-Modus). Außerdem muss etherpad_session_cookie_samesite=none gesetzt sein. Fehlt eine der beiden Voraussetzungen, erhält das eingebettete Pad keine Etherpad-Sitzung."
 
 #: lib/Settings/AdminSettings.php:171
 msgid "Save settings"
@@ -1147,8 +1089,8 @@ msgid "Check pending pads"
 msgstr "Ausstehende Pads prüfen"
 
 #: lib/Settings/AdminSettings.php:175
-msgid "Pending Etherpad deletes"
-msgstr "Ausstehende Etherpad-Löschungen"
+msgid "Pending pads: {count}"
+msgstr "Ausstehende Pads: {count}"
 
 #: lib/Settings/AdminSettings.php:176
 msgid "Saving settings..."
@@ -1162,25 +1104,17 @@ msgstr "Etherpad-Verbindung wird geprüft ..."
 msgid "Running consistency check..."
 msgstr "Konsistenzprüfung läuft ..."
 
-#: lib/Settings/AdminSettings.php:180
-msgid "Consistency check successful."
-msgstr "Konsistenzprüfung erfolgreich."
-
 #: lib/Template/PadTemplateProvider.php:116
 msgid "Address of the pad on the other server, for example https://pad.example.org/p/notes"
 msgstr "Adresse des Pads auf dem anderen Server, zum Beispiel https://pad.example.org/p/notizen"
 
 #: specialAppInfoFakeDummyForL10nScript.php:2
 msgid "Etherpad Integration for Nextcloud"
-msgstr ""
+msgstr "Etherpad-Integration für Nextcloud"
 
 #: specialAppInfoFakeDummyForL10nScript.php:3
 msgid "Standalone Etherpad integration for Nextcloud"
-msgstr ""
-
-#: specialAppInfoFakeDummyForL10nScript.php:4
-msgid "Standalone Etherpad integration for Nextcloud with binding-based lifecycle and secure viewer flows."
-msgstr ""
+msgstr "Eigenständige Etherpad-Integration für Nextcloud"
 
 #: src/admin-settings.js:692
 msgid "Delete the pad of %n vanished file? Etherpad deletes it for good. A public pad imported from a .pad file in Ownpad's format stays there and only leaves this list."
@@ -1203,3 +1137,24 @@ msgstr "Diese Datei wurde seit dem Laden der Liste möglicherweise verschoben od
 #: templates/noviewer.php:11
 msgid "Unknown error."
 msgstr "Unbekannter Fehler."
+
+msgid "Checking pending pads..."
+msgstr "Ausstehende Pads werden geprüft ..."
+
+msgid "Could not delete the pad of the vanished file. It may be marked for deletion already: check the list again."
+msgstr "Das Pad der verschwundenen Datei konnte nicht gelöscht werden. Es ist vielleicht schon zum Löschen vorgemerkt: Prüfe die Liste noch einmal."
+
+msgid "Nextcloud reports its address as {url}. Over plain HTTP, browsers refuse the Secure session cookie and protected pads will not open for editing. Serve Nextcloud over HTTPS; if an HTTPS proxy already does, set overwriteprotocol to https."
+msgstr "Nextcloud meldet seine Adresse als {url}. Über einfaches HTTP lehnen Browser das Secure-Sitzungscookie ab, und geschützte Pads lassen sich nicht zum Bearbeiten öffnen. Betreibe Nextcloud über HTTPS; wenn ein HTTPS-Proxy das schon tut, setze overwriteprotocol auf https."
+
+msgid "The Etherpad release could not be read from /health, so the cookie is sent as for Etherpad {known} seen earlier."
+msgstr "Die Etherpad-Version konnte nicht über /health gelesen werden, daher wird das Cookie wie für das zuvor gesehene Etherpad {known} gesendet."
+
+msgid "Keep etherpad_http_only_session_cookie=no for now: on auto, pads could get an HttpOnly cookie for Etherpad {known} seen earlier, though this address reports Etherpad {release}, and then protected pads would not open for editing until the app reads the release again."
+msgstr "Lass etherpad_http_only_session_cookie=no vorerst stehen: Mit auto könnten Pads ein HttpOnly-Cookie für das zuvor gesehene Etherpad {known} bekommen, obwohl diese Adresse Etherpad {release} meldet, und dann ließen sich geschützte Pads nicht zum Bearbeiten öffnen, bis die App die Version erneut liest."
+
+msgid "Session cookie readable by scripts (set by hand; Etherpad release unknown, auto would go by Etherpad {known} seen earlier)"
+msgstr "Sitzungscookie für Skripte lesbar (von Hand gesetzt; Etherpad-Version unbekannt, auto ginge nach dem zuvor gesehenen Etherpad {known})"
+
+msgid "Etherpad pads as .pad files in Nextcloud: they open in the Files viewer and share like other files."
+msgstr "Etherpad-Pads als .pad-Dateien in Nextcloud: Die Pads öffnen sich im Viewer der Dateien-App und lassen sich wie andere Dateien teilen."

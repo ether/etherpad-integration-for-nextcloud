@@ -139,7 +139,7 @@ class PadSessionController extends AbstractPadController {
 			),
 			fn(PadResolution $resolution): DataResponse => new DataResponse($this->padResponses->resolveResponse($resolution)),
 			[
-				'generic' => $this->l10n->t('Could not resolve .pad file.'),
+				'generic' => $this->l10n->t('Could not look up the .pad file.'),
 			],
 		);
 	}

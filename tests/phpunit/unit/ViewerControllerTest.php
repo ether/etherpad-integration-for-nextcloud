@@ -107,7 +107,7 @@ class ViewerControllerTest extends TestCase {
 	}
 
 	public function testShowPadByIdReturnsFileIdErrorWhenResolverThrowsNotFound(): void {
-		// Regression: showPadById must surface "Cannot resolve file path for file ID."
+		// Regression: showPadById must surface "Cannot find the file path for this file ID."
 		// rather than the open-pad default when the file ID cannot be resolved.
 		$resolver = $this->createMock(UserNodeResolver::class);
 		$resolver->method('resolveUserFileNodeById')
@@ -118,7 +118,7 @@ class ViewerControllerTest extends TestCase {
 		$response = $controller->showPadById(7);
 
 		$this->assertSame('noviewer', $response->getTemplateName());
-		$this->assertSame('Cannot resolve file path for file ID.', $response->getParams()['error']);
+		$this->assertSame('Cannot find the file path for this file ID.', $response->getParams()['error']);
 	}
 
 	/**

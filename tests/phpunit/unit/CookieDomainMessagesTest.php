@@ -66,22 +66,15 @@ class CookieDomainMessagesTest extends TestCase {
 		}
 	}
 
-	public function testPassingDecisionsShowTheDomainInUse(): void {
-		$decision = (new CookieDomainPolicy())->decide('https://cloud.example.org', 'https://pad.example.org', null);
+	/** A passing line shows its label alone, with a parent domain or without. */
+	public function testPassingDecisionsCarryTheLabelAlone(): void {
+		foreach (['https://cloud.example.org', 'https://pad.example.org'] as $nextcloudUrl) {
+			$decision = (new CookieDomainPolicy())->decide($nextcloudUrl, 'https://pad.example.org', null);
 
-		$line = $this->buildMessages()->asCheckItem($decision);
+			$line = $this->buildMessages()->asCheckItem($decision);
 
-		$this->assertSame(HealthCheckItem::STATUS_OK, $line->status);
-		$this->assertSame('.example.org', $line->detail);
-	}
-
-	public function testSameHostSaysWhyNoDomainIsNeeded(): void {
-		$decision = (new CookieDomainPolicy())->decide('https://pad.example.org', 'https://pad.example.org', null);
-
-		$line = $this->buildMessages()->asCheckItem($decision);
-
-		$this->assertSame(HealthCheckItem::STATUS_OK, $line->status);
-		$this->assertNotSame('', trim($line->detail));
+			$this->assertSame([HealthCheckItem::STATUS_OK, 'Protected pads: session cookie', ''], [$line->status, $line->label, $line->detail], $nextcloudUrl);
+		}
 	}
 
 	/**

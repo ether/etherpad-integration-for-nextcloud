@@ -109,7 +109,7 @@ class AdminSettings implements ISettings {
 				// settings. A pad is a document on an Etherpad server that
 				// several people edit at once.
 				'section_title' => $this->l10n->t('Pads'),
-				'intro' => $this->l10n->t('Configure the Etherpad server and external pad security policy for the Etherpad Nextcloud app.'),
+				'intro' => $this->l10n->t('Configure the Etherpad server and external pad security policy.'),
 				'section_server' => $this->l10n->t('Etherpad server'),
 				'section_pad_types' => $this->l10n->t('Pad types and behaviour'),
 				// TRANSLATORS: External pads are public pads on another
@@ -146,14 +146,13 @@ class AdminSettings implements ISettings {
 				// button does.
 				'section_connection_hint' => $this->l10n->t('Checks that Nextcloud reaches the Etherpad API with the values above.'),
 				// TRANSLATORS: Describes what the "Consistency check" button
-				// does. Here a pad link is the app's record of which pad
-				// belongs to a .pad file, not a web address.
-				'section_consistency_hint' => $this->l10n->t('Looks for pad links whose .pad file no longer exists.'),
+				// does.
+				'section_consistency_hint' => $this->l10n->t('Looks for pads whose .pad file no longer exists.'),
 				// TRANSLATORS: Ownpad is the name of another Nextcloud app;
 				// keep it. To forget a pad is what the "Forget" button does:
 				// the app takes the pad off its list and leaves it in Etherpad.
 				// Use the same word as for that button.
-				'vanished_pads_hint' => $this->l10n->t('Pads whose .pad file is gone without a deletion the app saw, removed outside Nextcloud and dropped by a scan, say. The app leaves them in place until you delete them here. Delete them only when no .pad file names them any more: after the file cache was rebuilt, or files were restored from a backup, a file may still be there under a new id, and its pad would go with the others. A public pad imported from a .pad file in Ownpad\'s format can only be forgotten: the app does not delete it.'),
+				'vanished_pads_hint' => $this->l10n->t('Pads whose .pad file is gone without a deletion the app saw, for example a file removed outside Nextcloud and then dropped by a scan. The app leaves them in place until you delete them here. Delete them only when no .pad file names them any more: after the file cache was rebuilt, or files were restored from a backup, a file may still be there under a new id, and its pad would go with the others. A public pad imported from a .pad file in Ownpad\'s format can only be forgotten: the app does not delete it.'),
 				// TRANSLATORS: Above the list of vanished files: {shown} of
 				// the {total} found are listed.
 				'vanished_shown' => $this->l10n->t('Showing {shown} of {total}:'),
@@ -162,7 +161,8 @@ class AdminSettings implements ISettings {
 				// its pad is still in Etherpad.
 				'delete_vanished_button' => $this->l10n->t('Delete the pads of all vanished files'),
 				'delete_vanished_running' => $this->l10n->t('Marking the pads of the vanished files for deletion...'),
-				'delete_vanished_failed' => $this->l10n->t('Could not delete the pads of the vanished files.'),
+				'delete_vanished_failed' => $this->l10n->t('Could not delete the pads of all vanished files. Some may be marked for deletion already: check the list again.'),
+				'delete_vanished_one_failed' => $this->l10n->t('Could not delete the pad of the vanished file. It may be marked for deletion already: check the list again.'),
 				'vanished_delete_one' => $this->l10n->t('Delete'),
 				// TRANSLATORS: Button that takes the pad of a vanished file
 				// off the list and leaves it in Etherpad.
@@ -184,15 +184,15 @@ class AdminSettings implements ISettings {
 				// TRANSLATORS: To forget a pad is what the "Forget" button
 				// does: the app takes the pad off its list and leaves it in
 				// Etherpad. Use the same word as for that button.
-				'forget_vanished_failed' => $this->l10n->t('Could not forget the pad of the vanished file.'),
+				'forget_vanished_failed' => $this->l10n->t('Could not forget the pad of the vanished file. The app may have forgotten it already: check the list again.'),
 				'delete_vanished_one_running' => $this->l10n->t('Marking the pad for deletion...'),
 				// TRANSLATORS: To forget a pad is what the "Forget" button
 				// does: the app takes the pad off its list and leaves it in
 				// Etherpad. Use the same word as for that button.
 				'forget_vanished_running' => $this->l10n->t('Forgetting the pad...'),
-				'etherpad_base_url' => $this->l10n->t('Etherpad Base URL'),
+				'etherpad_base_url' => $this->l10n->t('Etherpad base URL'),
 				'etherpad_api_url' => $this->l10n->t('Etherpad API URL (optional)'),
-				'etherpad_api_url_hint' => $this->l10n->t('Optional internal URL for server-side API calls. Leave empty to use Etherpad Base URL.'),
+				'etherpad_api_url_hint' => $this->l10n->t('Optional internal URL for server-side API calls. Leave empty to use the Etherpad base URL.'),
 				'etherpad_cookie_domain' => $this->l10n->t('Etherpad session cookie domain'),
 				'etherpad_cookie_domain_hint' => $this->l10n->t('Required for protected pads unless Nextcloud and Etherpad run on the same host: the session cookie must be valid for both. Auto-filled from the two hosts when they share a parent domain. Leave empty for a host-only cookie.'),
 				'etherpad_api_key' => $this->l10n->t('Etherpad API key'),
@@ -246,12 +246,15 @@ class AdminSettings implements ISettings {
 				// TRANSLATORS: Button that starts deleting the pads waiting for
 				// deletion now, instead of leaving them to the background job.
 				'settle_pending_button' => $this->l10n->t('Check pending pads'),
-				// TRANSLATORS: Followed by a colon and the number of pads
-				// waiting for deletion in Etherpad.
-				'pending_delete_label' => $this->l10n->t('Pending Etherpad deletes'),
+				// TRANSLATORS: {count} is the number of pads that "Check pending
+				// pads" works through. Use the same translation for "pending
+				// pads" as in that button.
+				'pending_delete_label' => $this->l10n->t('Pending pads: {count}'),
 				'saving' => $this->l10n->t('Saving settings...'),
 				'saved' => $this->l10n->t('Settings saved.'),
 				'checking' => $this->l10n->t('Testing Etherpad connection...'),
+				// TRANSLATORS: Shown while the "Check pending pads" button runs.
+				'settle_running' => $this->l10n->t('Checking pending pads...'),
 				'consistency_running' => $this->l10n->t('Running consistency check...'),
 				'consistency_ok' => $this->l10n->t('Consistency check successful. No issues found.'),
 				'request_failed' => $this->l10n->t('Request failed.'),

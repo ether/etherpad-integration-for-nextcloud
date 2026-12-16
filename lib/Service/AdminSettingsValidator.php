@@ -114,24 +114,24 @@ class AdminSettingsValidator {
 	private function normalizeEtherpadHost(string $rawHost): string {
 		$trimmed = trim($rawHost);
 		if ($trimmed === '') {
-			throw new AdminValidationException('etherpad_host', $this->l10n->t('Etherpad Base URL is required.'));
+			throw new AdminValidationException('etherpad_host', $this->l10n->t('Etherpad base URL is required.'));
 		}
 		if (preg_match('#^https://#i', $trimmed) !== 1) {
-			throw new AdminValidationException('etherpad_host', $this->l10n->t('Etherpad Base URL must use https.'));
+			throw new AdminValidationException('etherpad_host', $this->l10n->t('Etherpad base URL must use https.'));
 		}
 
 		// parse_url() writes a control character as `_`, so the address
 		// stored would not be the one typed.
 		if (preg_match('/[\x00-\x1F\x7F]/', $trimmed) === 1) {
-			throw new AdminValidationException('etherpad_host', $this->l10n->t('Invalid Etherpad Base URL.'));
+			throw new AdminValidationException('etherpad_host', $this->l10n->t('Invalid Etherpad base URL.'));
 		}
 		$parts = parse_url($trimmed);
 		// EtherpadClient::normalizeOrigin() would leave such a host out of frame-src.
 		if (!is_array($parts) || !isset($parts['scheme'], $parts['host']) || !Origin::isHeaderSafeHost($parts['host'])) {
-			throw new AdminValidationException('etherpad_host', $this->l10n->t('Invalid Etherpad Base URL.'));
+			throw new AdminValidationException('etherpad_host', $this->l10n->t('Invalid Etherpad base URL.'));
 		}
 		if (isset($parts['query']) || isset($parts['fragment'])) {
-			throw new AdminValidationException('etherpad_host', $this->l10n->t('Etherpad Base URL must not include query or fragment.'));
+			throw new AdminValidationException('etherpad_host', $this->l10n->t('Etherpad base URL must not include query or fragment.'));
 		}
 
 		return self::normalizeHostUrl($trimmed);

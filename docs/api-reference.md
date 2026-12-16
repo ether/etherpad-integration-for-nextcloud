@@ -132,7 +132,7 @@ solely by the separate external-pad policy, not by these two settings.
     - `file` (required)
     - `accessMode` (`public|protected`, optional, default `protected`)
   - Result: creates pad, file, and binding.
-  - The folder the path names has to be there and take a new file: `404` with "Cannot resolve selected parent folder." when it is not there, is no folder or is one the user may not look into, or when the user's files cannot be reached, `403` with "Selected parent folder is not writable." when the user may not create in it (a read-only share, say), both before anything is made. The same for `from-url` and `from-template`, and as `create-by-parent` answers for a folder named by id.
+  - The folder the path names has to be there and take a new file: `404` with "Cannot find the selected parent folder." when it is not there, is no folder or is one the user may not look into, or when the user's files cannot be reached, `403` with "Selected parent folder is not writable." when the user may not create in it (a read-only share, say), both before anything is made. The same for `from-url` and `from-template`, and as `create-by-parent` answers for a folder named by id.
   - The app's own UI no longer calls this: a pad type is picked in Nextcloud's
     template picker, which creates the file itself. The endpoint stays for API
     consumers and behaves as before.
@@ -323,17 +323,22 @@ solely by the separate external-pad policy, not by these two settings.
     - `api_version`
     - `latency_ms`
     - `target`
-    - `pending_delete_count` — files deleted for good whose pads the sweep
-      has yet to delete
+    - `pending_delete_count` — files deleted for good the sweep has yet to
+      take; it deletes their pads, all but public pads the app did not make
+      and pads under an id Etherpad's API may not act on, and none while
+      `delete_pad_with_file` is off
     - `session_cookie_release` — the Etherpad release the open path is going
       by, which can differ from the one this run probed
     - `checks` — one entry per verified part, so a failure points at the field
       that caused it: `api`, `api_key`, `base_url`, `session_cookie` and
       `protected_pads`. Each has
       `id`, `status` (`ok|warning|skipped`), `label`, `detail` and `field`,
-      all already translated for display. `field` names the form input the
-      line belongs to, so the result can be rendered at that input; it is
-      empty when the line belongs to no single field.
+      all already translated for display. A line reads as its `label` when
+      `status` is `ok`, and otherwise as its `detail`, or its `label` when
+      the detail is empty; `label` may be empty beside a detail.
+      `field` names the form input the line belongs to, so the result can be
+      rendered at that input; it is empty when the line belongs to no single
+      field.
 
       `api` and `api_key` both come from one `checkToken` call, which proves
       the address answers and the key is accepted and nothing else. Etherpad

@@ -187,13 +187,11 @@ class AdminController extends Controller {
 						// "Check pending pads" as for the button of that name.
 						// A vanished file is a .pad file that is gone from
 						// Nextcloud without the app having seen it deleted.
-						ConsistencyCheckService::MARKED => $this->l10n->t('The pad of this vanished file is marked for deletion. It is deleted within minutes, or at once with "Check pending pads".'),
+						ConsistencyCheckService::MARKED => $this->l10n->t('The pad of this vanished file is marked for deletion. The app deletes it in the background, or sooner with "Check pending pads".'),
 						// TRANSLATORS: Ownpad is the name of another Nextcloud
-						// app; keep it. To forget a pad is what the "Forget"
-						// button does: the app takes the pad off its list and
-						// leaves it in Etherpad. Use the same word as for that
-						// button.
-						ConsistencyCheckService::PAD_STAYS => $this->l10n->t('The app does not delete this public pad, imported from a .pad file in Ownpad\'s format. Forget it instead.'),
+						// app; keep it. Use the same translation for the quoted
+						// "Forget" as for the button of that name.
+						ConsistencyCheckService::PAD_STAYS => $this->l10n->t('The app does not delete this public pad, imported from a .pad file in Ownpad\'s format. Use "Forget" instead.'),
 						default => $this->noLongerVanished(),
 					},
 					'marked' => $outcome === ConsistencyCheckService::MARKED ? 1 : 0,
@@ -201,7 +199,8 @@ class AdminController extends Controller {
 			},
 			fn(array $result): DataResponse => new DataResponse(['ok' => true] + $result),
 			[
-				'generic' => $this->l10n->t('Could not delete the pads of the vanished files.'),
+				// The mark can stand: the list is read after it.
+				'generic' => $this->l10n->t('Could not delete the pad of the vanished file. It may be marked for deletion already: check the list again.'),
 				'log_message' => 'Deleting the pad of a vanished file failed',
 			],
 		);
@@ -239,7 +238,7 @@ class AdminController extends Controller {
 					$marked === 0 => $this->l10n->t('No vanished file was left to mark for deletion.'),
 					// TRANSLATORS: Use the same translation for the quoted
 					// "Check pending pads" as for the button of that name.
-					default => $this->l10n->t('The pads of the vanished files are marked for deletion. They are deleted within minutes, or at once with "Check pending pads".'),
+					default => $this->l10n->t('The pads of the vanished files are marked for deletion. The app works through them in the background, or sooner with "Check pending pads".'),
 				}] + $result;
 			},
 			fn(array $result): DataResponse => new DataResponse(['ok' => true] + $result),
@@ -275,7 +274,8 @@ class AdminController extends Controller {
 			},
 			fn(array $result): DataResponse => new DataResponse(['ok' => true] + $result),
 			[
-				'generic' => $this->l10n->t('Could not forget the pad of the vanished file.'),
+				// The row can be gone: the list is read after it.
+				'generic' => $this->l10n->t('Could not forget the pad of the vanished file. The app may have forgotten it already: check the list again.'),
 				'log_message' => 'Forgetting the pad of a vanished file failed',
 			],
 		);

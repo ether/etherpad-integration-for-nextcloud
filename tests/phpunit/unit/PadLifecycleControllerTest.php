@@ -496,7 +496,7 @@ class PadLifecycleControllerTest extends TestCase {
 		$response = $controller->findOriginalByFileId(800);
 
 		$this->assertSame(Http::STATUS_INTERNAL_SERVER_ERROR, $response->getStatus());
-		$this->assertSame('Could not look up the original pad.', $response->getData()['message']);
+		$this->assertSame('Could not look up the original .pad file.', $response->getData()['message']);
 	}
 
 	public function testRecoverByFileIdReturnsUnauthorizedWhenNoUserSession(): void {

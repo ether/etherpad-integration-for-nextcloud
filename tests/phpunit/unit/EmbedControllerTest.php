@@ -192,7 +192,7 @@ class EmbedControllerTest extends TestCase {
 	}
 
 	public function testCreateByParentReturnsParentFolderErrorWhenResolverThrowsNotFound(): void {
-		// Regression: createByParent must surface "Cannot resolve selected parent folder."
+		// Regression: createByParent must surface "Cannot find the selected parent folder."
 		// rather than the open-pad default when the parent folder cannot be resolved.
 		$resolver = $this->createMock(UserNodeResolver::class);
 		$resolver->method('resolveUserFolderNodeById')
@@ -204,7 +204,7 @@ class EmbedControllerTest extends TestCase {
 		$params = $response->getParams();
 
 		$this->assertSame('noviewer', $response->getTemplateName());
-		$this->assertSame('Cannot resolve selected parent folder.', $params['error']);
+		$this->assertSame('Cannot find the selected parent folder.', $params['error']);
 		$this->assertSame('Could not create pad', $params['title']);
 	}
 

@@ -83,7 +83,7 @@ class ViewerController extends Controller {
 			fn(array $resolved): RedirectResponse => new RedirectResponse(
 				FilesViewerUrl::forFile($this->urlGenerator, $resolved['file_id'], $resolved['path'])
 			),
-			notFoundMessage: $this->l10n->t('Cannot resolve file path for file ID.'),
+			notFoundMessage: $this->l10n->t('Cannot find the file path for this file ID.'),
 		);
 	}
 

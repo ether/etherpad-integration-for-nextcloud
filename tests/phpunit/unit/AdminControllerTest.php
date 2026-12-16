@@ -81,7 +81,7 @@ class AdminControllerTest extends TestCase {
 		$this->assertSame('protected_pads', $checks[0]['id']);
 		$this->assertSame(HealthCheckItem::STATUS_OK, $checks[0]['status']);
 		$this->assertSame('etherpad_cookie_domain', $checks[0]['field']);
-		$this->assertSame('.example.test', $checks[0]['detail']);
+		$this->assertSame('Protected pads: session cookie', $checks[0]['label']);
 	}
 
 	public function testHealthCheckReturnsApiAndPendingDeleteMetrics(): void {
@@ -223,13 +223,15 @@ class AdminControllerTest extends TestCase {
 	/**
 	 * One vanished file's pad, on the admin's word: its row marked, the
 	 * answer carrying the list as it is now. A file no longer vanished
-	 * changes nothing and says so; with deleting off nothing is marked.
+	 * changes nothing and says so; with deleting off nothing is marked. A
+	 * failure says the mark may stand, which it does when the list read
+	 * after it fails.
 	 */
 	public function testDeleteVanishedTakesTheOneFileNamed(): void {
 		$cases = [
-			'marked' => [true, ConsistencyCheckService::MARKED, 1, 'The pad of this vanished file is marked for deletion. It is deleted within minutes, or at once with "Check pending pads".'],
+			'marked' => [true, ConsistencyCheckService::MARKED, 1, 'The pad of this vanished file is marked for deletion. The app deletes it in the background, or sooner with "Check pending pads".'],
 			'no longer vanished' => [true, ConsistencyCheckService::NOT_VANISHED, 0, 'This file is no longer vanished; nothing was changed.'],
-			'a pad the sweep leaves' => [true, ConsistencyCheckService::PAD_STAYS, 0, "The app does not delete this public pad, imported from a .pad file in Ownpad's format. Forget it instead."],
+			'a pad the sweep leaves' => [true, ConsistencyCheckService::PAD_STAYS, 0, "The app does not delete this public pad, imported from a .pad file in Ownpad's format. Use \"Forget\" instead."],
 			'deleting off' => [false, null, 0, 'Deleting pads is switched off, so no pad was marked for deletion.'],
 		];
 		foreach ($cases as $case => [$deleting, $outcome, $marked, $message]) {
@@ -241,6 +243,16 @@ class AdminControllerTest extends TestCase {
 			$data = $this->buildController(request: $this->request(['fileId' => '42']), consistencyCheck: $consistency, appConfig: $appConfig)->deleteVanished()->getData();
 
 			$this->assertSame([$message, $marked, 2, [['file_id' => 7]]], [$data['message'], $data['marked'], $data['vanished_file_count'], $data['samples']['vanished_files']], $case);
+		}
+
+		$failingMark = $this->createMock(ConsistencyCheckService::class);
+		$failingMark->method('markVanishedFile')->willThrowException(new \RuntimeException('database went away'));
+		$failingList = $this->createMock(ConsistencyCheckService::class);
+		$failingList->expects($this->once())->method('markVanishedFile')->willReturn(ConsistencyCheckService::MARKED);
+		$failingList->method('run')->willThrowException(new \RuntimeException('database went away'));
+		foreach (['the mark' => $failingMark, 'the list after the mark' => $failingList] as $case => $failing) {
+			$response = $this->buildController(request: $this->request(['fileId' => '42']), consistencyCheck: $failing)->deleteVanished();
+			$this->assertSame([Http::STATUS_INTERNAL_SERVER_ERROR, 'Could not delete the pad of the vanished file. It may be marked for deletion already: check the list again.'], [$response->getStatus(), $response->getData()['message']], $case);
 		}
 	}
 
@@ -255,7 +267,7 @@ class AdminControllerTest extends TestCase {
 
 		$data = $this->buildController(request: $this->request(['expected' => '30']), consistencyCheck: $consistency)->deleteAllVanished()->getData();
 
-		$this->assertSame(['The pads of the vanished files are marked for deletion. They are deleted within minutes, or at once with "Check pending pads".', 30, 0], [$data['message'], $data['marked'], $data['vanished_file_count']]);
+		$this->assertSame(['The pads of the vanished files are marked for deletion. The app works through them in the background, or sooner with "Check pending pads".', 30, 0], [$data['message'], $data['marked'], $data['vanished_file_count']]);
 
 		$changed = $this->vanishedList(30000);
 		$changed->method('markVanished')->willReturn(null);
@@ -302,7 +314,9 @@ class AdminControllerTest extends TestCase {
 
 	/**
 	 * A public pad forgotten, its row gone and the pad left in Etherpad; a
-	 * protected one is refused, and a file no longer vanished is left.
+	 * protected one is refused, and a file no longer vanished is left. A
+	 * failure says the pad may be forgotten, which it is when the list read
+	 * after it fails.
 	 */
 	public function testForgetVanishedSaysWhatCameOfIt(): void {
 		$cases = [
@@ -318,6 +332,12 @@ class AdminControllerTest extends TestCase {
 
 			$this->assertSame([$message, $forgotten, 1], [$data['message'], $data['forgotten'], $data['vanished_file_count']], $outcome);
 		}
+
+		$failing = $this->createMock(ConsistencyCheckService::class);
+		$failing->expects($this->once())->method('forgetVanished')->willReturn(ConsistencyCheckService::FORGOTTEN);
+		$failing->method('run')->willThrowException(new \RuntimeException('database went away'));
+		$response = $this->buildController(request: $this->request(['fileId' => '42']), consistencyCheck: $failing)->forgetVanished();
+		$this->assertSame([Http::STATUS_INTERNAL_SERVER_ERROR, 'Could not forget the pad of the vanished file. The app may have forgotten it already: check the list again.'], [$response->getStatus(), $response->getData()['message']]);
 	}
 
 	/**

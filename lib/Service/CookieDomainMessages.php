@@ -75,10 +75,7 @@ class CookieDomainMessages {
 			return new HealthCheckItem('protected_pads', HealthCheckItem::STATUS_SKIPPED, $label, $this->l10n->t('Protected pads are switched off.'), $field);
 		}
 		if ($decision->isOk()) {
-			$detail = $decision->effectiveDomain !== ''
-				? $decision->effectiveDomain
-				: $this->l10n->t('Host-only cookie, Nextcloud and Etherpad share a host.');
-			return new HealthCheckItem('protected_pads', HealthCheckItem::STATUS_OK, $label, $detail, $field);
+			return new HealthCheckItem('protected_pads', HealthCheckItem::STATUS_OK, $label, field: $field);
 		}
 		// A reason without its own wording would otherwise render as a blank
 		// warning. Say plainly that the check came up short, so a forgotten

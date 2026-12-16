@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Nextcloud 3.14159\n"
 "Report-Msgid-Bugs-To: translations\\@example.com\n"
-"POT-Creation-Date: 2026-12-16 12:38+0100\n"
+"POT-Creation-Date: 2026-12-16 15:20+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -19,17 +19,17 @@ msgstr ""
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 
 #: lib/Controller/AdminController.php:82
-#: lib/Settings/AdminSettings.php:253
+#: lib/Settings/AdminSettings.php:254
 msgid "Settings saved."
 msgstr ""
 
 #: lib/Controller/AdminController.php:90
-#: lib/Settings/AdminSettings.php:258
+#: lib/Settings/AdminSettings.php:261
 msgid "Failed to save settings."
 msgstr ""
 
 #: lib/Controller/AdminController.php:128
-#: lib/Settings/AdminSettings.php:259
+#: lib/Settings/AdminSettings.php:262
 msgid "Etherpad connection test failed."
 msgstr ""
 
@@ -49,7 +49,7 @@ msgstr ""
 #. TRANSLATORS: Answer of the "Check pending pads" button. The
 #. pads are pending, waiting for deletion, not the check.
 #: lib/Controller/AdminController.php:162
-#: lib/Settings/AdminSettings.php:261
+#: lib/Settings/AdminSettings.php:264
 msgid "Pending pad check failed."
 msgstr ""
 
@@ -59,27 +59,27 @@ msgstr ""
 #. Nextcloud without the app having seen it deleted.
 #: lib/Controller/AdminController.php:190
 msgid ""
-"The pad of this vanished file is marked for deletion. It is deleted within "
-"minutes, or at once with \"Check pending pads\"."
+"The pad of this vanished file is marked for deletion. The app deletes it in "
+"the background, or sooner with \"Check pending pads\"."
 msgstr ""
 
 #. TRANSLATORS: Ownpad is the name of another Nextcloud
-#. app; keep it. To forget a pad is what the "Forget"
-#. button does: the app takes the pad off its list and
-#. leaves it in Etherpad. Use the same word as for that
-#. button.
-#: lib/Controller/AdminController.php:196
+#. app; keep it. Use the same translation for the quoted
+#. "Forget" as for the button of that name.
+#: lib/Controller/AdminController.php:194
 msgid ""
 "The app does not delete this public pad, imported from a .pad file in "
-"Ownpad's format. Forget it instead."
+"Ownpad's format. Use \"Forget\" instead."
 msgstr ""
 
-#: lib/Controller/AdminController.php:204
+#: lib/Controller/AdminController.php:203
 #: lib/Settings/AdminSettings.php:165
-msgid "Could not delete the pads of the vanished files."
+msgid ""
+"Could not delete the pad of the vanished file. It may be marked for deletion "
+"already: check the list again."
 msgstr ""
 
-#: lib/Controller/AdminController.php:228
+#: lib/Controller/AdminController.php:227
 msgid ""
 "The list of vanished files has changed since it was shown, so no pad was "
 "marked for deletion. Check it again."
@@ -88,36 +88,37 @@ msgstr ""
 #. TRANSLATORS: Answer of the "Delete the pads of all
 #. vanished files" button. "Marked" means marked for
 #. deletion; "run it again" means press that button again.
-#: lib/Controller/AdminController.php:235
+#: lib/Controller/AdminController.php:234
 msgid ""
 "Not every vanished file could be marked in one go. Run it again for the rest."
 msgstr ""
 
-#: lib/Controller/AdminController.php:238
+#: lib/Controller/AdminController.php:237
 msgid ""
 "The pads of the vanished files shown are marked for deletion. More files "
 "have vanished since: check the list before deleting their pads."
 msgstr ""
 
-#: lib/Controller/AdminController.php:239
+#: lib/Controller/AdminController.php:238
 msgid "No vanished file was left to mark for deletion."
 msgstr ""
 
 #. TRANSLATORS: Use the same translation for the quoted
 #. "Check pending pads" as for the button of that name.
-#: lib/Controller/AdminController.php:242
+#: lib/Controller/AdminController.php:241
 msgid ""
-"The pads of the vanished files are marked for deletion. They are deleted "
-"within minutes, or at once with \"Check pending pads\"."
+"The pads of the vanished files are marked for deletion. The app works "
+"through them in the background, or sooner with \"Check pending pads\"."
 msgstr ""
 
-#: lib/Controller/AdminController.php:248
+#: lib/Controller/AdminController.php:247
+#: lib/Settings/AdminSettings.php:164
 msgid ""
 "Could not delete the pads of all vanished files. Some may be marked for "
 "deletion already: check the list again."
 msgstr ""
 
-#: lib/Controller/AdminController.php:265
+#: lib/Controller/AdminController.php:264
 msgid "The pad stays in Etherpad, and the app no longer looks after it."
 msgstr ""
 
@@ -125,7 +126,7 @@ msgstr ""
 #. button does: the app takes the pad off its list and
 #. leaves it in Etherpad. Use the same words as for the
 #. "Forget" and "Delete" buttons.
-#: lib/Controller/AdminController.php:270
+#: lib/Controller/AdminController.php:269
 msgid "Only a public pad can be forgotten. Delete a protected one instead."
 msgstr ""
 
@@ -134,7 +135,9 @@ msgstr ""
 #. Etherpad. Use the same word as for that button.
 #: lib/Controller/AdminController.php:278
 #: lib/Settings/AdminSettings.php:187
-msgid "Could not forget the pad of the vanished file."
+msgid ""
+"Could not forget the pad of the vanished file. The app may have forgotten it "
+"already: check the list again."
 msgstr ""
 
 #: lib/Controller/AdminController.php:326
@@ -150,7 +153,7 @@ msgid "This file is no longer vanished; nothing was changed."
 msgstr ""
 
 #: lib/Controller/AdminController.php:349
-#: lib/Settings/AdminSettings.php:260
+#: lib/Settings/AdminSettings.php:263
 msgid "Consistency check failed."
 msgstr ""
 
@@ -196,7 +199,7 @@ msgstr ""
 #: lib/Controller/AdminControllerErrorMapper.php:88
 #: lib/Controller/EmbedController.php:99
 #: lib/Controller/PadControllerErrorMapper.php:195
-#: lib/Settings/AdminSettings.php:257
+#: lib/Settings/AdminSettings.php:260
 #: src/viewer-main.js:19
 msgid "Request failed."
 msgstr ""
@@ -286,7 +289,7 @@ msgstr ""
 #. in Nextcloud that is linked to the pad this file names.
 #: lib/Controller/EmbedController.php:92
 #: src/viewer-main.js:539
-msgid "Checking for the original pad..."
+msgid "Checking for the original .pad file..."
 msgstr ""
 
 #: lib/Controller/EmbedController.php:93
@@ -390,7 +393,7 @@ msgstr ""
 #: lib/Controller/EmbedController.php:138
 #: lib/Controller/PadControllerErrorMapper.php:125
 #: lib/Controller/PadCreateController.php:66
-msgid "Cannot resolve selected parent folder."
+msgid "Cannot find the selected parent folder."
 msgstr ""
 
 #: lib/Controller/EmbedControllerErrorMapper.php:59
@@ -590,10 +593,10 @@ msgstr ""
 msgid "Could not check pad sync status."
 msgstr ""
 
-#. TRANSLATORS: The original pad is another .pad file in
+#. TRANSLATORS: The original .pad file is another .pad file in
 #. Nextcloud that is linked to the pad this file names.
 #: lib/Controller/PadLifecycleController.php:126
-msgid "Could not look up the original pad."
+msgid "Could not look up the original .pad file."
 msgstr ""
 
 #: lib/Controller/PadSessionController.php:124
@@ -601,7 +604,7 @@ msgid "Could not read pad metadata."
 msgstr ""
 
 #: lib/Controller/PadSessionController.php:142
-msgid "Could not resolve .pad file."
+msgid "Could not look up the .pad file."
 msgstr ""
 
 #: lib/Controller/PublicViewerControllerErrorMapper.php:80
@@ -666,17 +669,15 @@ msgid "Etherpad is currently unavailable for this shared pad."
 msgstr ""
 
 #: lib/Controller/ViewerController.php:86
-msgid "Cannot resolve file path for file ID."
+msgid "Cannot find the file path for this file ID."
 msgstr ""
 
 #. TRANSLATORS: Entry of the New menu in Files that creates a .pad
 #. file, with a new pad or linked to one on another server. Files
-#. also suggests it as the file name ("New pad.pad"), and it labels
-#. the button that confirms the template, so keep it a name, not a
-#. command. A pad is a document on an Etherpad server that several
-#. people edit at once.
-#: lib/Listeners/RegisterTemplateCreatorListener.php:55
-#: lib/Listeners/RegisterTemplateCreatorListener.php:57
+#. also suggests it as the file name ("New pad.pad"), so keep it a
+#. name, not a command. A pad is a document on an Etherpad server
+#. that several people edit at once.
+#: lib/Listeners/RegisterTemplateCreatorListener.php:54
 msgid "New pad"
 msgstr ""
 
@@ -685,7 +686,7 @@ msgid "Consistency check finished with issues."
 msgstr ""
 
 #: lib/Service/AdminConsistencyCheckResponseBuilder.php:28
-#: lib/Settings/AdminSettings.php:256
+#: lib/Settings/AdminSettings.php:259
 msgid "Consistency check successful. No issues found."
 msgstr ""
 
@@ -694,20 +695,20 @@ msgid "Etherpad API key is required."
 msgstr ""
 
 #: lib/Service/AdminSettingsValidator.php:117
-msgid "Etherpad Base URL is required."
+msgid "Etherpad base URL is required."
 msgstr ""
 
 #: lib/Service/AdminSettingsValidator.php:120
-msgid "Etherpad Base URL must use https."
+msgid "Etherpad base URL must use https."
 msgstr ""
 
 #: lib/Service/AdminSettingsValidator.php:126
 #: lib/Service/AdminSettingsValidator.php:131
-msgid "Invalid Etherpad Base URL."
+msgid "Invalid Etherpad base URL."
 msgstr ""
 
 #: lib/Service/AdminSettingsValidator.php:134
-msgid "Etherpad Base URL must not include query or fragment."
+msgid "Etherpad base URL must not include query or fragment."
 msgstr ""
 
 #: lib/Service/AdminSettingsValidator.php:148
@@ -842,15 +843,11 @@ msgstr ""
 msgid "Protected pads are switched off."
 msgstr ""
 
-#: lib/Service/CookieDomainMessages.php:80
-msgid "Host-only cookie, Nextcloud and Etherpad share a host."
-msgstr ""
-
-#: lib/Service/CookieDomainMessages.php:88
+#: lib/Service/CookieDomainMessages.php:85
 msgid "The session cookie domain could not be verified."
 msgstr ""
 
-#: lib/Service/CookieDomainMessages.php:95
+#: lib/Service/CookieDomainMessages.php:92
 msgid "Nextcloud runs on {nextcloud_host}, Etherpad on {etherpad_host}."
 msgstr ""
 
@@ -860,36 +857,16 @@ msgstr ""
 msgid "Etherpad connection test failed: {detail}"
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:131
+#: lib/Service/EtherpadHealthCheckService.php:135
 msgid "Etherpad API reachable"
 msgstr ""
 
-#. TRANSLATORS: {target} is the Etherpad API address that
-#. was called, {latency} how long that call took.
-#: lib/Service/EtherpadHealthCheckService.php:135
-msgid "{target} — {latency} ms"
-msgstr ""
-
-#: lib/Service/EtherpadHealthCheckService.php:143
+#: lib/Service/EtherpadHealthCheckService.php:141
 msgid "API key accepted"
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:144
-msgid "API version {version}"
-msgstr ""
-
-#: lib/Service/EtherpadHealthCheckService.php:186
+#: lib/Service/EtherpadHealthCheckService.php:183
 msgid "Session cookie: not checked, protected pads are off"
-msgstr ""
-
-#. TRANSLATORS: Title of a line of the connection test about
-#. the cookie that lets a browser open protected pads.
-#: lib/Service/EtherpadHealthCheckService.php:194
-#: lib/Service/EtherpadHealthCheckService.php:236
-#: lib/Service/EtherpadHealthCheckService.php:340
-#: lib/Service/EtherpadHealthCheckService.php:536
-#: lib/Service/EtherpadHealthCheckService.php:606
-msgid "Etherpad session cookie"
 msgstr ""
 
 #. TRANSLATORS: {url} is the address Nextcloud reports for
@@ -898,7 +875,7 @@ msgstr ""
 #. and https as they are: a Nextcloud setting and its value.
 #. Opening for editing is the open that needs an Etherpad
 #. session; readers still see the pad.
-#: lib/Service/EtherpadHealthCheckService.php:202
+#: lib/Service/EtherpadHealthCheckService.php:198
 msgid ""
 "Nextcloud reports its address as {url}. Over plain HTTP, browsers refuse the "
 "Secure session cookie and protected pads will not open for editing. Serve "
@@ -911,14 +888,17 @@ msgstr ""
 #. and no in English: they are the values it takes. The
 #. release is the Etherpad version, which then decides how
 #. the cookie is sent.
-#: lib/Service/EtherpadHealthCheckService.php:243
+#: lib/Service/EtherpadHealthCheckService.php:237
 msgid ""
 "\"{value}\" is not one of auto, yes or no, so it is being ignored and the "
 "release decides. Set one of those three, or remove the setting."
 msgstr ""
 
+#. TRANSLATORS: "This address" is the Etherpad address tested. The
+#. release is the version of Etherpad.
 #: lib/Service/EtherpadHealthCheckService.php:283
-msgid "Session cookie: readable by scripts"
+#: lib/Service/EtherpadHealthCheckService.php:602
+msgid "This address did not report an Etherpad release."
 msgstr ""
 
 #. TRANSLATORS: /health is a path on the Etherpad server; keep
@@ -930,6 +910,15 @@ msgid ""
 "readable."
 msgstr ""
 
+#. TRANSLATORS: /health is a path on the Etherpad server; keep
+#. it. The release is the version of Etherpad. {known} is the
+#. Etherpad version the app saw earlier at this address.
+#: lib/Service/EtherpadHealthCheckService.php:292
+msgid ""
+"The Etherpad release could not be read from /health, so the cookie is sent "
+"as for Etherpad {known} seen earlier."
+msgstr ""
+
 #. TRANSLATORS: {release} is the Etherpad version
 #. reported by the address entered in the form; until
 #. the settings are saved, pads keep using the address
@@ -937,7 +926,7 @@ msgstr ""
 #. attribute; keep it. A release that allows HttpOnly
 #. reads the session server-side; one that rules it out
 #. reads the cookie in the browser.
-#: lib/Service/EtherpadHealthCheckService.php:304
+#: lib/Service/EtherpadHealthCheckService.php:314
 msgid ""
 "Session cookie: Etherpad {release} at this unsaved address allows HttpOnly"
 msgstr ""
@@ -949,7 +938,7 @@ msgstr ""
 #. attribute; keep it. A release that allows HttpOnly
 #. reads the session server-side; one that rules it out
 #. reads the cookie in the browser.
-#: lib/Service/EtherpadHealthCheckService.php:312
+#: lib/Service/EtherpadHealthCheckService.php:322
 msgid ""
 "Session cookie: Etherpad {release} at this unsaved address rules out HttpOnly"
 msgstr ""
@@ -961,7 +950,7 @@ msgstr ""
 #. pad is next opened for editing. Opening for editing is
 #. the open that needs an Etherpad session; readers still
 #. see the pad.
-#: lib/Service/EtherpadHealthCheckService.php:330
+#: lib/Service/EtherpadHealthCheckService.php:339
 msgid ""
 "Session cookie decided when a protected pad is next opened for editing "
 "(Etherpad {release})"
@@ -975,13 +964,12 @@ msgstr ""
 #. keep it. Keep etherpad_http_only_session_cookie=no as
 #. it is. Opening for editing is the open that needs an
 #. Etherpad session; readers still see the pad.
-#: lib/Service/EtherpadHealthCheckService.php:351
+#: lib/Service/EtherpadHealthCheckService.php:359
 msgid ""
-"Pads get an HttpOnly cookie for Etherpad {known} seen earlier, but this "
-"address reports Etherpad {release}, which reads the cookie in the browser. "
-"Protected pads will not open for editing for up to six hours, until the app "
-"reads the release again. To open them now, set "
-"etherpad_http_only_session_cookie=no."
+"Pads may still get an HttpOnly cookie for Etherpad {known} seen earlier, but "
+"this address reports Etherpad {release}, which reads the cookie in the "
+"browser. Until the app reads the release again, protected pads may fail to "
+"open for editing. To open them now, set etherpad_http_only_session_cookie=no."
 msgstr ""
 
 #. TRANSLATORS: "This address" is the Etherpad address
@@ -989,27 +977,27 @@ msgstr ""
 #. version it reports now, {known} the one the app saw
 #. earlier. A script-readable cookie is one that scripts
 #. in the browser can read.
-#: lib/Service/EtherpadHealthCheckService.php:357
+#: lib/Service/EtherpadHealthCheckService.php:365
 msgid ""
 "This address reports Etherpad {release}, which reads the session server-"
-"side, but pads still get a script-readable cookie for Etherpad {known} seen "
-"earlier."
+"side, but pads may still get a script-readable cookie for Etherpad {known} "
+"seen earlier."
 msgstr ""
 
 #. TRANSLATORS: "Kept from scripts" means that scripts in
 #. the browser cannot read the cookie.
-#: lib/Service/EtherpadHealthCheckService.php:369
+#: lib/Service/EtherpadHealthCheckService.php:377
 msgid "Session cookie kept from scripts (Etherpad {release})"
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:370
+#: lib/Service/EtherpadHealthCheckService.php:378
 msgid "Session cookie readable by scripts (Etherpad {release})"
 msgstr ""
 
 #. TRANSLATORS: {value} is what the app setting
 #. etherpad_session_cookie_samesite holds. Keep lax and none in
 #. English: they are the values it takes.
-#: lib/Service/EtherpadHealthCheckService.php:416
+#: lib/Service/EtherpadHealthCheckService.php:421
 msgid ""
 "\"{value}\" is not one of lax or none, so the session cookie stays same-"
 "site. Set one of those two, or remove the setting."
@@ -1018,17 +1006,17 @@ msgstr ""
 #. TRANSLATORS: Keep SameSite=None and REMOTE_USER as they are. To frame
 #. is to show a page inside another website; the embed routes are the
 #. app's pages made for that.
-#: lib/Service/EtherpadHealthCheckService.php:428
+#: lib/Service/EtherpadHealthCheckService.php:433
 msgid ""
-"The session cookie is also sent to other sites (SameSite=None), set by hand "
-"so a foreign site can frame the embed routes. It only works where Nextcloud "
-"authenticates without a cookie — proxy REMOTE_USER, Kerberos, SAML in "
-"environment mode."
+"SameSite=None is set by hand, so the browser sends the session cookie to "
+"Etherpad even when a foreign site frames the embed routes. It only works "
+"where Nextcloud authenticates without a cookie — proxy REMOTE_USER, "
+"Kerberos, SAML in environment mode."
 msgstr ""
 
 #. TRANSLATORS: {samesite} is Lax or Strict, a value of the
 #. SameSite cookie attribute; keep it.
-#: lib/Service/EtherpadHealthCheckService.php:434
+#: lib/Service/EtherpadHealthCheckService.php:439
 msgid ""
 "Nextcloud sends its own session cookie as {samesite}, so a cross-site frame "
 "is not logged in through it."
@@ -1043,7 +1031,7 @@ msgstr ""
 #. intranet.example.org share it. Use the same term as in the
 #. hint of the Trusted embed origins field. Keep
 #. etherpad_session_cookie_samesite=none as it is.
-#: lib/Service/EtherpadHealthCheckService.php:477
+#: lib/Service/EtherpadHealthCheckService.php:482
 msgid ""
 "Trusted embed origins outside the session cookie domain {domain}: {origins}. "
 "Pads embedded on another registrable domain get no Etherpad session unless "
@@ -1060,7 +1048,7 @@ msgstr ""
 #. it. Use the same term as in the hint of the Trusted embed
 #. origins field. Keep etherpad_session_cookie_samesite=none as
 #. it is.
-#: lib/Service/EtherpadHealthCheckService.php:491
+#: lib/Service/EtherpadHealthCheckService.php:496
 msgid ""
 "Trusted embed origins not covered by the host-only session cookie: "
 "{origins}. Pads embedded on another registrable domain get no Etherpad "
@@ -1076,7 +1064,7 @@ msgstr ""
 #. HttpOnly is the name of a cookie attribute; keep it.
 #. Opening for editing is the open that needs an Etherpad
 #. session; readers still see the pad.
-#: lib/Service/EtherpadHealthCheckService.php:547
+#: lib/Service/EtherpadHealthCheckService.php:551
 msgid ""
 "Keep etherpad_http_only_session_cookie=no for now: on auto, pads could get "
 "an HttpOnly cookie for Etherpad {known} seen earlier, though this address "
@@ -1087,9 +1075,20 @@ msgstr ""
 #. TRANSLATORS: "Set by hand" means that the app setting
 #. etherpad_http_only_session_cookie is no. The address
 #. tested did not report its Etherpad version.
-#: lib/Service/EtherpadHealthCheckService.php:560
+#: lib/Service/EtherpadHealthCheckService.php:563
 msgid ""
 "Session cookie readable by scripts (set by hand; Etherpad release unknown)"
+msgstr ""
+
+#. TRANSLATORS: "Set by hand" means that the app setting
+#. etherpad_http_only_session_cookie is no. The address
+#. tested did not report its Etherpad version; {known} is
+#. the one the app saw there earlier. Keep auto as it is:
+#. a value of that setting.
+#: lib/Service/EtherpadHealthCheckService.php:570
+msgid ""
+"Session cookie readable by scripts (set by hand; Etherpad release unknown, "
+"auto would go by Etherpad {known} seen earlier)"
 msgstr ""
 
 #. TRANSLATORS: "Set by hand" means that the app setting
@@ -1099,7 +1098,7 @@ msgstr ""
 #. A release that allows HttpOnly reads the session
 #. server-side; one that rules it out reads the cookie
 #. in the browser.
-#: lib/Service/EtherpadHealthCheckService.php:569
+#: lib/Service/EtherpadHealthCheckService.php:581
 msgid ""
 "Session cookie readable by scripts (set by hand; Etherpad {release} allows "
 "HttpOnly)"
@@ -1112,22 +1111,16 @@ msgstr ""
 #. A release that allows HttpOnly reads the session
 #. server-side; one that rules it out reads the cookie
 #. in the browser.
-#: lib/Service/EtherpadHealthCheckService.php:580
+#: lib/Service/EtherpadHealthCheckService.php:592
 msgid ""
 "Session cookie readable by scripts (set by hand; Etherpad {release} rules "
 "out HttpOnly)"
 msgstr ""
 
-#. TRANSLATORS: "This address" is the Etherpad address tested. The
-#. release is the version of Etherpad.
-#: lib/Service/EtherpadHealthCheckService.php:590
-msgid "This address did not report an Etherpad release."
-msgstr ""
-
 #. TRANSLATORS: "This address" is the Etherpad address
 #. tested. HttpOnly is the name of a cookie attribute; keep
 #. it.
-#: lib/Service/EtherpadHealthCheckService.php:596
+#: lib/Service/EtherpadHealthCheckService.php:608
 msgid ""
 "This address reports Etherpad {release}, which reads the session server-side "
 "and allows HttpOnly."
@@ -1136,7 +1129,7 @@ msgstr ""
 #. TRANSLATORS: "This address" is the Etherpad address
 #. tested. HttpOnly is the name of a cookie attribute; keep
 #. it.
-#: lib/Service/EtherpadHealthCheckService.php:600
+#: lib/Service/EtherpadHealthCheckService.php:612
 msgid ""
 "This address reports Etherpad {release}, which reads the session in the "
 "browser and rules out HttpOnly."
@@ -1145,7 +1138,7 @@ msgstr ""
 #. TRANSLATORS: HttpOnly is the name of a cookie attribute; keep it.
 #. Opening for editing is the open that needs an Etherpad session;
 #. readers still see the pad.
-#: lib/Service/EtherpadHealthCheckService.php:610
+#: lib/Service/EtherpadHealthCheckService.php:621
 msgid ""
 "HttpOnly is switched on by hand. An Etherpad below 3.0 cannot read the "
 "cookie, and no protected pad will open for editing."
@@ -1153,61 +1146,61 @@ msgstr ""
 
 #. TRANSLATORS: Keep APIKEY.txt, settings.json, authenticationMethod
 #. and apikey as they are.
-#: lib/Service/EtherpadHealthCheckService.php:685
+#: lib/Service/EtherpadHealthCheckService.php:696
 msgid ""
 "Hint: Etherpad rejected the API key. Check that the key matches Etherpad's "
 "APIKEY.txt and that Etherpad's settings.json has \"authenticationMethod\": "
 "\"apikey\"."
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:686
+#: lib/Service/EtherpadHealthCheckService.php:697
 msgid ""
 "Hint: The request was refused, but not with Etherpad's answer to a wrong "
 "key. Check the access rules of Etherpad and of any proxy or firewall in "
 "front of it, then the API key."
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:687
+#: lib/Service/EtherpadHealthCheckService.php:698
 msgid ""
 "Hint: API endpoint not found. Check the API host and that the configured API "
 "version is supported by your Etherpad."
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:688
+#: lib/Service/EtherpadHealthCheckService.php:699
 msgid "Hint: Etherpad returned a server error. Check the Etherpad server logs."
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:689
+#: lib/Service/EtherpadHealthCheckService.php:700
 msgid ""
 "Hint: The configured Etherpad host did not resolve. Check the hostname for "
 "typos and that DNS reaches it from this server."
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:690
+#: lib/Service/EtherpadHealthCheckService.php:701
 msgid ""
 "Hint: Connection refused. Etherpad does not appear to be running on the "
 "configured host and port."
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:691
+#: lib/Service/EtherpadHealthCheckService.php:702
 msgid ""
 "Hint: Connection timed out. Check that this server can reach the Etherpad "
 "host (firewall, network)."
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:692
+#: lib/Service/EtherpadHealthCheckService.php:703
 msgid ""
 "Hint: TLS handshake failed. Check the Etherpad certificate and that the "
 "configured URL uses the right scheme."
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:693
+#: lib/Service/EtherpadHealthCheckService.php:704
 msgid ""
 "Hint: Could not reach Etherpad. Check the API host and that this server can "
 "connect to it."
 msgstr ""
 
-#: lib/Service/EtherpadHealthCheckService.php:694
+#: lib/Service/EtherpadHealthCheckService.php:705
 msgid ""
 "Hint: Etherpad returned non-JSON. Likely a reverse proxy or HTML error page "
 "in front of the API host."
@@ -1328,9 +1321,7 @@ msgid "Pads"
 msgstr ""
 
 #: lib/Settings/AdminSettings.php:112
-msgid ""
-"Configure the Etherpad server and external pad security policy for the "
-"Etherpad Nextcloud app."
+msgid "Configure the Etherpad server and external pad security policy."
 msgstr ""
 
 #: lib/Settings/AdminSettings.php:113
@@ -1411,41 +1402,40 @@ msgid "Checks that Nextcloud reaches the Etherpad API with the values above."
 msgstr ""
 
 #. TRANSLATORS: Describes what the "Consistency check" button
-#. does. Here a pad link is the app's record of which pad
-#. belongs to a .pad file, not a web address.
-#: lib/Settings/AdminSettings.php:151
-msgid "Looks for pad links whose .pad file no longer exists."
+#. does.
+#: lib/Settings/AdminSettings.php:150
+msgid "Looks for pads whose .pad file no longer exists."
 msgstr ""
 
 #. TRANSLATORS: Ownpad is the name of another Nextcloud app;
 #. keep it. To forget a pad is what the "Forget" button does:
 #. the app takes the pad off its list and leaves it in Etherpad.
 #. Use the same word as for that button.
-#: lib/Settings/AdminSettings.php:156
+#: lib/Settings/AdminSettings.php:155
 msgid ""
-"Pads whose .pad file is gone without a deletion the app saw, removed outside "
-"Nextcloud and dropped by a scan, say. The app leaves them in place until you "
-"delete them here. Delete them only when no .pad file names them any more: "
-"after the file cache was rebuilt, or files were restored from a backup, a "
-"file may still be there under a new id, and its pad would go with the "
-"others. A public pad imported from a .pad file in Ownpad's format can only "
-"be forgotten: the app does not delete it."
+"Pads whose .pad file is gone without a deletion the app saw, for example a "
+"file removed outside Nextcloud and then dropped by a scan. The app leaves "
+"them in place until you delete them here. Delete them only when no .pad file "
+"names them any more: after the file cache was rebuilt, or files were "
+"restored from a backup, a file may still be there under a new id, and its "
+"pad would go with the others. A public pad imported from a .pad file in "
+"Ownpad's format can only be forgotten: the app does not delete it."
 msgstr ""
 
 #. TRANSLATORS: Above the list of vanished files: {shown} of
 #. the {total} found are listed.
-#: lib/Settings/AdminSettings.php:159
+#: lib/Settings/AdminSettings.php:158
 msgid "Showing {shown} of {total}:"
 msgstr ""
 
 #. TRANSLATORS: Button. A vanished file is a .pad file that is
 #. gone from Nextcloud without the app having seen it deleted;
 #. its pad is still in Etherpad.
-#: lib/Settings/AdminSettings.php:163
+#: lib/Settings/AdminSettings.php:162
 msgid "Delete the pads of all vanished files"
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:164
+#: lib/Settings/AdminSettings.php:163
 msgid "Marking the pads of the vanished files for deletion..."
 msgstr ""
 
@@ -1495,7 +1485,7 @@ msgid "Forgetting the pad..."
 msgstr ""
 
 #: lib/Settings/AdminSettings.php:193
-msgid "Etherpad Base URL"
+msgid "Etherpad base URL"
 msgstr ""
 
 #: lib/Settings/AdminSettings.php:194
@@ -1504,8 +1494,8 @@ msgstr ""
 
 #: lib/Settings/AdminSettings.php:195
 msgid ""
-"Optional internal URL for server-side API calls. Leave empty to use Etherpad "
-"Base URL."
+"Optional internal URL for server-side API calls. Leave empty to use the "
+"Etherpad base URL."
 msgstr ""
 
 #: lib/Settings/AdminSettings.php:196
@@ -1658,21 +1648,27 @@ msgstr ""
 msgid "Check pending pads"
 msgstr ""
 
-#. TRANSLATORS: Followed by a colon and the number of pads
-#. waiting for deletion in Etherpad.
-#: lib/Settings/AdminSettings.php:251
-msgid "Pending Etherpad deletes"
+#. TRANSLATORS: {count} is the number of pads that "Check pending
+#. pads" works through. Use the same translation for "pending
+#. pads" as in that button.
+#: lib/Settings/AdminSettings.php:252
+msgid "Pending pads: {count}"
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:252
+#: lib/Settings/AdminSettings.php:253
 msgid "Saving settings..."
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:254
+#: lib/Settings/AdminSettings.php:255
 msgid "Testing Etherpad connection..."
 msgstr ""
 
-#: lib/Settings/AdminSettings.php:255
+#. TRANSLATORS: Shown while the "Check pending pads" button runs.
+#: lib/Settings/AdminSettings.php:257
+msgid "Checking pending pads..."
+msgstr ""
+
+#: lib/Settings/AdminSettings.php:258
 msgid "Running consistency check..."
 msgstr ""
 
@@ -1693,11 +1689,14 @@ msgstr ""
 
 #: specialAppInfoFakeDummyForL10nScript.php:4
 msgid ""
-"Standalone Etherpad integration for Nextcloud with binding-based lifecycle "
-"and secure viewer flows."
+"Etherpad pads as .pad files in Nextcloud: they open in the Files viewer and "
+"share like other files."
 msgstr ""
 
-#: src/admin-settings.js:691
+#. TRANSLATORS: A vanished file is a .pad file that is gone from
+#. Nextcloud without the app having seen it deleted. Ownpad is
+#. the name of another Nextcloud app; keep it.
+#: src/admin-settings.js:706
 msgid ""
 "Delete the pad of %n vanished file? Etherpad deletes it for good. A public "
 "pad imported from a .pad file in Ownpad's format stays there and only leaves "

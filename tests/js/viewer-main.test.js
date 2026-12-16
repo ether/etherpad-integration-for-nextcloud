@@ -1003,7 +1003,7 @@ describe('viewer component — render', () => {
 		const vm = makeInstance({ loadError: 'x', canRecover: true, isCheckingOriginal: true })
 		const tree = component.render.call(vm, h)
 
-		expect(allText(tree)).toContain('Checking for the original pad...')
+		expect(allText(tree)).toContain('Checking for the original .pad file...')
 		expect(findByTag(tree, 'button')).toHaveLength(0)
 	})
 

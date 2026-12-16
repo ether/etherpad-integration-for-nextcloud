@@ -121,9 +121,9 @@ class PadLifecycleController extends AbstractPadController {
 			),
 			fn(PadOriginalLookup $lookup): DataResponse => new DataResponse($this->padResponses->originalLookupResponse($lookup)),
 			[
-				// TRANSLATORS: The original pad is another .pad file in
+				// TRANSLATORS: The original .pad file is another .pad file in
 				// Nextcloud that is linked to the pad this file names.
-				'generic' => $this->l10n->t('Could not look up the original pad.'),
+				'generic' => $this->l10n->t('Could not look up the original .pad file.'),
 			],
 		);
 	}
