@@ -16,11 +16,13 @@ import { assertOpenPayload, contentUrlFrom, contentViewFrom, isMissingBindingErr
 import { buildPadFrameSrcdoc } from './lib/pad-frame-srcdoc.js'
 import { isPadName, parsePadPathFromDavHref, parsePublicShareTokenFromLocation } from './lib/urls.js'
 
+const requestFailedText = () => t(APP_ID, 'Request failed.')
+
 // When nothing came back: our own sentence, not the browser's English.
-// A throttle answers with no sentence of its own.
-const messageOf = (error, fallback) => isThrottled(error)
+// A throttle's refusal works later: say that, not what the throttle sent.
+const messageOf = (error) => isThrottled(error)
 	? t(APP_ID, 'Too many requests. Try again later.')
-	: requestErrorMessage(error, t(APP_ID, 'Nextcloud did not answer. Check your connection and try again.'), fallback)
+	: requestErrorMessage(error, t(APP_ID, 'Nextcloud did not answer. Check your connection and try again.'), requestFailedText())
 
 const component = {
 	name: 'EtherpadNextcloudViewer',
@@ -121,7 +123,8 @@ const component = {
 	},
 	methods: {
 		async fetchOpenPayload(url, init = {}) {
-			return assertOpenPayload(await fetchJsonWithTimeout(url, Object.assign({ method: 'GET' }, init)))
+			const data = await fetchJsonWithTimeout(url, Object.assign({ method: 'GET' }, init), { fallbackMessage: requestFailedText() })
+			return assertOpenPayload(data, t(APP_ID, 'The server did not say where to load this pad from.'))
 		},
 		async initializeMissingFrontmatter() {
 			const headers = {
@@ -130,7 +133,7 @@ const component = {
 			}
 
 			// A client timeout would not stop the server-side provisioning work.
-			const initOptions = { timeoutMs: null, fallbackMessage: 'Pad initialization failed.' }
+			const initOptions = { timeoutMs: null, fallbackMessage: t(APP_ID, 'Could not initialize .pad file.') }
 
 			const announceMigratedStatus = (data) => {
 				if (data && data.status === 'migrated_from_legacy') {
@@ -146,7 +149,7 @@ const component = {
 			}
 
 			if (!this.filePath) {
-				throw new Error('Pad initialization failed: missing file path.')
+				throw new Error(initOptions.fallbackMessage)
 			}
 
 			const body = new URLSearchParams()
@@ -321,7 +324,7 @@ const component = {
 				this.markLoaded()
 			} catch (error) {
 				if (!isCurrent()) return
-				this.loadError = messageOf(error, 'Could not load pad.')
+				this.loadError = messageOf(error)
 				// The server intentionally does not disclose why this id is unavailable.
 				this.maybeStaleFileId = this.resolvedFileId !== null
 					&& Boolean(error) && error.status === 404 && !error.code
@@ -392,7 +395,7 @@ const component = {
 				}
 				// Enabled again before the card is drawn, so the focus lands.
 				this.isRecovering = false
-				this.loadError = messageOf(error, 'Could not load pad.')
+				this.loadError = messageOf(error)
 				// The clicked button lost the focus while it was disabled.
 				this.handFocusToErrorCard()
 			} finally {
@@ -421,7 +424,7 @@ const component = {
 			this.contentError = ''
 
 			try {
-				const content = await loadPadContent(this.contentUrl, { signal: abort?.signal })
+				const content = await loadPadContent(this.contentUrl, { signal: abort?.signal, fallbackMessage: t(APP_ID, 'Could not load the pad content.') })
 				if (!isCurrent()) return
 				this.content = content
 				this.contentLoaded = true
@@ -429,7 +432,7 @@ const component = {
 			} catch (error) {
 				if (!isCurrent() || (error && error.name === 'AbortError')) return
 				this.contentState = 'error'
-				this.contentError = messageOf(error, t(APP_ID, 'Could not load the pad content.'))
+				this.contentError = messageOf(error)
 			}
 		},
 		renderContentView(createElement, options) {

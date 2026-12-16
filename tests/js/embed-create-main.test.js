@@ -15,6 +15,10 @@ const NOT_EMBEDDED = 'Only embedded.'
 // read them, so they come from the page, in the user's language.
 const INVALID_ACCESS_MODE = 'Ungültiger Zugriffsmodus.'
 const INCOMPLETE_CONFIG = 'Einbettung unvollständig.'
+// A create the server answered without a place this page can go to.
+const NO_URL = 'Keine Adresse für das Pad.'
+// A throttle's refusal, which works later.
+const TOO_MANY = 'Zu viele Anfragen.'
 
 const setupEmbedCreateDom = () => {
 	document.body.innerHTML = `
@@ -28,7 +32,9 @@ const setupEmbedCreateDom = () => {
 			data-l10n-incomplete-config="${INCOMPLETE_CONFIG}"
 			data-l10n-not-embedded="${NOT_EMBEDDED}"
 			data-l10n-unanswered="${NO_ANSWER}"
-			data-l10n-failed="${CREATE_FAILED}">
+			data-l10n-failed="${CREATE_FAILED}"
+			data-l10n-no-url="${NO_URL}"
+			data-l10n-too-many="${TOO_MANY}">
 			<div data-epnc-embed-create-loading>loading</div>
 			<div data-epnc-embed-create-error hidden>
 				<p data-epnc-embed-create-error-message></p>
@@ -147,7 +153,7 @@ describe('embed-create-main', () => {
 		expect(targetOrigin).toBe('*')
 
 		// And the iframe redirects to the embed open URL.
-		expect(locationReplaceSpy).toHaveBeenCalledWith('/embed/by-id/777')
+		expect(locationReplaceSpy).toHaveBeenCalledWith('http://localhost/embed/by-id/777')
 	})
 
 	/** The other mode reaches the server too, not only the default one. */
@@ -173,7 +179,7 @@ describe('embed-create-main', () => {
 			pad_id: 'nc-abc',
 			access_mode: 'public',
 		})
-		expect(locationReplaceSpy).toHaveBeenCalledWith('/embed/by-id/778')
+		expect(locationReplaceSpy).toHaveBeenCalledWith('http://localhost/embed/by-id/778')
 	})
 
 	/**
@@ -191,6 +197,8 @@ describe('embed-create-main', () => {
 		['a name taken whose body broke off', brokenBody(409), 'conflict', 409, CREATE_FAILED],
 		['a pad type switched off', errorResponse({ message: 'This pad type is disabled on this instance.', code: 'pad_type_disabled', access_mode: 'protected' }, 403), 'server', 403, 'This pad type is disabled on this instance.', { code: 'pad_type_disabled' }],
 		['a proxy refusing a body too large', pageResponse(413), 'server', 413, CREATE_FAILED],
+		['a throttle', pageResponse(429), 'server', 429, TOO_MANY],
+		['a throttle with an English sentence', errorResponse({ message: 'Too many requests.' }, 429), 'server', 429, TOO_MANY],
 		['this app failing', errorResponse({ message: 'Could not create pad' }, 500), 'server', 500, 'Could not create pad'],
 		['this app failing without a sentence', errorResponse({}, 500), 'server', 500, CREATE_FAILED],
 		['this app, the folder locked', errorResponse(LOCKED, 503), 'server', 503, LOCKED.message, { retryable: true }],
@@ -237,7 +245,7 @@ describe('embed-create-main', () => {
 
 			expect(parentPostSpy).toHaveBeenCalledOnce()
 			expect(parentPostSpy.mock.calls[0][0].type).toBe('epnc:create-succeeded')
-			expect(locationReplaceSpy).toHaveBeenCalledWith('/embed/by-id/777')
+			expect(locationReplaceSpy).toHaveBeenCalledWith('http://localhost/embed/by-id/777')
 		} finally {
 			vi.useRealTimers()
 		}
@@ -313,7 +321,8 @@ describe('embed-create-main', () => {
 				data-parent-folder-id="42"
 				data-create-by-parent-url="/api/create-by-parent"
 				data-request-token=""
-				data-l10n-missing-name="Pad name is required.">
+				data-l10n-missing-name="Pad name is required."
+				data-l10n-incomplete-config="${INCOMPLETE_CONFIG}">
 				<div data-epnc-embed-create-loading>loading</div>
 				<div data-epnc-embed-create-error hidden>
 					<p data-epnc-embed-create-error-message></p>
@@ -330,32 +339,40 @@ describe('embed-create-main', () => {
 		const payload = parentPostSpy.mock.calls[0][0]
 		expect(payload.type).toBe('epnc:create-failed')
 		expect(payload.reason).toBe('invalid')
-		expect(payload.message).toBe('CSRF request token is missing.')
+		expect(payload.message).toBe(INCOMPLETE_CONFIG)
+		expect(errorMessageText()).toBe(INCOMPLETE_CONFIG)
 	})
 
-	it('does not emit succeeded then failed when the server returns a cross-origin embed_url', async () => {
-		// Regression: an earlier version emitted `epnc:create-succeeded`
-		// before validating the redirect target. A bad embed_url would then
-		// throw on `normalizeEmbedRedirectUrl()`, fall into the catch, and
-		// emit a contradictory `epnc:create-failed` — leaving the host with
-		// both signals for the same operation. We now validate first.
-		fetch.mockResolvedValueOnce(jsonResponse({
-			embed_url: 'https://evil.example/whatever',
-			file_id: 777,
-			pad_id: 'p',
-			access_mode: 'protected',
-		}))
+	it('stays on this origin for a path that starts with two slashes', async () => {
+		fetch.mockResolvedValueOnce(jsonResponse({ embed_url: 'http://localhost//evil.example/frame', file_id: 777, pad_id: 'p', access_mode: 'protected' }))
 
 		await importEmbedCreate()
 		await flushAsyncWork()
 
-		// Exactly one event, classified as a server-side response problem
-		// (not a network error — fetch itself succeeded).
+		expect(locationReplaceSpy).toHaveBeenCalledWith('http://localhost//evil.example/frame')
+	})
+
+	/** An embed_url the page will not follow: one event, in the page's words. */
+	it.each([
+		['no embed_url', {}],
+		['an empty one', { embed_url: '' }],
+		['one of spaces', { embed_url: '   ' }],
+		['one that is no string', { embed_url: 7 }],
+		['one the browser cannot read', { embed_url: 'http://[' }],
+		['one on another origin', { embed_url: 'https://evil.example/whatever' }],
+		['one on another origin behind a no-break space', { embed_url: '\u00a0https://evil.example/whatever' }],
+	])('tells the host and the reader when the server sends %s', async (_, answer) => {
+		fetch.mockResolvedValueOnce(jsonResponse({ file_id: 777, pad_id: 'p', access_mode: 'protected', ...answer }))
+
+		await importEmbedCreate()
+		await flushAsyncWork()
+
 		expect(parentPostSpy).toHaveBeenCalledOnce()
 		const payload = parentPostSpy.mock.calls[0][0]
 		expect(payload.type).toBe('epnc:create-failed')
 		expect(payload.reason).toBe('server')
-		// And no redirect happened.
+		expect(payload.message).toBe(NO_URL)
+		expect(errorMessageText()).toBe(NO_URL)
 		expect(locationReplaceSpy).not.toHaveBeenCalled()
 	})
 })

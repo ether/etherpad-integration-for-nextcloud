@@ -19,8 +19,8 @@ namespace OCA\EtherpadNextcloud\Exception;
  * an HTTP error.
  *
  * It counts as Etherpad not answering, not as a refusal: every call fails
- * alike until an admin fixes the key, so an answer says to try again and
- * the sweep ends its run, where a refusal would set each pad aside for an
+ * alike until an admin fixes the key, so an answer is `retryable` and the
+ * sweep ends its run, where a refusal would set each pad aside for an
  * hour as a case of its own. ApiErrorLog names it (report(),
  * reportIfKeyRejected()).
  *

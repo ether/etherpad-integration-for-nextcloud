@@ -24,6 +24,7 @@ beforeEach(() => {
 afterEach(() => {
 	vi.restoreAllMocks()
 	delete window.OC
+	delete window.t
 	delete globalThis.fetch
 })
 
@@ -137,10 +138,12 @@ describe('api-client', () => {
 		}
 	})
 
-	it('uses fallback messages for non-json errors', async () => {
+	// The viewer shows it, so in the user's language.
+	it('uses a translated fallback message for non-json errors', async () => {
+		window.t = (app, text) => (app === 'etherpad_nextcloud' ? '[de] ' + text : text)
 		const { apiRecoverFromSnapshot } = await importClient()
 		fetch.mockResolvedValueOnce(pageResponse(400))
 
-		await expect(apiRecoverFromSnapshot(10)).rejects.toThrow('Recovery failed.')
+		await expect(apiRecoverFromSnapshot(10)).rejects.toThrow('[de] Could not recover pad from this file.')
 	})
 })

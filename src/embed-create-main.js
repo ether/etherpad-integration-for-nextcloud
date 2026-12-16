@@ -4,7 +4,7 @@
  */
 import { DEFAULT_PAD_ACCESS_MODE, isPadAccessMode } from './lib/constants.js'
 import { ocRequestToken } from './lib/oc-compat.js'
-import { fetchJsonWithTimeout as fetchJson, isUnanswered } from './lib/fetch-helpers.js'
+import { fetchJsonWithTimeout as fetchJson, isThrottled, isUnanswered } from './lib/fetch-helpers.js'
 
 (function () {
 	const root = document.getElementById('etherpad-nextcloud-embed-create')
@@ -21,6 +21,8 @@ import { fetchJsonWithTimeout as fetchJson, isUnanswered } from './lib/fetch-hel
 	const notEmbeddedMessage = String(root.getAttribute('data-l10n-not-embedded') || 'This page creates a pad only inside the page that embeds it.')
 	const unansweredMessage = String(root.getAttribute('data-l10n-unanswered') || 'Nextcloud did not answer. The pad may have been created anyway; look in the folder before you try again.')
 	const failedMessage = String(root.getAttribute('data-l10n-failed') || 'Pad creation failed.')
+	const noUrlMessage = String(root.getAttribute('data-l10n-no-url') || 'The server did not say where to load this pad from.')
+	const tooManyMessage = String(root.getAttribute('data-l10n-too-many') || 'Too many requests. Try again later.')
 	const loadingNode = root.querySelector('[data-epnc-embed-create-loading]')
 	const errorNode = root.querySelector('[data-epnc-embed-create-error]')
 	const errorMessageNode = root.querySelector('[data-epnc-embed-create-error-message]')
@@ -49,7 +51,7 @@ import { fetchJsonWithTimeout as fetchJson, isUnanswered } from './lib/fetch-hel
 			loadingNode.hidden = true
 		}
 		if (errorMessageNode instanceof HTMLElement) {
-			errorMessageNode.textContent = String(message || 'Unknown error.')
+			errorMessageNode.textContent = message
 		}
 		if (errorNode instanceof HTMLElement) {
 			errorNode.hidden = false
@@ -57,27 +59,24 @@ import { fetchJsonWithTimeout as fetchJson, isUnanswered } from './lib/fetch-hel
 	}
 
 	/**
-	 * Emit a structured `epnc:create-failed` event AND render the inline error.
-	 * The message is normalised once so the host's payload and the user-facing
-	 * inline message never drift (an empty/undefined `message` would otherwise
-	 * land in the iframe as "Unknown error." but in the postMessage payload as
-	 * the empty string).
+	 * Emit a structured `epnc:create-failed` event AND render the inline error,
+	 * both with the same message.
 	 *
 	 * The host contract is in docs/architecture.md (the create flow);
 	 * `reason` in short:
 	 *   - 'invalid' — client-side validation failed
 	 *   - 'conflict' — a 409
-	 *   - 'server' — refused with another 4xx, or this app's own 5xx
+	 *   - 'server' — refused with another 4xx, this app's own 5xx, or a success
+	 *     the page cannot use (the pad exists then)
 	 *   - 'network' — no answer from this app; the pad may exist
 	 * `code` and `retryable` are the server's, `null` and `false` without.
 	 */
 	const failCreate = (reason, message, status, answer = null) => {
-		const normalizedMessage = String(message || 'Unknown error.')
-		showError(normalizedMessage)
+		showError(message)
 		postHostMessage('epnc:create-failed', {
 			reason,
 			status: typeof status === 'number' ? status : null,
-			message: normalizedMessage,
+			message,
 			code: answer && typeof answer.code === 'string' ? answer.code : null,
 			retryable: Boolean(answer) && answer.retryable === true,
 		})
@@ -91,12 +90,20 @@ import { fetchJsonWithTimeout as fetchJson, isUnanswered } from './lib/fetch-hel
 		}
 	}
 
-	const normalizeEmbedRedirectUrl = (value) => {
-		const url = new URL(String(value || '').trim(), window.location.origin)
-		if (url.origin !== window.location.origin) {
-			throw new Error('Invalid embed URL origin.')
+	/** Where to go on this origin, or null for an embed_url the page cannot follow. */
+	const redirectTargetOf = (value) => {
+		const target = typeof value === 'string' ? value.trim() : ''
+		if (target === '') {
+			return null
 		}
-		return url.pathname + url.search + url.hash
+		try {
+			const url = new URL(target, window.location.origin)
+			// The URL as checked, not its path: resolved again, a path such
+			// as "//other.example/" leads to another host.
+			return url.origin === window.location.origin ? url.href : null
+		} catch {
+			return null
+		}
 	}
 
 	const run = async () => {
@@ -109,12 +116,8 @@ import { fetchJsonWithTimeout as fetchJson, isUnanswered } from './lib/fetch-hel
 			showError(notEmbeddedMessage)
 			return
 		}
-		if (!Number.isFinite(parentFolderId) || parentFolderId <= 0 || createByParentUrl === '') {
+		if (!Number.isFinite(parentFolderId) || parentFolderId <= 0 || createByParentUrl === '' || requestToken() === '') {
 			failCreate('invalid', incompleteConfigMessage)
-			return
-		}
-		if (requestToken() === '') {
-			failCreate('invalid', 'CSRF request token is missing.')
 			return
 		}
 
@@ -150,7 +153,11 @@ import { fetchJsonWithTimeout as fetchJson, isUnanswered } from './lib/fetch-hel
 		} catch (error) {
 			const status = (error && typeof error.status === 'number') ? error.status : null
 			const unanswered = isUnanswered(error)
-			const message = !unanswered && error instanceof Error && error.message ? error.message : failedMessage
+			// A throttle's refusal works later: say that, not "Pad creation
+			// failed." or what the throttle sent.
+			const message = isThrottled(error)
+				? tooManyMessage
+				: !unanswered && error instanceof Error && error.message ? error.message : failedMessage
 			// Refused, even if the body then broke off: nothing was made.
 			if (status !== null && status >= 400 && status < 500) {
 				failCreate(status === 409 ? 'conflict' : 'server', message, status, error)
@@ -172,16 +179,9 @@ import { fetchJsonWithTimeout as fetchJson, isUnanswered } from './lib/fetch-hel
 		// must not announce success only to then announce failure to the
 		// same host listener, which would leave them with contradictory
 		// signals.
-		if (!data || typeof data.embed_url !== 'string' || data.embed_url.trim() === '') {
-			failCreate('server', 'Pad creation API did not return a valid embed URL.')
-			return
-		}
-		let redirectTarget
-		try {
-			redirectTarget = normalizeEmbedRedirectUrl(data.embed_url)
-		} catch (error) {
-			const message = error instanceof Error ? error.message : 'Invalid embed URL.'
-			failCreate('server', message)
+		const redirectTarget = redirectTargetOf(data && data.embed_url)
+		if (redirectTarget === null) {
+			failCreate('server', noUrlMessage)
 			return
 		}
 

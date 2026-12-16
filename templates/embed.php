@@ -19,8 +19,6 @@
 	data-find-original-url-template="<?php p((string)($_['find_original_url_template'] ?? '')); ?>"
 	data-request-token="<?php p((string)($_['requesttoken'] ?? '')); ?>"
 	data-trusted-origins="<?php p(implode(' ', array_map('strval', $_['trusted_embed_origins'] ?? []))); ?>"
-	data-l10n-loading="<?php p((string)$_['l10n']['loading']); ?>"
-	data-l10n-error-title="<?php p((string)$_['l10n']['error_title']); ?>"
 	data-l10n-content-empty="<?php p((string)($_['l10n']['content_empty'] ?? 'This pad is still empty.')); ?>"
 	data-l10n-content-loading="<?php p((string)($_['l10n']['content_loading'] ?? 'Loading pad content...')); ?>"
 	data-l10n-content-error="<?php p((string)($_['l10n']['content_error'] ?? 'Could not load the pad content.')); ?>"
@@ -35,7 +33,12 @@
 	data-l10n-recovery-open-original="<?php p((string)($_['l10n']['recovery_open_original'] ?? 'Open the original .pad file')); ?>"
 	data-l10n-recovery-create-new="<?php p((string)($_['l10n']['recovery_create_new'] ?? 'Create new pad from this file')); ?>"
 	data-l10n-recovery-creating="<?php p((string)($_['l10n']['recovery_creating'] ?? 'Creating new pad...')); ?>"
-	data-l10n-unanswered="<?php p((string)($_['l10n']['unanswered'] ?? 'Nextcloud did not answer. Check your connection and try again.')); ?>">
+	data-l10n-unanswered="<?php p((string)($_['l10n']['unanswered'] ?? 'Nextcloud did not answer. Check your connection and try again.')); ?>"
+	data-l10n-request-failed="<?php p((string)$_['l10n']['request_failed']); ?>"
+	data-l10n-initialize-failed="<?php p((string)$_['l10n']['initialize_failed']); ?>"
+	data-l10n-recovery-failed="<?php p((string)$_['l10n']['recovery_failed']); ?>"
+	data-l10n-incomplete-config="<?php p((string)$_['l10n']['incomplete_config']); ?>"
+	data-l10n-too-many="<?php p((string)$_['l10n']['too_many']); ?>">
 	<div class="epnc-embed__loading" data-epnc-embed-loading>
 		<?php p((string)$_['l10n']['loading']); ?>
 	</div>

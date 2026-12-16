@@ -4,7 +4,7 @@
  */
 import { ocRequestToken } from './lib/oc-compat.js'
 import { createPadSync } from './lib/pad-sync.js'
-import { fetchJsonWithTimeout as fetchJson, requestErrorMessage } from './lib/fetch-helpers.js'
+import { fetchJsonWithTimeout as fetchJson, isThrottled, requestErrorMessage } from './lib/fetch-helpers.js'
 import { handFocusTo } from './lib/hand-focus.js'
 import { loadPadContent } from './lib/pad-content.js'
 import { assertOpenPayload, contentUrlFrom, contentViewFrom, isMissingBindingError, isPadMissingError, isRetryableOpenError, openWithFrontmatterRecovery, opensAgainAfterRecovery, padUrlFrom, syncSettingsFrom } from './lib/pad-open-flow.js'
@@ -53,12 +53,20 @@ import { assertOpenPayload, contentUrlFrom, contentViewFrom, isMissingBindingErr
 	const recoveryCreateNewText = String(root.getAttribute('data-l10n-recovery-create-new') || 'Create new pad from this file').trim()
 	const recoveryCreatingText = String(root.getAttribute('data-l10n-recovery-creating') || 'Creating new pad...').trim()
 	const unansweredText = String(root.getAttribute('data-l10n-unanswered') || 'Nextcloud did not answer. Check your connection and try again.').trim()
+	const requestFailedText = String(root.getAttribute('data-l10n-request-failed') || 'Request failed.').trim()
+	const initializeFailedText = String(root.getAttribute('data-l10n-initialize-failed') || 'Could not initialize .pad file.').trim()
+	const recoveryFailedText = String(root.getAttribute('data-l10n-recovery-failed') || 'Could not recover pad from this file.').trim()
+	const incompleteConfigText = String(root.getAttribute('data-l10n-incomplete-config') || 'Embed configuration is incomplete.').trim()
+	const tooManyText = String(root.getAttribute('data-l10n-too-many') || 'Too many requests. Try again later.').trim()
 	let messageHandler = null
 
 	const requestToken = () => ocRequestToken(templateRequestToken)
 	const padSync = createPadSync({ requestToken })
 
-	const messageOf = (error, fallback) => requestErrorMessage(error, unansweredText, fallback)
+	// A throttle's refusal works later: say that, not what the throttle sent.
+	const messageOf = (error) => isThrottled(error)
+		? tooManyText
+		: requestErrorMessage(error, unansweredText, requestFailedText)
 	// The page sits in another one, which must not scroll to it.
 	const handFocusToCard = (actionsNode, messageNode) => handFocusTo(actionsNode, messageNode, { preventScroll: true })
 
@@ -80,7 +88,7 @@ import { assertOpenPayload, contentUrlFrom, contentViewFrom, isMissingBindingErr
 	const showError = (message, canRetry = false, afterClick = false) => {
 		hideAllPanels()
 		if (errorMessageNode instanceof HTMLElement) {
-			errorMessageNode.textContent = String(message || 'Unknown error.')
+			errorMessageNode.textContent = message
 		}
 		if (errorActionsNode instanceof HTMLElement) {
 			errorActionsNode.replaceChildren()
@@ -197,7 +205,7 @@ import { assertOpenPayload, contentUrlFrom, contentViewFrom, isMissingBindingErr
 				renderContentError(view, contentUrl, contentNoUrlText, false)
 				return
 			}
-			const content = await loadPadContent(contentUrl)
+			const content = await loadPadContent(contentUrl, { fallbackMessage: contentErrorText })
 			if (!isCurrent()) return
 			view.loaded = true
 			if (content.isEmpty) {
@@ -210,7 +218,7 @@ import { assertOpenPayload, contentUrlFrom, contentViewFrom, isMissingBindingErr
 			body.innerHTML = content.html
 		} catch (error) {
 			if (!isCurrent()) return
-			renderContentError(view, contentUrl, messageOf(error, contentErrorText))
+			renderContentError(view, contentUrl, messageOf(error))
 		} finally {
 			if (isCurrent() && refresh instanceof HTMLButtonElement) {
 				refresh.disabled = false
@@ -241,7 +249,7 @@ import { assertOpenPayload, contentUrlFrom, contentViewFrom, isMissingBindingErr
 
 	const showIframe = (url) => {
 		if (!(iframe instanceof HTMLIFrameElement)) {
-			showError('Embed iframe is not available.')
+			showError(incompleteConfigText)
 			return
 		}
 		// The loading state the open started from stays up until the pad has loaded.
@@ -341,8 +349,8 @@ import { assertOpenPayload, contentUrlFrom, contentViewFrom, isMissingBindingErr
 				requesttoken: requestToken(),
 			},
 			body: body.toString(),
-		})
-		return assertOpenPayload(data)
+		}, { fallbackMessage: requestFailedText })
+		return assertOpenPayload(data, contentNoUrlText)
 	}
 
 	const initializePad = async () => {
@@ -353,7 +361,7 @@ import { assertOpenPayload, contentUrlFrom, contentViewFrom, isMissingBindingErr
 			headers: {
 				requesttoken: requestToken(),
 			},
-		}, { timeoutMs: null })
+		}, { timeoutMs: null, fallbackMessage: initializeFailedText })
 		if (data && data.status === 'migrated_from_legacy') {
 			// Mirror the backend audit-log entry to the browser console; no
 			// toast surface is wired up in this app yet.
@@ -431,7 +439,7 @@ import { assertOpenPayload, contentUrlFrom, contentViewFrom, isMissingBindingErr
 
 	const triggerRecovery = async () => {
 		if (recoverUrlTemplate === '') {
-			showError('Recovery is not available in this embed.')
+			showError(incompleteConfigText)
 			return
 		}
 		setRecoveryActionsBusy(true)
@@ -441,7 +449,7 @@ import { assertOpenPayload, contentUrlFrom, contentViewFrom, isMissingBindingErr
 			await fetchJson(url, {
 				method: 'POST',
 				headers: { requesttoken: requestToken() },
-			}, { timeoutMs: null })
+			}, { timeoutMs: null, fallbackMessage: recoveryFailedText })
 			// Open again now that the binding exists.
 			void run(true)
 		} catch (error) {
@@ -451,7 +459,7 @@ import { assertOpenPayload, contentUrlFrom, contentViewFrom, isMissingBindingErr
 			}
 			setRecoveryActionsBusy(false)
 			if (recoveryMessageNode instanceof HTMLElement) {
-				recoveryMessageNode.textContent = messageOf(error, 'Recovery failed.')
+				recoveryMessageNode.textContent = messageOf(error)
 			}
 			// The clicked button lost the focus while it was disabled.
 			handFocusToCard(recoveryActionsNode, recoveryMessageNode)
@@ -476,7 +484,7 @@ import { assertOpenPayload, contentUrlFrom, contentViewFrom, isMissingBindingErr
 	}
 
 	const enterRecoveryFlow = async (initialError, afterClick, isCurrent) => {
-		const errorMessage = messageOf(initialError, 'Pad open failed.')
+		const errorMessage = messageOf(initialError)
 		showRecoveryChecking()
 		const originalEmbedUrl = await findOriginalEmbedUrl()
 		if (!isCurrent()) {
@@ -501,12 +509,8 @@ import { assertOpenPayload, contentUrlFrom, contentViewFrom, isMissingBindingErr
 		const generation = openGeneration
 		const isCurrent = () => generation === openGeneration
 		showLoading()
-		if (!Number.isFinite(fileId) || fileId <= 0 || openByIdUrl === '' || initializeByIdUrlTemplate === '') {
-			showError('Embed configuration is incomplete.')
-			return
-		}
-		if (requestToken() === '') {
-			showError('CSRF request token is missing.')
+		if (!Number.isFinite(fileId) || fileId <= 0 || openByIdUrl === '' || initializeByIdUrlTemplate === '' || requestToken() === '') {
+			showError(incompleteConfigText)
 			return
 		}
 		try {
@@ -544,13 +548,13 @@ import { assertOpenPayload, contentUrlFrom, contentViewFrom, isMissingBindingErr
 			}
 			if (isPadMissingError(error)) {
 				// The message says what happened; the file is the original.
-				showRecoveryWithoutOriginal(messageOf(error, 'Pad open failed.'), '')
+				showRecoveryWithoutOriginal(messageOf(error), '')
 				if (afterClick) {
 					handFocusToCard(recoveryActionsNode, recoveryMessageNode)
 				}
 				return
 			}
-			showError(messageOf(error, 'Pad open failed.'), isRetryableOpenError(error), afterClick)
+			showError(messageOf(error), isRetryableOpenError(error), afterClick)
 		}
 	}
 
