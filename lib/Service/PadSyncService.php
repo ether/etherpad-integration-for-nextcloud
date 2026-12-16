@@ -45,16 +45,14 @@ class PadSyncService {
 	/**
 	 * @param bool $periodic sent on a viewer's timer, and paced (RecentSyncs); $force wins over it
 	 * @throws NotFoundException
+	 * @throws NotAPadFileException
 	 * @throws PadFileNotWritableException for a reader who may not change the file, before Etherpad is asked
 	 * @throws PadLostException when Etherpad made the pad anew in place of the file's
 	 */
 	public function syncById(string $uid, int $fileId, bool $force, bool $periodic = false): PadSyncResult {
 		$node = $this->userNodeResolver->resolveUserFileNodeById($uid, $fileId);
 		$absolutePath = $this->userNodeResolver->toUserAbsolutePath($uid, $node);
-		if (!PadFileType::isPad($node->getName())) {
-			throw new NotAPadFileException('Selected file is not a .pad file.');
-		}
-		PadFileNotWritableException::unlessUpdateable($node);
+		self::refuseUnlessSyncable($node);
 		$paced = $periodic && !$force;
 		if ($paced && !$this->recentSyncs->claim($fileId)) {
 			return $this->deferred($fileId);
@@ -76,6 +74,17 @@ class PadSyncService {
 			$this->recentSyncs->note($fileId);
 		}
 		return $result;
+	}
+
+	/**
+	 * @throws NotAPadFileException
+	 * @throws PadFileNotWritableException
+	 */
+	private static function refuseUnlessSyncable(File $node): void {
+		if (!PadFileType::isPad($node->getName())) {
+			throw new NotAPadFileException('Selected file is not a .pad file.');
+		}
+		PadFileNotWritableException::unlessUpdateable($node);
 	}
 
 	private function deferred(int $fileId): PadSyncResult {
@@ -113,10 +122,15 @@ class PadSyncService {
 	}
 
 	/**
+	 * Only someone who may sync the file may ask for its sync status.
+	 *
 	 * @throws NotFoundException
+	 * @throws NotAPadFileException
+	 * @throws PadFileNotWritableException
 	 */
 	public function syncStatusById(string $uid, int $fileId): PadSyncStatus {
 		$node = $this->userNodeResolver->resolveUserFileNodeById($uid, $fileId);
+		self::refuseUnlessSyncable($node);
 
 		$pad = $this->padFileService->readPad((string)$node->getContent());
 		$padId = $pad->padId;

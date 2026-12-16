@@ -175,6 +175,19 @@ class PadResponseServiceTest extends TestCase {
 		$this->assertSame('/sync/42', $editable['sync_url']);
 	}
 
+	public function testOpenResponseGivesNoSyncUrlsForAFileNoLongerNamedPad(): void {
+		$urlGenerator = $this->createMock(IURLGenerator::class);
+		$urlGenerator->method('linkToRoute')->willReturn('/sync/42');
+		$appConfigService = $this->createMock(AppConfigService::class);
+		$service = new PadResponseService($urlGenerator, $appConfigService, $this->l10nEcho());
+
+		// Write access isolates the file-extension check.
+		$data = $service->openResponse($this->buildTarget(isReadOnlyView: false, mayWrite: true, file: '/Notes.txt'), new RecordingCookieHeaders())->getData();
+
+		$this->assertSame('', $data['sync_url']);
+		$this->assertSame('', $data['sync_status_url']);
+	}
+
 	/**
 	 * The view exists to show the pad as it is now, so a cached copy would
 	 * defeat the point of it — and since the body is answered per reader
@@ -228,9 +241,9 @@ class PadResponseServiceTest extends TestCase {
 		);
 	}
 
-	private function buildTarget(bool $isReadOnlyView, bool $mayWrite = false, string $cookieHeader = '', string $accessMode = 'protected', bool $isExternal = false): \OCA\EtherpadNextcloud\Service\PadOpenTarget {
+	private function buildTarget(bool $isReadOnlyView, bool $mayWrite = false, string $cookieHeader = '', string $accessMode = 'protected', bool $isExternal = false, string $file = '/Test.pad'): \OCA\EtherpadNextcloud\Service\PadOpenTarget {
 		return new \OCA\EtherpadNextcloud\Service\PadOpenTarget(
-			file: '/Test.pad',
+			file: $file,
 			fileId: 42,
 			padId: 'test',
 			accessMode: $accessMode,

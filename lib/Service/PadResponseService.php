@@ -14,6 +14,7 @@ use OCA\EtherpadNextcloud\Exception\MissingBindingException;
 use OCA\EtherpadNextcloud\Exception\PadLostException;
 use OCA\EtherpadNextcloud\Http\CookieHeaders;
 use OCA\EtherpadNextcloud\Util\FilesViewerUrl;
+use OCA\EtherpadNextcloud\Util\PadFileType;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\DataResponse;
 use OCP\IL10N;
@@ -177,6 +178,8 @@ class PadResponseService {
 	 * browser.
 	 */
 	public function openResponse(PadOpenTarget $target, CookieHeaders $cookies): DataResponse {
+		// Both sync URLs follow the endpoints' file and permission checks.
+		$maySync = $target->mayWrite && PadFileType::isPad($target->file);
 		$payload = [
 			'file' => $target->file,
 			'file_id' => $target->fileId,
@@ -194,14 +197,10 @@ class PadResponseService {
 			'content_url' => ($target->isReadOnlyView || $target->isExternal)
 				? $this->urlGenerator->linkToRoute('etherpad_nextcloud.padSession.contentById', ['fileId' => $target->fileId])
 				: '',
-			// Keyed on write permission, not on `is_readonly_view`: a reader
-			// gets no sync address whichever read-only view opens. Syncing
-			// writes the pad back into the `.pad` file, which a read-only
-			// share may not do, and the server refuses it.
-			'sync_url' => $target->mayWrite
+			'sync_url' => $maySync
 				? $this->urlGenerator->linkToRoute('etherpad_nextcloud.padLifecycle.syncById', ['fileId' => $target->fileId])
 				: '',
-			'sync_status_url' => $target->mayWrite
+			'sync_status_url' => $maySync
 				? $this->urlGenerator->linkToRoute('etherpad_nextcloud.padLifecycle.syncStatusById', ['fileId' => $target->fileId])
 				: '',
 			'sync_interval_seconds' => $this->appConfigService->getSyncIntervalSeconds(),

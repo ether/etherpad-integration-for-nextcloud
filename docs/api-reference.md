@@ -262,7 +262,7 @@ solely by the separate external-pad policy, not by these two settings.
 
 - `GET /api/v1/pads/sync-status/{fileId}`
   - Controller: `PadLifecycleController::syncStatusById`
-  - Writes nothing to the file, so it answers a reader of a read-only share too.
+  - Before the file is read or Etherpad is asked: `400` for a file not named `.pad`, `403` for a user who may not change the file - a reader of a read-only share.
   - Result:
     - `status=synced` if `snapshot_rev >= current_rev`
     - `status=out_of_sync` if `snapshot_rev < current_rev`
@@ -497,7 +497,7 @@ solely by the separate external-pad policy, not by these two settings.
 - `status` (sync): `updated`, `unchanged`, `locked` or `deferred`; `POST /api/v1/pads/sync/{fileId}` above says what `updated`, `locked` and `deferred` carry.
 - `status` (sync-status): `synced`, `out_of_sync`, or `unavailable` with `reason: external_no_revision` for a pad on another server. `in_sync` is always there, `null` for `unavailable`.
 - `snapshot_rev` (sync, sync-status): the revision the `.pad` holds – the Etherpad revision for an own pad, the app's own count of written snapshots for a pad on another server. `current_rev` (sync-status, and a sync that answers `unchanged` for an own pad): the pad's revision in Etherpad.
-- `sync_url`, `sync_status_url` (open/open-by-id): the sync and sync-status endpoints, empty for a user who may not change the file; `sync_interval_seconds`: how often the Viewer and the embed page sync.
+- `sync_url`, `sync_status_url` (open/open-by-id): the sync and sync-status endpoints, empty for a user who may not change the file and for a file not named `.pad`; `sync_interval_seconds`: how often the Viewer and the embed page sync.
 - `code` (errors): stable identifier on selected error responses. Branch on this, never on `message` — messages are written for people and are translated, the reason a pad on another server could not be linked or read included; only the refusal of a malformed request, which the app's own pages never send, stays English. The full set:
   - `missing_binding` (`MissingBindingException`) — the viewer and embed swap the dead-end error for the recovery UI (`POST /api/v1/pads/recover-from-snapshot/{fileId}` + optional `GET /api/v1/pads/find-original/{fileId}` lookup).
   - `pad_missing` (`PadLostException`) — the file's row names a pad Etherpad has lost: it has none under that id (a protected pad, or a public one whose file holds saved content), or one with no revision and other text than the file saved (a public pad Etherpad made anew, with its default text, when someone visited its address). Only an open that may write asks, once per open; a sync answers it too, for a pad made anew, rather than write that pad over the file. The viewer and embed show the recovery UI without the original-file lookup; `POST /api/v1/pads/recover-from-snapshot/{fileId}` makes a new pad from the file's content and moves the row onto it.
