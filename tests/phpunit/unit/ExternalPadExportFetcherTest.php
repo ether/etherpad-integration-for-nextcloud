@@ -755,6 +755,7 @@ class ExternalPadExportFetcherTest extends TestCase {
 			'an IPv4 address in brackets' => ['https://[1.2.3.4]/p/pad', '', null, ExternalPadException::INVALID_URL],
 			'an IPv6 address with a zone' => ['https://[fe80::1%25eth0]/p/pad', '', null, ExternalPadException::INVALID_URL],
 			'an IPv6 address without its closing bracket' => ['https://[2606:4700::1111:8443/p/pad', '', null, ExternalPadException::INVALID_URL],
+			'an IPv6 address without brackets' => ['https://2606:4700::1111:443/p/pad', '', null, ExternalPadException::INVALID_URL],
 		];
 	}
 

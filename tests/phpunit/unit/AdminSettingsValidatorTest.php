@@ -147,6 +147,65 @@ class AdminSettingsValidatorTest extends TestCase {
 		], $this->stored());
 	}
 
+	/** @return iterable<string, array{string}> */
+	public static function baseUrlHostsTheHeaderCannotCarry(): iterable {
+		yield 'a directive after a semicolon' => ['https://pad.example.test;script-src *'];
+		yield 'a second source after a comma' => ['https://pad.example.test,evil.test'];
+		yield 'a space' => ['https://pad example.test'];
+	}
+
+	#[DataProvider('baseUrlHostsTheHeaderCannotCarry')]
+	public function testValidateRejectsABaseUrlHostTheHeaderCannotCarry(string $baseUrl): void {
+		$this->expectException(AdminValidationException::class);
+		$this->expectExceptionMessage('Invalid Etherpad Base URL.');
+
+		$this->buildValidator()->validateForSave([
+			'etherpad_host' => $baseUrl,
+			'etherpad_api_key' => 'key',
+		], $this->stored());
+	}
+
+	/** @return iterable<string, array{string}> */
+	public static function baseUrlsWithAControlCharacter(): iterable {
+		yield 'a tab' => ["https://pad\texample.test"];
+		yield 'a delete' => ["https://pad\x7Fexample.test"];
+	}
+
+	/** parse_url() writes a control character as `_`: another address would be stored. */
+	#[DataProvider('baseUrlsWithAControlCharacter')]
+	public function testValidateRejectsAControlCharacterInTheBaseUrl(string $baseUrl): void {
+		$this->expectException(AdminValidationException::class);
+		$this->expectExceptionMessage('Invalid Etherpad Base URL.');
+
+		$this->buildValidator()->validateForSave([
+			'etherpad_host' => $baseUrl,
+			'etherpad_api_key' => 'key',
+		], $this->stored());
+	}
+
+	/**
+	 * Only what the header cannot carry is refused. The stored base URL comes
+	 * back with every save, so refusing a host in use, one with a dot at the
+	 * end say, would block every save.
+	 */
+	#[DataProvider('baseUrlsTheHeaderCanCarry')]
+	public function testValidateKeepsABaseUrlHostTheHeaderCanCarry(string $baseUrl): void {
+		$result = $this->buildValidator()->validateForSave([
+			'etherpad_host' => $baseUrl,
+			'etherpad_api_key' => 'key',
+			'etherpad_api_version' => '1.3.0',
+		], $this->stored());
+		$this->assertSame($baseUrl, $result->etherpadHost);
+	}
+
+	/** @return array<string, array{string}> */
+	public static function baseUrlsTheHeaderCanCarry(): array {
+		return [
+			'an underscore' => ['https://pad_internal.example.test'],
+			'a dot at the end' => ['https://pad.example.test.'],
+		];
+	}
+
 	public function testValidateRejectsQueryInPublicHost(): void {
 		$this->expectException(AdminValidationException::class);
 		$this->expectExceptionMessage('Etherpad Base URL must not include query or fragment.');
@@ -433,6 +492,60 @@ class AdminSettingsValidatorTest extends TestCase {
 	public static function storedLegacyProtectedImport(): iterable {
 		yield 'stored off' => [false];
 		yield 'stored on' => [true];
+	}
+
+	/** @return iterable<string, array{string, string, string}> */
+	public static function storedApiHostSpellings(): iterable {
+		// Set with occ, which stores it as typed.
+		yield 'in other letters, with a slash' => ['https://pad.example.test', 'HTTPS://PAD.Example.test/', '1.3.0'];
+		yield 'with another path' => ['https://pad.example.test', 'https://pad.example.test/other', EtherpadClient::DEFAULT_API_VERSION];
+		yield 'with a second slash before the path' => ['https://pad.example.test/tenant', 'https://pad.example.test//tenant', EtherpadClient::DEFAULT_API_VERSION];
+		yield 'with a query' => ['https://pad.example.test', 'https://pad.example.test/?tenant=a', EtherpadClient::DEFAULT_API_VERSION];
+		yield 'with credentials' => ['https://pad.example.test', 'https://user:secret@pad.example.test', EtherpadClient::DEFAULT_API_VERSION];
+		yield 'with port zero' => ['https://pad.example.test', 'https://pad.example.test:0', EtherpadClient::DEFAULT_API_VERSION];
+		yield 'as an IPv6 address without brackets' => ['https://[fe80::1]:9001', 'https://fe80::1:9001', EtherpadClient::DEFAULT_API_VERSION];
+	}
+
+	/** The stored address counts in other letters, but not as another request. */
+	#[DataProvider('storedApiHostSpellings')]
+	public function testAFailedReadKeepsTheVersionOfTheStoredApiHostHoweverItIsSpelled(string $baseUrl, string $stored, string $version): void {
+		$etherpadClient = $this->createMock(EtherpadClient::class);
+		$etherpadClient->method('configuredApiHost')->willReturn($stored);
+		$etherpadClient->method('detectApiVersion')->willThrowException(new EtherpadClientException('timeout'));
+
+		$result = $this->buildValidator($etherpadClient)->validateForSave([
+			'etherpad_host' => $baseUrl,
+			'etherpad_api_key' => 'key',
+		], $this->stored(apiVersion: '1.3.0'));
+
+		$this->assertSame($version, $result->etherpadApiVersion);
+	}
+
+	/** Before the first save nothing is stored, and a host without a scheme names no address. */
+	public function testAnAddressWithoutASchemeAndHostIsNotTheSavedOne(): void {
+		$this->assertFalse(AdminSettingsValidator::spellsTheSameAddress('', 'https://pad.example.test'));
+		$this->assertFalse(AdminSettingsValidator::spellsTheSameAddress('pad.example.test', 'https://pad.example.test'));
+	}
+
+	public function testValidateKeepsLeadingSlashesOfThePath(): void {
+		$result = $this->buildValidator()->validateForSave([
+			'etherpad_host' => 'https://pad.example.test//tenant/',
+			'etherpad_api_key' => 'key',
+			'etherpad_api_version' => '1.3.0',
+		], $this->stored());
+
+		$this->assertSame('https://pad.example.test//tenant', $result->etherpadHost);
+	}
+
+	/** Brackets keep an IPv6 address apart from the port. */
+	public function testValidatePutsABareIpv6HostInBrackets(): void {
+		$result = $this->buildValidator()->validateForSave([
+			'etherpad_host' => 'https://fe80::1:9001',
+			'etherpad_api_key' => 'key',
+			'etherpad_api_version' => '1.3.0',
+		], $this->stored());
+
+		$this->assertSame('https://[fe80::1]:9001', $result->etherpadHost);
 	}
 
 	private function buildValidator(?EtherpadClient $etherpadClient = null, ?LoggerInterface $logger = null, ?IL10N $l10n = null): AdminSettingsValidator {

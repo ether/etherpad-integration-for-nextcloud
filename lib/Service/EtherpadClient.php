@@ -17,6 +17,7 @@ use OCA\EtherpadNextcloud\Http\BoundedSinkStream;
 use OCA\EtherpadNextcloud\Util\ApiKey;
 use OCA\EtherpadNextcloud\Util\DiagnosticText;
 use OCA\EtherpadNextcloud\Util\EtherpadErrorClassifier;
+use OCA\EtherpadNextcloud\Util\Origin;
 use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
 use OCP\IConfig;
@@ -676,22 +677,15 @@ class EtherpadClient {
 	/**
 	 * Normalize an absolute URL to a comparable origin string
 	 * (scheme://host[:port]). Returns '' on unparseable input, and on a host
-	 * with what ends a source or a directive: parse_url() leaves that in the
-	 * host, and CSPListener puts the origin into every page's header.
+	 * Origin::isHeaderSafeHost() refuses: CSPListener puts the origin into
+	 * every page's header.
 	 */
 	public function normalizeOrigin(string $url): string {
 		$parts = parse_url($url);
-		if ($parts === false || empty($parts['scheme']) || empty($parts['host']) || preg_match('/[\s;,]/', $parts['host']) === 1) {
+		if ($parts === false || empty($parts['scheme']) || empty($parts['host']) || !Origin::isHeaderSafeHost($parts['host'])) {
 			return '';
 		}
-		$scheme = strtolower($parts['scheme']);
-		$host = strtolower($parts['host']);
-		$port = isset($parts['port']) ? $parts['port'] : null;
-		$isDefaultPort = ($scheme === 'https' && $port === 443) || ($scheme === 'http' && $port === 80);
-		if ($port === null || $isDefaultPort) {
-			return $scheme . '://' . $host;
-		}
-		return $scheme . '://' . $host . ':' . $port;
+		return Origin::format($parts['scheme'], $parts['host'], $parts['port'] ?? null);
 	}
 
 	/**

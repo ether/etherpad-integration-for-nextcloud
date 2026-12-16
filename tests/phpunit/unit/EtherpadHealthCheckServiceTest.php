@@ -154,7 +154,10 @@ class EtherpadHealthCheckServiceTest extends TestCase {
 		// the stored host and write to app config from a form that may not
 		// be saved.
 		$releasePolicy->expects(self::never())->method('supportsHttpOnlySessionCookie');
-		$releasePolicy->method('knownRelease')->willReturn($knownRelease);
+		// The record is kept under the stored spelling; null asks for the stored host.
+		$releasePolicy->method('knownRelease')->willReturnCallback(
+			static fn (?string $host = null): string => $host === null || $host === $configuredApiHost ? $knownRelease : '',
+		);
 		$padSessions = $this->createMock(\OCA\EtherpadNextcloud\Service\PadSessionService::class);
 		$padSessions->method('sameSiteMode')->willReturn(
 			$sameSiteSetting === 'none'
@@ -275,6 +278,43 @@ class EtherpadHealthCheckServiceTest extends TestCase {
 		self::assertStringContainsString('3.3.3', $line->detail);
 		self::assertStringContainsString('Pads get an HttpOnly cookie for Etherpad 3.3.3 seen earlier', $line->detail);
 		self::assertStringContainsString('To open them now, set etherpad_http_only_session_cookie=no.', $line->detail);
+	}
+
+	/** @return iterable<string, array{string}> */
+	public static function overridesThatReadTheStoredHost(): iterable {
+		yield 'auto' => ['auto'];
+		yield 'no' => ['no'];
+	}
+
+	/**
+	 * occ stores the address as typed. Saving would write it in lower case,
+	 * and it is still the one pads use, with its record under that spelling.
+	 */
+	#[DataProvider('overridesThatReadTheStoredHost')]
+	public function testAStoredApiHostInOtherLettersIsTheSavedAddress(string $override): void {
+		$etherpad = $this->createMock(EtherpadClient::class);
+		$etherpad->method('detectReleaseVersion')->willReturn('2.7.3');
+
+		$line = $this->sessionCookieLine($etherpad, $override, knownRelease: '3.3.3', configuredApiHost: 'HTTPS://PAD-API.Example.test/');
+		self::assertSame(HealthCheckItem::STATUS_WARNING, $line->status);
+		self::assertStringContainsString('HttpOnly cookie for Etherpad 3.3.3 seen earlier', $line->detail);
+	}
+
+	/** @return iterable<string, array{string}> */
+	public static function storedApiHostsOfAnotherRequest(): iterable {
+		yield 'another path' => ['https://pad-api.example.test/other'];
+		yield 'credentials' => ['https://user:secret@pad-api.example.test'];
+	}
+
+	/** The client sends the stored address as it is. */
+	#[DataProvider('storedApiHostsOfAnotherRequest')]
+	public function testAStoredApiHostOfAnotherRequestIsAnotherAddress(string $configuredApiHost): void {
+		$etherpad = $this->createMock(EtherpadClient::class);
+		$etherpad->method('detectReleaseVersion')->willReturn('2.7.3');
+
+		$line = $this->sessionCookieLine($etherpad, knownRelease: '3.3.3', configuredApiHost: $configuredApiHost);
+		self::assertSame(HealthCheckItem::STATUS_OK, $line->status);
+		self::assertStringContainsString('at this unsaved address', $line->label);
 	}
 
 	/** The other way round: an upgrade the open path has not seen yet. */

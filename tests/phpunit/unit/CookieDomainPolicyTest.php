@@ -213,6 +213,32 @@ class CookieDomainPolicyTest extends TestCase {
 		return [
 			['https://cloud.co.uk', 'https://pad.co.uk', '.co.uk'],
 			['https://cloud.github.io', 'https://pad.github.io', '.github.io'],
+			['https://cloud.localhost', 'https://pad.localhost', 'localhost'],
+			['https://cloud.lan', 'https://pad.lan', '.lan'],
+		];
+	}
+
+	/**
+	 * No set domain reaches an IP host, not even one that ends in the digits
+	 * two addresses share and covers both as text, so the warning says so
+	 * rather than ask for a domain that covers them.
+	 */
+	#[DataProvider('ipHostsUnderASetDomain')]
+	public function testASetDomainDoesNotReachAnIpHost(string $nextcloud, string $etherpad, string $configured, string $domain): void {
+		$decision = $this->policy->decide($nextcloud, $etherpad, $configured);
+
+		$this->assertSame(CookieDomainDecision::STATUS_WARNING, $decision->status);
+		$this->assertSame(CookieDomainDecision::REASON_HOST_NOT_COOKIE_CAPABLE, $decision->reason);
+		$this->assertSame($domain, $decision->effectiveDomain);
+		$this->assertSame(CookieDomainDecision::SOURCE_CONFIGURED, $decision->source);
+	}
+
+	/** @return array<string, array{string, string, string, string}> */
+	public static function ipHostsUnderASetDomain(): array {
+		return [
+			'two IPv4 addresses' => ['https://192.0.2.10', 'https://198.0.2.10', '.0.2.10', '.0.2.10'],
+			'an IPv4 address for Nextcloud' => ['https://192.0.2.10', 'https://pad.example.org', 'example.org', '.example.org'],
+			'an IPv6 address for Etherpad' => ['https://cloud.example.org', 'https://[::ffff:198.0.2.10]', '.example.org', '.example.org'],
 		];
 	}
 

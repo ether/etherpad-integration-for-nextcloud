@@ -590,7 +590,7 @@ Registered in `lib/AppInfo/Application.php`.
 - `etherpad_api_version` (default `1.2.15`)
 - `etherpad_cookie_domain` and `etherpad_cookie_domain_configured` (`yes|no`, default `no`) — the `Domain` of the Etherpad session cookie.
   - Nextcloud and Etherpad on one host: a host-only cookie, whatever these say.
-  - Otherwise, with the flag `yes`, the stored value stands, an empty one too: a host-only cookie, which then does not reach Etherpad.
+  - Otherwise, with the flag `yes`, the stored value stands, an empty one too: a host-only cookie, which then does not reach Etherpad. Where one of the hosts is an IP address, no browser takes a `Domain=` for both: while protected pads are on, the settings page warns whatever value is stored, and the answer to a save and the connection test warn for any value the form takes.
   - With the flag `no`, a stored value stands too (one from before the flag, or set through `occ`), and an empty one is derived: the parent domain both hosts share, of two labels at least. A host-only cookie where they share less (`nc.example.org` and `pad.other.org`), or where one of them is an IP address, `localhost`, a name under `.localhost` or one without a dot. A parent that may be a public suffix (`co.uk`) is set all the same; the settings page, the answer to a save and the connection test warn about it while protected pads are on.
   - The settings form shows the derived domain while the flag is `no` and no value is stored, and stores what its field holds, with the flag `yes`, on every save: from then on the domain does not follow a change of either host until it is set again, and a field saved empty stays empty.
   - Recommended: set it explicitly for complex proxy or subdomain setups.
@@ -606,3 +606,4 @@ Registered in `lib/AppInfo/Application.php`.
     - `/embed/by-id/{fileId}`
     - `/embed/create-by-parent/{parentFolderId}`
   - when empty, no external embedding origin is added beyond `'self'`
+  - saving takes an origin only with a host name, an IPv4 address, or an IPv6 address in brackets; no wildcard, no dot at the end, a port only as a plain number, and a host that ends in a number only as a whole IPv4 address, not `192.168.1`. Chromium ignores an IPv6 address in `frame-ancestors`, whose syntax has no place for one. A stored entry that is none of these, such as one set through `occ`, stays in `frame-ancestors` while its host holds only visible ASCII characters and no colon outside brackets, and the form's next save or connection test refuses it by name
