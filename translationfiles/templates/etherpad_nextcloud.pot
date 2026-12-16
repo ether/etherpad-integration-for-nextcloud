@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Nextcloud 3.14159\n"
 "Report-Msgid-Bugs-To: translations\\@example.com\n"
-"POT-Creation-Date: 2026-12-16 15:20+0100\n"
+"POT-Creation-Date: 2026-12-16 16:11+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1211,17 +1211,17 @@ msgstr ""
 msgid "That file name is not allowed on this server."
 msgstr ""
 
-#: lib/Service/PadResponseService.php:234
+#: lib/Service/PadResponseService.php:233
 msgid "This .pad file has no matching pad in this Nextcloud."
 msgstr ""
 
-#: lib/Service/PadResponseService.php:237
+#: lib/Service/PadResponseService.php:236
 msgid ""
 "This pad is no longer on the Etherpad server. A new pad can be made from the "
 "content saved in this file."
 msgstr ""
 
-#: lib/Service/PadResponseService.php:242
+#: lib/Service/PadResponseService.php:241
 msgid ""
 "This .pad file and its pad could not be matched. Try again, or contact your "
 "administrator if it keeps happening."
