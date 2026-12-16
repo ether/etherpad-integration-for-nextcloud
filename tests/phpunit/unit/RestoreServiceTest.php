@@ -716,6 +716,8 @@ class RestoreServiceTest extends TestCase {
 		$bindingService->method('createBinding')->willThrowException(new \RuntimeException('connection lost'));
 		$bindingService->method('isBoundTo')->with($fileId, $newPadId)->willReturn(true);
 		$bindingService->expects($this->once())->method('deleteActiveBinding')->willReturn(true);
+		// Nothing to move back onto the old pad: the claim's row goes.
+		$bindingService->expects($this->never())->method('rebind');
 
 		$etherpadClient = $this->createMock(EtherpadClient::class);
 		$etherpadClient->method('buildPadUrl')->willReturn('https://pad.example.test/p/' . $newPadId);
