@@ -21,6 +21,7 @@ use OCA\EtherpadNextcloud\Service\PadFileService;
 use OCA\EtherpadNextcloud\Service\RunBudget;
 use OCA\EtherpadNextcloud\Service\SettleOutcome;
 use OCA\EtherpadNextcloud\Service\ParsedPadFile;
+use OCP\Lock\ILockingProvider;
 use OCP\Lock\LockedException;
 use OCP\Files\File;
 use OCP\Security\ISecureRandom;
@@ -29,6 +30,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use OCA\EtherpadNextcloud\Service\UserNodeResolver;
 use OCA\EtherpadNextcloud\Tests\Support\FixedClock;
+use OCA\EtherpadNextcloud\Tests\Support\InMemoryLockingProvider;
 use OCA\EtherpadNextcloud\Tests\Support\PadFiles;
 use OCA\EtherpadNextcloud\Tests\Support\WiresTheLifecycle;
 
@@ -1081,8 +1083,8 @@ class RestoreServiceTest extends TestCase {
 	 * pad again. A write that fails after the claim moves the row back onto
 	 * the old pad, where the file still points, and the new pad goes; only
 	 * a row that cannot be moved back goes with it. The same for a restore
-	 * and for a recovery an open offered - whose caller hears of the file
-	 * locked by a sync as it is, for the API to answer it as one.
+	 * and for a recovery an open offered - whose caller hears of the locked
+	 * file as it is, for the API to answer it as one.
 	 */
 	public function testAFailedReplacementOfALostPadKeepsTheRow(): void {
 		$entries = [
@@ -1133,13 +1135,7 @@ class RestoreServiceTest extends TestCase {
 		}
 	}
 
-	/**
-	 * A claim lost to another recovery wrote nothing, so the file is not
-	 * read for it - the winner's write may hold its lock just then: the new
-	 * pad goes, and the caller hears of the rival's row as it is, worth a
-	 * retry, with no word of a write that never was.
-	 */
-	public function testAClaimLostToARivalWhoseWriteHoldsTheLockIsLetGo(): void {
+	public function testAClaimLostToARivalIsLetGoWithoutReadingTheFile(): void {
 		$fileId = 96;
 		$newPadId = 'r-old-public-pad-abc123def456';
 		$bindingService = $this->createMock(BindingService::class);
@@ -1156,8 +1152,7 @@ class RestoreServiceTest extends TestCase {
 		$file->method('getName')->willReturn('Restored.pad');
 		$file->method('getPath')->willReturn('/alice/files/Restored.pad');
 		$file->method('isUpdateable')->willReturn(true);
-		// Read for the recovery and before the claim, not after it: the
-		// winner's write may hold the lock, or be half way through.
+		// Read for the recovery and before the claim, not after it.
 		$file->expects($this->exactly(2))->method('getContent')->willReturn('doc-before');
 		$file->expects($this->never())->method('putContent');
 
@@ -1538,6 +1533,51 @@ class RestoreServiceTest extends TestCase {
 			->recoverFromSnapshot($this->padFile(703, 'Lost.pad'));
 	}
 
+	/** A sync must not fall between the claim and the write. */
+	public function testARecoveryHoldsTheFilesSyncLockFromTheSeedToTheWrite(): void {
+		$locks = new InMemoryLockingProvider();
+		$held = static fn (): bool => $locks->isLocked('etherpad_nextcloud:sync:700', ILockingProvider::LOCK_EXCLUSIVE);
+		$seen = [];
+		$bindingService = $this->createMock(BindingService::class);
+		$bindingService->method('rebind')->willReturnCallback(static function () use (&$seen, $held): bool {
+			$seen['claim'] = $held();
+			return true;
+		});
+		$etherpadClient = $this->createMock(EtherpadClient::class);
+		$etherpadClient->method('getRevisionsCount')->willReturnCallback(static fn (string $padId): int => $padId === 'old-pad'
+			? throw new EtherpadRefusedException('padID does not exist')
+			: 1);
+		$etherpadClient->method('createPad')->willReturnCallback(static function () use (&$seen, $held): void {
+			$seen['seed'] = $held();
+		});
+		$file = $this->padFile(700, 'Lost.pad');
+		$file->method('putContent')->willReturnCallback(static function () use (&$seen, $held): void {
+			$seen['write'] = $held();
+		});
+
+		$result = $this->buildRowRestoreService(700, 'old-pad', $bindingService, $etherpadClient, locks: $locks)->recoverFromSnapshot($file);
+
+		$this->assertSame(LifecycleResult::RESTORED, $result['status']);
+		$this->assertSame(['seed' => true, 'claim' => true, 'write' => true], $seen);
+		$this->assertFalse($held());
+	}
+
+	/** An unbound file isolates lock acquisition from the Etherpad check for an existing pad. */
+	public function testARecoveryWhoseSyncLockStaysTakenMakesNothing(): void {
+		$locks = new InMemoryLockingProvider();
+		$locks->acquireLock('etherpad_nextcloud:sync:701', ILockingProvider::LOCK_EXCLUSIVE);
+		$bindingService = $this->createMock(BindingService::class);
+		$bindingService->method('findByFileId')->willReturn(null);
+		$bindingService->expects($this->never())->method('createBinding');
+		$etherpadClient = $this->createMock(EtherpadClient::class);
+		$etherpadClient->expects($this->never())->method($this->anything());
+		$file = $this->padFile(701, 'Imported.pad');
+		$file->expects($this->never())->method('putContent');
+
+		$this->expectException(LockedException::class);
+		$this->buildNoBindingRestoreService($bindingService, $etherpadClient, 'orphaned-pad', locks: $locks)->recoverFromSnapshot($file);
+	}
+
 	/** A restore service whose file names 'old-pad', over the row $bindings holds. */
 	private function restoreServiceReadingOldPad(BindingService $bindings, EtherpadClient $etherpadClient): RestoreService {
 		$padFileService = $this->createMock(PadFileService::class);
@@ -1606,6 +1646,7 @@ class RestoreServiceTest extends TestCase {
 		?LoggerInterface $padLifecycleLogger = null,
 		?UserNodeResolver $nodes = null,
 		string $savedText = 'body',
+		?ILockingProvider $locks = null,
 	): RestoreService {
 		$bindingService->method('findByFileId')->with($fileId)->willReturn(new Binding(fileId: $fileId, padId: $oldPadId, accessMode: $accessMode, state: $state));
 
@@ -1647,6 +1688,7 @@ class RestoreServiceTest extends TestCase {
 			padLifecycleLogger: $padLifecycleLogger,
 			secureRandom: $secureRandom,
 			nodes: $nodes,
+			locks: $locks,
 		);
 	}
 
@@ -1657,6 +1699,7 @@ class RestoreServiceTest extends TestCase {
 		string $oldPadId,
 		?LoggerInterface $logger = null,
 		?UserNodeResolver $nodes = null,
+		?ILockingProvider $locks = null,
 	): RestoreService {
 		$padFileService = $this->createMock(PadFileService::class);
 		$padFileService->method('readPad')->willReturn(new ParsedPadFile(
@@ -1681,6 +1724,7 @@ class RestoreServiceTest extends TestCase {
 			logger: $logger,
 			secureRandom: $secureRandom,
 			nodes: $nodes,
+			locks: $locks,
 		);
 	}
 }

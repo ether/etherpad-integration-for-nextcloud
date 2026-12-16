@@ -15,6 +15,7 @@ use OCA\EtherpadNextcloud\Exception\LifecycleException;
 use OCA\EtherpadNextcloud\Exception\NotAPadFileException;
 use OCA\EtherpadNextcloud\Exception\PadAlreadyHasBindingException;
 use OCA\EtherpadNextcloud\Exception\PadFileFormatException;
+use OCA\EtherpadNextcloud\Exception\PadFileLockRetryExhaustedException;
 use OCA\EtherpadNextcloud\Exception\PadFileNotWritableException;
 use OCA\EtherpadNextcloud\Exception\RunBudgetSpentException;
 use OCA\EtherpadNextcloud\Util\PadAccessMode;
@@ -52,10 +53,10 @@ class RestoreService {
 	private const REASON_ROW_NAMES_OTHER_PAD = 'row_names_other_pad';
 	/** A file back without a row whose pad another file's row names: a copy, whose open offers the original. */
 	private const REASON_COPY = 'copy_of_another_file';
-	/** The file moved while its new pad was made - deleted again, say - so its row is no longer the restore's to change. */
+	/** The file moved after the restore read it - deleted again, say - so its row is no longer the restore's to change. */
 	private const REASON_FILE_MOVED = 'file_moved';
 
-	/** The file was written while its new pad was seeded: what the new pad holds is no longer what the file holds. */
+	/** The file was written after the restore read it: what the new pad holds is no longer what the file holds. */
 	private const REASON_FILE_CHANGED = 'file_changed';
 
 	public function __construct(
@@ -68,6 +69,7 @@ class RestoreService {
 		private ProvisionedPadRollback $provisionedPadRollback,
 		private UserNodeResolver $userNodeResolver,
 		private PadFileLockRetryService $lockRetry,
+		private PadSyncLock $syncLock,
 	) {
 	}
 
@@ -204,7 +206,7 @@ class RestoreService {
 	 * endpoint answers anyone who can see the file.
 	 *
 	 * The endpoint's caller hears what went wrong as it is - Etherpad not
-	 * answering or refusing, a file locked by a sync, one that is no `.pad`
+	 * answering or refusing, a locked file, one that is no `.pad`
 	 * the app can read or is gone, a row another recovery made first - for
 	 * the API to answer each as it answers it elsewhere. What was made is
 	 * let go first. The one failure that keeps what it made, a write that
@@ -409,9 +411,9 @@ class RestoreService {
 		if ($pad->namesAnExternalPad()) {
 			return LifecycleResult::skipped('external_pad', $fileId, $this->logger);
 		}
-		// The unique constraint on file_id is the claim: of two recoveries of
-		// one file, the second's createBinding throws, and it writes nothing
-		// over the first's content.
+		// The unique constraint on file_id is the claim: should another
+		// request have made the row first, createBinding throws before the
+		// file is written.
 		return $this->restoreOntoNewPad(
 			$file,
 			$file->getPath(),
@@ -444,29 +446,36 @@ class RestoreService {
 	}
 
 	/**
-	 * The file restored onto a new pad made from its snapshot: what both
-	 * restores from a snapshot share. In this order: seed the new pad, ask
-	 * the file again, claim the row ($claim, true when this restore holds
-	 * it), write. Whoever loses the claim has written nothing; a claim or a
-	 * write that fails takes the new pad and the row back (letGoOfNewPad()),
-	 * and the failure reaches the caller as it is.
+	 * Holds the file's sync lock from seeding through the write and
+	 * rollback. Where the lock holds, this prevents a concurrent sync from
+	 * writing the old pad's snapshot after rebinding. If acquiring the lock
+	 * times out, provisioning never starts.
 	 *
-	 * Two cases of a write that threw break that rule, told apart by reading
-	 * the file again (fileNames()):
-	 * - The file names the new pad: the write landed and something after it
-	 *   failed. Row and pad stay, and the restore counts as done.
-	 * - The file cannot be read: which pad it names stays open. Its row is
-	 *   removed where it can be (removeRowOf()), so none contradicts the
-	 *   file. The new pad stays, named in the log, as
-	 *   a write that broke off may have cut the file short, leaving the new
-	 *   pad its last whole copy. That failure is the restore's own
-	 *   (LifecycleException): a retry would make another pad over it.
+	 * @param \Closure(string): bool $claim true when this restore holds the row
+	 * @return array{status: string, reason?: string, old_pad_id?: string, new_pad_id?: string}
+	 * @throws LifecycleException
+	 * @throws LockedException the file was locked, or its sync lock stayed taken
+	 */
+	private function restoreOntoNewPad(File $file, string $path, int $fileId, ParsedPadFile $pad, string $accessMode, string $oldPadId, string $flow, \Closure $claim, bool $rowStays = false): array {
+		try {
+			return $this->syncLock->hold($fileId, fn (): array => $this->restoreOntoNewPadHeld($file, $path, $fileId, $pad, $accessMode, $oldPadId, $flow, $claim, $rowStays));
+		} catch (PadFileLockRetryExhaustedException $e) {
+			throw $e->getLockedException();
+		}
+	}
+
+	/**
+	 * A failed claim or write tries to take back the new pad and the row
+	 * (letGoOfNewPad()). After a failed write, a file that names the new pad
+	 * counts as restored. If the file's pad cannot be determined, the
+	 * restore attempts to remove the binding and keeps the new pad as a
+	 * possible last intact copy.
 	 *
 	 * @param \Closure(string): bool $claim
 	 * @return array{status: string, reason?: string, old_pad_id?: string, new_pad_id?: string}
 	 * @throws LifecycleException
 	 */
-	private function restoreOntoNewPad(File $file, string $path, int $fileId, ParsedPadFile $pad, string $accessMode, string $oldPadId, string $flow, \Closure $claim, bool $rowStays = false): array {
+	private function restoreOntoNewPadHeld(File $file, string $path, int $fileId, ParsedPadFile $pad, string $accessMode, string $oldPadId, string $flow, \Closure $claim, bool $rowStays): array {
 		[$newPadId, $updatedContent] = $this->seedFromSnapshot($fileId, $pad, $accessMode, $oldPadId);
 
 		try {
@@ -491,8 +500,7 @@ class RestoreService {
 				return LifecycleResult::skipped('binding_state_transition_conflict', $fileId, $this->logger);
 			}
 		} catch (\Throwable $e) {
-			// Nothing written, so the file is not read for it: another
-			// recovery's write may hold its lock.
+			// Nothing written, so the file is not read for it.
 			$this->letGoOfNewPad($fileId, $newPadId, $oldPadId, $flow, $rowStays);
 			throw $e;
 		}

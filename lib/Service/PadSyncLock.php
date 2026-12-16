@@ -17,20 +17,10 @@ use OCP\Lock\LockedException;
 use Psr\Log\LoggerInterface;
 
 /**
- * One sync of a file at a time, held from reading the file to writing it.
- * Two syncs that overlap ask Etherpad and write in no set order, and the
- * slower one can put the older revision over the newer: Nextcloud's file
- * lock covers one read or one write, not the two together. A second sync
- * waits for the first and reads what it wrote.
- *
- * Held through Nextcloud's locking provider, as creates are
- * (PadFileCreator). With `filelocking.enabled` false it holds nothing, and
- * syncs overlap. Nextcloud lets go of it at the end of a request, after a
- * fatal error too; a request killed hard leaves the file's syncs answering
- * `locked` until the provider drops the lock: Redis once
- * `filelocking.ttl` has passed, the database at a background cleanup
- * after that, APCu after a day whatever `filelocking.ttl` says, Memcached
- * not by itself.
+ * Serializes syncs and restores onto new pads for the same file.
+ * Nextcloud's file locks cover individual reads and writes, so they cannot
+ * stop a slower sync from overwriting a newer snapshot. This lock has no
+ * effect when `filelocking.enabled` is false.
  */
 class PadSyncLock {
 	/**
@@ -58,15 +48,15 @@ class PadSyncLock {
 
 	/**
 	 * @template T
-	 * @param \Closure(): T $sync
+	 * @param \Closure(): T $work
 	 * @return T
-	 * @throws PadFileLockRetryExhaustedException when the file's sync lock stayed taken through every wait: by another sync of it, or left by a request killed hard
+	 * @throws PadFileLockRetryExhaustedException when the sync lock cannot be acquired within the retry budget
 	 */
-	public function hold(int $fileId, \Closure $sync): mixed {
+	public function hold(int $fileId, \Closure $work): mixed {
 		$key = Application::APP_ID . ':sync:' . $fileId;
 		$this->acquire($key);
 		try {
-			return $sync();
+			return $work();
 		} finally {
 			$this->release($key);
 		}
@@ -92,9 +82,9 @@ class PadSyncLock {
 	}
 
 	/**
-	 * A lock that cannot be let go hides neither what the sync threw nor
-	 * that it went through. It may then stay as after a request killed hard
-	 * (see the class).
+	 * A lock that cannot be let go hides neither what ran under it threw
+	 * nor that it went through. It may then stay until the locking provider
+	 * drops it.
 	 */
 	private function release(string $key): void {
 		try {
