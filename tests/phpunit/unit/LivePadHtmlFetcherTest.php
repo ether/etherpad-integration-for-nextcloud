@@ -196,14 +196,23 @@ class LivePadHtmlFetcherTest extends TestCase {
 		$this->assertSame('<p>Now</p>', $live->html());
 		$this->assertFalse($live->fromFile);
 
-		[$etherpad, $binding, $padFiles] = $untouched();
-		$export = $this->createMock(ExternalPadExportFetcher::class);
-		$export->method('fetchExternalPublicPadHtml')->willThrowException(new ExternalPadException('not allowed', ExternalPadException::NOT_ALLOWED));
-		$logger = $this->createMock(LoggerInterface::class);
-		$logger->expects($this->once())->method('info');
-		$saved = $this->buildFetcher($etherpad, $export, $binding, $padFiles, $logger)->fetchForPadFile($sharedPad(BindingService::ACCESS_PUBLIC), $this->federatedFile(), 138);
-		$this->assertSame('<p>Saved</p>', $saved->html());
-		$this->assertTrue($saved->fromFile);
+		// Asked again, a server the settings or the address rule out stays
+		// so; one that failed may answer.
+		foreach ([ExternalPadException::NOT_ALLOWED => false, ExternalPadException::UNREACHABLE => true] as $reason => $retryable) {
+			[$etherpad, $binding, $padFiles] = $untouched();
+			$export = $this->createMock(ExternalPadExportFetcher::class);
+			$export->method('fetchExternalPublicPadHtml')->willThrowException(new ExternalPadException('not read', $reason));
+			$logger = $this->createMock(LoggerInterface::class);
+			$logger->expects($this->once())->method('info')->with(
+				'Showed a pad of the sharing Nextcloud as saved in its file: its server was not read.',
+				$this->callback(static fn (array $context): bool => $context['app'] === 'etherpad_nextcloud'
+					&& $context['error'] === ExternalPadException::class && $context['error_message'] === 'not read'),
+			);
+			$saved = $this->buildFetcher($etherpad, $export, $binding, $padFiles, $logger)->fetchForPadFile($sharedPad(BindingService::ACCESS_PUBLIC), $this->federatedFile(), 138);
+			$this->assertSame('<p>Saved</p>', $saved->html(), $reason);
+			$this->assertTrue($saved->fromFile, $reason);
+			$this->assertSame($retryable, $saved->retryable, $reason);
+		}
 
 		foreach ([
 			// Not even tried: only that Nextcloud's session reads it.
@@ -218,6 +227,7 @@ class LivePadHtmlFetcherTest extends TestCase {
 			$saved = $this->buildFetcher($etherpad, $export, $binding, $padFiles, $logger)->fetchForPadFile($pad, $this->federatedFile(), 138);
 			$this->assertSame('<p>Saved</p>', $saved->html(), $case);
 			$this->assertTrue($saved->fromFile, $case);
+			$this->assertFalse($saved->retryable, $case);
 		}
 	}
 
@@ -243,14 +253,21 @@ class LivePadHtmlFetcherTest extends TestCase {
 		};
 
 		$text = $saved("Grüße\xFF\nB & <C>", " \n");
-		$this->assertStringContainsString('B &amp; &lt;C&gt;', $text->html());
-		$this->assertStringStartsWith('<pre>', $text->html());
+		$this->assertSame("<pre>Grüße\u{FFFD}\nB &amp; &lt;C&gt;</pre>", $text->html());
 		$this->assertFalse($text->isEmpty);
 		$this->assertTrue($text->fromFile);
 
 		$this->assertFalse($saved('', str_repeat('a', EtherpadClient::PREVIEW_MAX_BYTES))->isEmpty);
-		$this->expectException(EtherpadTooLargeException::class);
-		$saved('', str_repeat('a', EtherpadClient::PREVIEW_MAX_BYTES + 1));
+		// The frame counts: 11 bytes of it.
+		$this->assertFalse($saved(str_repeat('a', EtherpadClient::PREVIEW_MAX_BYTES - 11), '')->isEmpty);
+		foreach (['the text in its frame' => [str_repeat('a', EtherpadClient::PREVIEW_MAX_BYTES - 10), ''], 'the HTML' => ['', str_repeat('a', EtherpadClient::PREVIEW_MAX_BYTES + 1)]] as $case => [$tooLongText, $tooLongHtml]) {
+			try {
+				$saved($tooLongText, $tooLongHtml);
+				$this->fail($case . ': shown');
+			} catch (EtherpadTooLargeException $e) {
+				$this->assertSame('The pad as its file saved it exceeds ' . EtherpadClient::PREVIEW_MAX_BYTES . ' bytes.', $e->getMessage(), $case);
+			}
+		}
 	}
 
 	private function federatedFile(): File {

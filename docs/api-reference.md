@@ -207,7 +207,7 @@ solely by the separate external-pad policy, not by these two settings.
   - Purpose: the pad's content for this app's read-only view.
   - Result: sanitized `html`, `is_empty` and `from_file`; answered `no-store`. All three are always present — a reader must be able to tell an empty pad from an answer that carries no content.
   - Behavior: re-resolves the file and re-checks the `.pad` binding on every call. Own pads are read over the Etherpad API, pads on other servers over their public HTML export. Either way the read stops at 5 MiB and answers `400` with `code: pad_too_large` past it.
-  - A file shared from another Nextcloud holds that Nextcloud's pad, which this one has no row or session for. A public one is read over its public HTML export, as a pad on another server, where the admin settings for those allow its server and it answers; otherwise, and for a protected one, the answer is what the file saved - its text, where it saved no HTML - with `from_file: true` and `notice`, a translated sentence that says so, which the Viewer and the embed page show in place of their refresh button. The 5 MiB limit holds for that as well.
+  - A file shared from another Nextcloud holds that Nextcloud's pad, which this one has no row or session for. A public one is read over its public HTML export, as a pad on another server, where the admin settings for those allow its server and it answers; otherwise, and for a protected one, the answer is what the file saved - its text, where it saved no HTML - with `from_file: true`, `notice`, a translated sentence that says so, and `retryable`: true where its server was asked and failed this time, false where the settings or its address rule it out and for a protected pad. The Viewer and the embed page show the notice and keep their refresh button only where `retryable` is true; a refresh answered so keeps live content already shown and reports the failure. The 5 MiB limit holds for that as well.
 
 - `POST /api/v1/pads/initialize`
   - Controller: `PadSessionController::initialize`
@@ -618,7 +618,7 @@ Registered in `lib/AppInfo/Application.php`.
 - `sync_interval_seconds` (default `120`, clamp `5..3600`) — how often each visible viewer and embed page sends a timed sync; what that costs, measured: `docs/architecture.md` ("Open viewers")
 - `allow_external_pads` (`yes|no`, default `no`)
 - `allow_legacy_protected_import` (`yes|no`, default `no`) — whether a legacy Ownpad `.pad` naming a group pad may bring that pad in. Turn on only where this Nextcloud is the only thing creating group pads on the Etherpad server; see the legacy migration doc.
-- `external_pad_allowlist` (newline-separated host list, optional) — the hosts the app fetches a pad on another server from. It opens no `frame-src`: that names only the origin of `etherpad_host`, as a pad on another server is shown in the app's own view.
+- `external_pad_allowlist` (newline-separated host list, optional) — the hosts the app fetches a pad on another server from, and a public pad of a file shared from another Nextcloud. It opens no `frame-src`: that names only the origin of `etherpad_host`, as a pad on another server is shown in the app's own view.
 - `trusted_embed_origins` (newline-separated absolute `https://origin` list, optional)
   - used for the route-specific `frame-ancestors` policy on:
     - `/embed/by-id/{fileId}`

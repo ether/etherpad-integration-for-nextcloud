@@ -208,8 +208,8 @@ msgid "Refreshing..."
 msgstr "Aggiornamento…"
 
 #: lib/Controller/EmbedController.php:82 src/viewer-main.js:580
-msgid "Open original pad"
-msgstr "Apri il pad originale"
+msgid "Edit pad"
+msgstr "Modifica il pad"
 
 #: lib/Controller/EmbedController.php:83 src/viewer-main.js:536
 msgid "Checking for the original pad..."

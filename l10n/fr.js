@@ -46,7 +46,7 @@ OC.L10N.register(
     "Try again" : "Réessayer",
     "Refresh" : "Actualiser",
     "Refreshing..." : "Actualisation…",
-    "Open original pad" : "Ouvrir le pad d’origine",
+    "Edit pad" : "Modifier le pad",
     "Checking for the original pad..." : "Recherche du pad d’origine...",
     "This file looks like a copy of an existing .pad file in your account. Open the original to keep editing the linked pad, or create a new pad to fork the content stored in this file." : "Ce fichier ressemble à une copie d'un fichier .pad existant dans votre compte. Ouvrez l'original pour continuer à modifier le pad lié, ou créez un nouveau pad pour dupliquer le contenu stocké dans ce fichier.",
     "We couldn't find a matching pad in this Nextcloud. You can create a new pad from the text stored in this file; from then on, opening this file will load the new pad." : "Nous n'avons pas trouvé de pad correspondant dans ce Nextcloud. Vous pouvez créer un nouveau pad à partir du texte stocké dans ce fichier ; à partir de là, ouvrir ce fichier chargera le nouveau pad.",

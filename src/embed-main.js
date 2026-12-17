@@ -193,8 +193,9 @@ import { assertOpenPayload, contentUrlFrom, contentViewFrom, isMissingBindingErr
 		loadingNode.appendChild(surface)
 
 		// `loaded`: "busy" and "nothing yet" are two states, and only the
-		// second may blank the view.
-		return { body, refresh, toolbarError, toolbarNote, loaded: false }
+		// second may blank the view. `live`: what is shown came from the
+		// pad's server, so an older file must not replace it.
+		return { body, refresh, toolbarError, toolbarNote, loaded: false, live: false }
 	}
 
 	// So a slower earlier answer cannot land on top of a newer one.
@@ -232,12 +233,19 @@ import { assertOpenPayload, contentUrlFrom, contentViewFrom, isMissingBindingErr
 			}
 			const content = await loadPadContent(contentUrl, { fallbackMessage: contentErrorText })
 			if (!isCurrent()) return
+			// Its server failed this time: what it said before stays.
+			if (content.fromFile && content.retryable && view.live) {
+				renderContentError(view, contentUrl, contentErrorText)
+				return
+			}
 			view.loaded = true
-			// What the file saved: the note takes the place of a refresh.
+			view.live = !content.fromFile
+			// What the file saved: the note takes the place of a refresh
+			// where its server is ruled out.
 			if (toolbarNote instanceof HTMLElement && refresh instanceof HTMLButtonElement) {
 				toolbarNote.textContent = content.notice
 				toolbarNote.hidden = !content.fromFile
-				refresh.hidden = content.fromFile
+				refresh.hidden = content.fromFile && !content.retryable
 			}
 			if (content.isEmpty) {
 				// Left blank this would read as a failure nobody reported.

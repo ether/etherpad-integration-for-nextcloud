@@ -106,7 +106,7 @@ and configure:
 - Import of protected pads from legacy Ownpad files: off by default; leave it off unless this Nextcloud alone creates group pads on your Etherpad server (see [docs/legacy-ownpad-migration.md](docs/legacy-ownpad-migration.md))
 - .pad file sync interval (seconds)
 - Delete the Etherpad pad when its .pad file is deleted permanently
-- Allow linking external public pads, and the External Etherpad host allowlist (optional; empty, it trusts every public HTTPS host)
+- Allow linking external public pads, and the External Etherpad host allowlist (optional; empty, it trusts every public HTTPS host); both also decide whether a public pad of a file shared from another Nextcloud is read live
 - Trusted embed origins (optional)
 
 Two settings control which pad types the app offers, both enabled by default:
@@ -254,7 +254,8 @@ existing name asks for confirmation because the previous file is gone for good.
 - A `.pad` file shares like any Nextcloud file: with users and groups, by
   public link, and inside shared folders. Whoever may edit the file edits the
   pad. A read-only share shows a protected pad in this app's read-only view
-  and a public pad in Etherpad's read-only view.
+  and a public pad in Etherpad's read-only view. A pad on another Etherpad
+  server is public there, so a read-only share also shows its "Edit pad" link.
 - Shared with another Nextcloud (a federated share), a pad stays with the
   server that shares it, which also syncs it. The receiving server shows it
   read-only: a public pad live where its external pad settings allow,

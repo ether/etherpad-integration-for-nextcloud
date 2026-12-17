@@ -283,6 +283,38 @@ describe('embed-main', () => {
 		expect(document.querySelector('.epnc-pad-doc__toolbar-note').textContent).toBe('Saved in the file.')
 	})
 
+	/** Its server failed this time: asked again, it may answer, and what it said before stays. */
+	it('keeps the refresh and the live content when the server failed once', async () => {
+		fetch.mockResolvedValueOnce(jsonResponse({ url: '', is_readonly_view: true, content_url: '/api/content/42', sync_url: '' }))
+		loadPadContent.mockResolvedValueOnce({ html: '<p>now</p>', isEmpty: false, fromFile: false, notice: '', retryable: false })
+
+		await importEmbed()
+		await flushAsyncWork()
+
+		loadPadContent.mockResolvedValueOnce({ html: '<p>older</p>', isEmpty: false, fromFile: true, notice: 'Saved in the file.', retryable: true })
+		document.querySelector('button.epnc-pad-doc__refresh').click()
+		await flushAsyncWork()
+
+		expect(document.body.textContent).toContain('now')
+		expect(document.body.textContent).not.toContain('older')
+		expect(document.querySelector('.epnc-pad-doc__toolbar-error').hidden).toBe(false)
+		expect(document.querySelector('.epnc-pad-doc__toolbar-error').textContent).toBe(CONTENT_ERROR)
+		expect(document.querySelector('button.epnc-pad-doc__refresh').hidden).toBe(false)
+		expect(document.querySelector('.epnc-pad-doc__toolbar-note').hidden).toBe(true)
+	})
+
+	it('keeps the refresh beside what the file saved when the server failed on the first load', async () => {
+		fetch.mockResolvedValueOnce(jsonResponse({ url: '', is_readonly_view: true, content_url: '/api/content/42', sync_url: '' }))
+		loadPadContent.mockResolvedValueOnce({ html: '<p>saved</p>', isEmpty: false, fromFile: true, notice: 'Saved in the file.', retryable: true })
+
+		await importEmbed()
+		await flushAsyncWork()
+
+		expect(document.body.textContent).toContain('saved')
+		expect(document.querySelector('button.epnc-pad-doc__refresh').hidden).toBe(false)
+		expect(document.querySelector('.epnc-pad-doc__toolbar-note').hidden).toBe(false)
+	})
+
 	it('says so when the pad loaded and is empty', async () => {
 		fetch.mockResolvedValueOnce(jsonResponse({ url: '', is_readonly_view: true, content_url: '/api/content/42', sync_url: '' }))
 		loadPadContent.mockResolvedValueOnce({ html: '', isEmpty: true })

@@ -69,7 +69,7 @@ const component = {
 			contentState: 'idle',
 			contentError: '',
 			contentNeedsReload: false,
-			content: { html: '', isEmpty: false, fromFile: false, notice: '' },
+			content: { html: '', isEmpty: false, fromFile: false, notice: '', retryable: false },
 			// A refresh keeps previously loaded content visible.
 			contentLoaded: false,
 			// Refreshes supersede each other without superseding the open.
@@ -247,7 +247,7 @@ const component = {
 			this.contentState = 'idle'
 			this.contentError = ''
 			this.contentNeedsReload = false
-			this.content = { html: '', isEmpty: false, fromFile: false, notice: '' }
+			this.content = { html: '', isEmpty: false, fromFile: false, notice: '', retryable: false }
 			this.contentLoaded = false
 			this._contentAbort?.abort()
 			// Do not construct a sync controller while resetting viewer state.
@@ -449,6 +449,12 @@ const component = {
 			try {
 				const content = await loadPadContent(this.contentUrl, { signal: abort?.signal, fallbackMessage: t(APP_ID, 'Could not load the pad content.') })
 				if (!isCurrent()) return
+				// Its server failed this time: what it said before stays.
+				if (content.fromFile && content.retryable && this.contentLoaded && !this.content.fromFile) {
+					this.contentState = 'error'
+					this.contentError = t(APP_ID, 'Could not load the pad content.')
+					return
+				}
 				this.content = content
 				this.contentLoaded = true
 				this.contentState = 'ready'
@@ -481,9 +487,10 @@ const component = {
 						this.content.fromFile
 							? createElement('span', { class: 'epnc-pad-doc__toolbar-note' }, this.content.notice)
 							: null,
-						// Not beside the note for what the file saved, nor after a
-						// refused request, which it would only send again.
-						(this.content.fromFile || this.contentNeedsReload)
+						// Not beside the note for what the file saved where its
+						// server is ruled out, nor after a refused request, which
+						// it would only send again.
+						((this.content.fromFile && !this.content.retryable) || this.contentNeedsReload)
 							? null
 							: createElement('button', {
 								class: 'button epnc-pad-doc__refresh',

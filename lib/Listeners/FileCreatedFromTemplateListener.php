@@ -115,8 +115,8 @@ class FileCreatedFromTemplateListener implements IEventListener {
 		}
 
 		// The copy names the template's pad, which its open here would show
-		// as this file's: the create holds only where the file still holds
-		// the template's content and can be emptied.
+		// as this file's. It is emptied after a check that it still holds the
+		// template's content; the check and the write are not atomic.
 		if (FederatedShare::holds($target)) {
 			$claim = $this->padCreationService->claimTemplateTarget($target, $user->getUID(), $template);
 			$unchanged = $this->claimedFileWriter->resolveUnchanged($claim);

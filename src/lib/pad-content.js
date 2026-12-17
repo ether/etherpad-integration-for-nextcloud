@@ -16,7 +16,7 @@ const CONTENT_TIMEOUT_MS = 25000
  *   fallbackMessage: the caller's sentence, in the reader's language, for
  *   an error answer without a message and for an answer that is no pad
  *   content
- * @return {Promise<{html: string, isEmpty: boolean, fromFile: boolean, notice: string}>}
+ * @return {Promise<{html: string, isEmpty: boolean, fromFile: boolean, notice: string, retryable: boolean}>}
  */
 export const loadPadContent = async (contentUrl, { signal, fallbackMessage = 'Could not load the pad content.' } = {}) => {
 	const data = await fetchJsonWithTimeout(
@@ -42,5 +42,6 @@ export const loadPadContent = async (contentUrl, { signal, fallbackMessage = 'Co
 		isEmpty: data.is_empty || html.trim() === '',
 		fromFile: data.from_file === true,
 		notice: typeof data.notice === 'string' ? data.notice.trim() : '',
+		retryable: data.retryable === true,
 	}
 }

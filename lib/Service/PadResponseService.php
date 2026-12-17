@@ -224,10 +224,10 @@ class PadResponseService {
 		];
 		if ($content->fromFile) {
 			// TRANSLATORS: Above a pad's content, for a file shared from
-			// another Nextcloud, alone or in a folder. That Nextcloud keeps the
-			// pad; this one shows what the .pad file saved of it, which may be
-			// older.
-			$payload['notice'] = $this->l10n->t('This pad is kept by the Nextcloud this file is shared from. This is its content as last saved in the file.');
+			// another Nextcloud, alone or in a folder. This one shows what the
+			// .pad file saved of its pad, which may be older.
+			$payload['notice'] = $this->l10n->t('This file is shared from another Nextcloud. This is its pad\'s content as last saved in the file.');
+			$payload['retryable'] = $content->retryable;
 		}
 		$response = new DataResponse($payload);
 		$response->addHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');

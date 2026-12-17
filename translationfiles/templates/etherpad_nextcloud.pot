@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Nextcloud 3.14159\n"
 "Report-Msgid-Bugs-To: translations\\@example.com\n"
-"POT-Creation-Date: 2026-12-17 02:57+0100\n"
+"POT-Creation-Date: 2026-12-17 11:53+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -216,7 +216,7 @@ msgid "Selected file is not a .pad file."
 msgstr ""
 
 #: lib/Controller/EmbedController.php:73
-#: src/viewer-main.js:640
+#: src/viewer-main.js:647
 msgid "Loading pad..."
 msgstr ""
 
@@ -227,31 +227,32 @@ msgstr ""
 #: lib/Controller/PadSessionController.php:70
 #: lib/Controller/PublicViewerControllerErrorMapper.php:113
 #: lib/Controller/ViewerControllerErrorMapper.php:61
-#: src/viewer-main.js:549
+#: src/viewer-main.js:556
 #: templates/noviewer.php:10
 msgid "Could not open pad"
 msgstr ""
 
 #: lib/Controller/EmbedController.php:75
-#: src/viewer-main.js:524
+#: src/viewer-main.js:531
 msgid "This pad is still empty."
 msgstr ""
 
 #: lib/Controller/EmbedController.php:76
-#: src/viewer-main.js:523
+#: src/viewer-main.js:530
 msgid "This file contains no saved pad content."
 msgstr ""
 
 #: lib/Controller/EmbedController.php:77
-#: src/viewer-main.js:515
+#: src/viewer-main.js:522
 msgid "Loading pad content..."
 msgstr ""
 
 #: lib/Controller/EmbedController.php:78
 #: lib/Controller/PadSessionController.php:88
 #: src/viewer-main.js:450
-#: src/viewer-main.js:471
-#: src/viewer-main.js:506
+#: src/viewer-main.js:455
+#: src/viewer-main.js:477
+#: src/viewer-main.js:513
 msgid "Could not load the pad content."
 msgstr ""
 
@@ -263,22 +264,22 @@ msgid "The server did not say where to load this pad from."
 msgstr ""
 
 #: lib/Controller/EmbedController.php:80
-#: src/viewer-main.js:511
-#: src/viewer-main.js:565
+#: src/viewer-main.js:518
+#: src/viewer-main.js:572
 msgid "Try again"
 msgstr ""
 
 #. TRANSLATORS: Button that reloads the content of a pad
 #. that is shown read-only.
 #: lib/Controller/EmbedController.php:83
-#: src/viewer-main.js:492
+#: src/viewer-main.js:499
 msgid "Refresh"
 msgstr ""
 
 #. TRANSLATORS: Label of the button that loads the read-only pad
 #. content again, while it loads.
 #: lib/Controller/EmbedController.php:86
-#: src/viewer-main.js:492
+#: src/viewer-main.js:499
 msgid "Refreshing..."
 msgstr ""
 
@@ -286,19 +287,19 @@ msgstr ""
 #. shown here read-only, in a new tab on the Etherpad server
 #. it lives on, where it can be edited.
 #: lib/Controller/EmbedController.php:90
-#: src/viewer-main.js:635
+#: src/viewer-main.js:642
 msgid "Edit pad"
 msgstr ""
 
 #. TRANSLATORS: Shown while looking for another .pad file
 #. in Nextcloud that is linked to the pad this file names.
 #: lib/Controller/EmbedController.php:93
-#: src/viewer-main.js:591
+#: src/viewer-main.js:598
 msgid "Checking for the original .pad file..."
 msgstr ""
 
 #: lib/Controller/EmbedController.php:94
-#: src/viewer-main.js:596
+#: src/viewer-main.js:603
 msgid ""
 "This file looks like a copy of an existing .pad file in your account. Open "
 "the original to keep editing the linked pad, or create a new pad to fork the "
@@ -306,7 +307,7 @@ msgid ""
 msgstr ""
 
 #: lib/Controller/EmbedController.php:95
-#: src/viewer-main.js:610
+#: src/viewer-main.js:617
 msgid ""
 "We couldn't find a matching pad in this Nextcloud. You can create a new pad "
 "from the text stored in this file; from then on, opening this file will load "
@@ -314,22 +315,22 @@ msgid ""
 msgstr ""
 
 #: lib/Controller/EmbedController.php:96
-#: src/viewer-main.js:600
+#: src/viewer-main.js:607
 msgid "Open the original .pad file"
 msgstr ""
 
 #: lib/Controller/EmbedController.php:97
-#: src/viewer-main.js:584
-#: src/viewer-main.js:605
-#: src/viewer-main.js:615
+#: src/viewer-main.js:591
+#: src/viewer-main.js:612
+#: src/viewer-main.js:622
 msgid "Create new pad from this file"
 msgstr ""
 
 #: lib/Controller/EmbedController.php:98
 #: lib/Controller/EmbedController.php:132
-#: src/viewer-main.js:584
-#: src/viewer-main.js:605
-#: src/viewer-main.js:615
+#: src/viewer-main.js:591
+#: src/viewer-main.js:612
+#: src/viewer-main.js:622
 msgid "Creating new pad..."
 msgstr ""
 
@@ -380,9 +381,9 @@ msgstr ""
 
 #. TRANSLATORS: Button that loads the whole page again.
 #: lib/Controller/EmbedController.php:110
-#: src/viewer-main.js:479
-#: src/viewer-main.js:511
-#: src/viewer-main.js:574
+#: src/viewer-main.js:485
+#: src/viewer-main.js:518
+#: src/viewer-main.js:581
 msgid "Reload page"
 msgstr ""
 
@@ -1264,13 +1265,12 @@ msgid "That file name is not allowed on this server."
 msgstr ""
 
 #. TRANSLATORS: Above a pad's content, for a file shared from
-#. another Nextcloud, alone or in a folder. That Nextcloud keeps the
-#. pad; this one shows what the .pad file saved of it, which may be
-#. older.
-#: lib/Service/PadResponseService.php:230
+#. another Nextcloud, alone or in a folder. This one shows what the
+#. .pad file saved of its pad, which may be older.
+#: lib/Service/PadResponseService.php:229
 msgid ""
-"This pad is kept by the Nextcloud this file is shared from. This is its "
-"content as last saved in the file."
+"This file is shared from another Nextcloud. This is its pad's content as "
+"last saved in the file."
 msgstr ""
 
 #: lib/Service/PadResponseService.php:242
@@ -1779,7 +1779,7 @@ msgstr[1] ""
 msgid "No .pad file selected."
 msgstr ""
 
-#: src/viewer-main.js:556
+#: src/viewer-main.js:563
 msgid ""
 "This file may have been moved or replaced since the list was loaded. Reload "
 "the page and open it again."

@@ -197,6 +197,10 @@ class FileCreatedFromTemplateListenerTest extends TestCase {
 		$bootstrap->expects($this->never())->method('initializeMissingFrontmatter');
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->never())->method('error');
+		$logger->expects($this->once())->method('info')->with(
+			'Pad template create left the file empty: it lives on another Nextcloud, which sets up its pad.',
+			['app' => 'etherpad_nextcloud', 'fileId' => 4242],
+		);
 
 		$this->buildListener($creation, $bootstrap, logger: $logger)
 			->handle(new FileCreatedFromTemplateEvent($template, $target, []));
@@ -251,6 +255,10 @@ class FileCreatedFromTemplateListenerTest extends TestCase {
 		$bootstrap->expects($this->once())->method('initializeMissingFrontmatter')->willThrowException(new PadOnFederatedShareException('elsewhere'));
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->never())->method('warning');
+		$logger->expects($this->once())->method('info')->with(
+			'Blank pad create left the file empty: it lives on another Nextcloud, which sets up its pad.',
+			['app' => 'etherpad_nextcloud', 'fileId' => 42],
+		);
 		$this->writer->expects($this->never())->method('deleteIfUnchanged');
 
 		$this->buildListener($this->createMock(PadCreationService::class), $bootstrap, logger: $logger)

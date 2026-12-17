@@ -28,6 +28,23 @@ use Psr\Log\LoggerInterface;
  * settled here.
  */
 class LivePadHtmlFetcher {
+	/**
+	 * Reasons not to read a pad's server that the settings or its address
+	 * give, so a later read meets them again. Any other failure, of the
+	 * network or the server, may be gone by then.
+	 */
+	private const LASTING_REASONS = [
+		ExternalPadException::DISABLED,
+		ExternalPadException::NOT_ALLOWED,
+		ExternalPadException::LOCAL_ADDRESS,
+		ExternalPadException::NO_CURL,
+		ExternalPadException::INVALID_URL,
+		ExternalPadException::CREDENTIALS_IN_URL,
+		ExternalPadException::NOT_A_PAD_URL,
+		ExternalPadException::NOT_PUBLIC,
+		ExternalPadException::NO_URL,
+	];
+
 	public function __construct(
 		private EtherpadClient $etherpadClient,
 		private ExternalPadExportFetcher $externalPadExportFetcher,
@@ -77,6 +94,7 @@ class LivePadHtmlFetcher {
 					'app' => 'etherpad_nextcloud',
 					...SafeError::context($e),
 				]);
+				return $this->toPayload($this->savedHtml($pad), fromFile: true, retryable: !in_array($e->reason(), self::LASTING_REASONS, true));
 			}
 		}
 		return $this->toPayload($this->savedHtml($pad), fromFile: true);
@@ -99,7 +117,7 @@ class LivePadHtmlFetcher {
 		return $html;
 	}
 
-	private function toPayload(string $html, bool $fromFile = false): LivePadHtml {
+	private function toPayload(string $html, bool $fromFile = false, bool $retryable = false): LivePadHtml {
 		$sanitized = $this->htmlSanitizer->sanitize($html);
 		// Etherpad pads out empty lines with `&nbsp;`, so a plain trim
 		// would call a blank pad non-empty. Whitespace is whitespace here,
@@ -107,6 +125,6 @@ class LivePadHtmlFetcher {
 		$textOnly = html_entity_decode(strip_tags($sanitized), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 		$textOnly = (string)preg_replace('/[\s\x{00A0}\x{200B}\x{FEFF}]+/u', '', $textOnly);
 
-		return new LivePadHtml($sanitized, $textOnly === '', $fromFile);
+		return new LivePadHtml($sanitized, $textOnly === '', $fromFile, $retryable);
 	}
 }

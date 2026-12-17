@@ -1176,6 +1176,39 @@ describe('viewer component — render', () => {
 			content: { html: '<p>now</p>', isEmpty: false, fromFile: false, notice: '' },
 		}), h)
 		expect(findByClass(live, 'epnc-pad-doc__refresh')).not.toBeNull()
+
+		// Its server failed this time and may answer the next.
+		const failedOnce = component.render.call(makeInstance({
+			contentMode: 'content',
+			contentState: 'ready',
+			contentLoaded: true,
+			content: { html: '<p>saved</p>', isEmpty: false, fromFile: true, notice: 'Saved in the file.', retryable: true },
+		}), h)
+		expect(findByClass(failedOnce, 'epnc-pad-doc__refresh')).not.toBeNull()
+		expect(allText(findByClass(failedOnce, 'epnc-pad-doc__toolbar-note'))).toBe('Saved in the file.')
+	})
+
+	it('keeps live content when a refresh gets what the file saved because the server failed', async () => {
+		const vm = makeInstance({
+			contentMode: 'content',
+			contentUrl: '/content/42',
+			contentState: 'ready',
+			contentLoaded: true,
+			content: { html: '<p>now</p>', isEmpty: false, fromFile: false, notice: '', retryable: false },
+		})
+		loadPadContent.mockResolvedValueOnce({ html: '<p>older</p>', isEmpty: false, fromFile: true, notice: 'Saved in the file.', retryable: true })
+
+		await vm.loadContent()
+
+		expect(vm.content.html).toBe('<p>now</p>')
+		expect(vm.contentState).toBe('error')
+		expect(allText(component.render.call(vm, h))).toContain('Could not load the pad content.')
+
+		// Where the settings rule its server out, what the file saved is all there is.
+		loadPadContent.mockResolvedValueOnce({ html: '<p>older</p>', isEmpty: false, fromFile: true, notice: 'Saved in the file.', retryable: false })
+		await vm.loadContent()
+		expect(vm.content.html).toBe('<p>older</p>')
+		expect(vm.contentState).toBe('ready')
 	})
 
 	it('keeps the content and reports a failed refresh beside the button', () => {
