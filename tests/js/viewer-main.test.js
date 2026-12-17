@@ -554,6 +554,23 @@ describe('viewer component — resolveOpenUrl', () => {
 		expect(vm.canRecover).toBe(true)
 	})
 
+	// Another recovery would meet the same refusal.
+	it.each([
+		[401, 'Your session has ended. Reload the page to log in again.'],
+		[412, 'Reload the page and try again.'],
+	])('offers a new page instead of another recovery after a %i', async (status, sentence) => {
+		apiRecoverFromSnapshot.mockRejectedValue(Object.assign(new Error('Nextcloud\'s English'), { status }))
+		const fetchMock = stubFetch(jsonResponse({ url: 'https://pad.example/never', sync_url: '' }))
+		const vm = makeInstance({ fileid: 42, fileInfo: { path: '/copy.pad' }, loadError: 'no binding', canRecover: true, recoveryFileId: 42 })
+
+		await vm.recoverFromSnapshot()
+
+		expect(fetchMock).not.toHaveBeenCalled()
+		expect(vm.loadError).toBe(sentence)
+		expect(vm.canRecover).toBe(false)
+		expect(vm.openNeedsReload).toBe(true)
+	})
+
 	it.each([
 		['without a code', { message: 'Could not open pad' }, 500],
 		['with another code', MISSING_BINDING, 400],

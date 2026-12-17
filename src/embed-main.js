@@ -487,6 +487,11 @@ import { assertOpenPayload, contentUrlFrom, contentViewFrom, isMissingBindingErr
 				return
 			}
 			setRecoveryActionsBusy(false)
+			if (needsNewPage(error)) {
+				// Another recovery would only send the refused request again.
+				showError(messageOf(error), false, true, isPreconditionFailed(error))
+				return
+			}
 			if (recoveryMessageNode instanceof HTMLElement) {
 				recoveryMessageNode.textContent = messageOf(error)
 			}

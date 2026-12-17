@@ -883,7 +883,7 @@ describe('embed-main', () => {
 			reload.mockRestore()
 		})
 
-		it('says what helps when the recovery is refused', async () => {
+		it('offers no second recovery when the recovery is refused', async () => {
 			fetch
 				.mockResolvedValueOnce(errorResponse(MISSING_BINDING))
 				.mockResolvedValueOnce(jsonResponse({ found: false }))
@@ -894,7 +894,11 @@ describe('embed-main', () => {
 			recoveryActions().querySelector('button').click()
 			await flushAsyncWork()
 
-			expect(recoveryMessage()).toBe(sentence)
+			expect(isHidden('[data-epnc-embed-recovery]')).toBe(true)
+			expect(errorMessage()).toBe(sentence)
+			expect(buttonsOf(errorActions())).toEqual(reloads ? [RELOAD] : [])
+			expect(document.activeElement).toBe(errorActions().querySelector('button') ?? document.querySelector('[data-epnc-embed-error-message]'))
+			expect(fetch).toHaveBeenCalledTimes(3)
 		})
 	})
 

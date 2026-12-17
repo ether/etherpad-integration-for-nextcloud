@@ -413,6 +413,11 @@ const component = {
 				// Enabled again before the card is drawn, so the focus lands.
 				this.isRecovering = false
 				this.loadError = messageOf(error)
+				if (needsNewPage(error)) {
+					// Another recovery would only send the refused request again.
+					this.canRecover = false
+					this.openNeedsReload = true
+				}
 				// The clicked button lost the focus while it was disabled.
 				this.handFocusToErrorCard()
 			} finally {
