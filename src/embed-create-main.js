@@ -4,7 +4,7 @@
  */
 import { DEFAULT_PAD_ACCESS_MODE, isPadAccessMode } from './lib/constants.js'
 import { ocRequestToken } from './lib/oc-compat.js'
-import { fetchJsonWithTimeout as fetchJson, isThrottled, isUnanswered } from './lib/fetch-helpers.js'
+import { fetchJsonWithTimeout as fetchJson, isLoggedOut, isPreconditionFailed, isThrottled, isUnanswered } from './lib/fetch-helpers.js'
 
 (function () {
 	const root = document.getElementById('etherpad-nextcloud-embed-create')
@@ -23,6 +23,8 @@ import { fetchJsonWithTimeout as fetchJson, isThrottled, isUnanswered } from './
 	const failedMessage = String(root.getAttribute('data-l10n-failed') || 'Pad creation failed.')
 	const noUrlMessage = String(root.getAttribute('data-l10n-no-url') || 'The server did not say where to load this pad from.')
 	const tooManyMessage = String(root.getAttribute('data-l10n-too-many') || 'Too many requests. Try again later.')
+	const loggedOutMessage = String(root.getAttribute('data-l10n-logged-out') || 'Your Nextcloud session has ended. Log in to Nextcloud again, then reload this page.')
+	const staleTokenMessage = String(root.getAttribute('data-l10n-stale-token') || 'Reload the page and try again.')
 	const loadingNode = root.querySelector('[data-epnc-embed-create-loading]')
 	const errorNode = root.querySelector('[data-epnc-embed-create-error]')
 	const errorMessageNode = root.querySelector('[data-epnc-embed-create-error-message]')
@@ -56,6 +58,19 @@ import { fetchJsonWithTimeout as fetchJson, isThrottled, isUnanswered } from './
 		if (errorNode instanceof HTMLElement) {
 			errorNode.hidden = false
 		}
+	}
+
+	// A throttle's refusal works later, a 401 or 412 not at all: each gets
+	// the sentence that says what helps, not "Pad creation failed." or what
+	// came back.
+	const refusalMessage = (error) => {
+		if (isThrottled(error)) {
+			return tooManyMessage
+		}
+		if (isLoggedOut(error)) {
+			return loggedOutMessage
+		}
+		return isPreconditionFailed(error) ? staleTokenMessage : null
 	}
 
 	/**
@@ -153,11 +168,8 @@ import { fetchJsonWithTimeout as fetchJson, isThrottled, isUnanswered } from './
 		} catch (error) {
 			const status = (error && typeof error.status === 'number') ? error.status : null
 			const unanswered = isUnanswered(error)
-			// A throttle's refusal works later: say that, not "Pad creation
-			// failed." or what the throttle sent.
-			const message = isThrottled(error)
-				? tooManyMessage
-				: !unanswered && error instanceof Error && error.message ? error.message : failedMessage
+			const message = refusalMessage(error)
+				?? (!unanswered && error instanceof Error && error.message ? error.message : failedMessage)
 			// Refused, even if the body then broke off: nothing was made.
 			if (status !== null && status >= 400 && status < 500) {
 				failCreate(status === 409 ? 'conflict' : 'server', message, status, error)

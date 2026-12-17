@@ -278,6 +278,10 @@ OC.L10N.register(
     "The Etherpad release could not be read from /health, so the cookie is sent as for Etherpad {known} seen earlier." : "Die Etherpad-Version konnte nicht über /health gelesen werden, daher wird das Cookie wie für das zuvor gesehene Etherpad {known} gesendet.",
     "Keep etherpad_http_only_session_cookie=no for now: on auto, pads could get an HttpOnly cookie for Etherpad {known} seen earlier, though this address reports Etherpad {release}, and then protected pads would not open for editing until the app reads the release again." : "Lassen Sie etherpad_http_only_session_cookie=no vorerst stehen: Mit auto könnten Pads ein HttpOnly-Cookie für das zuvor gesehene Etherpad {known} bekommen, obwohl diese Adresse Etherpad {release} meldet, und dann ließen sich geschützte Pads nicht zum Bearbeiten öffnen, bis die App die Version erneut liest.",
     "Session cookie readable by scripts (set by hand; Etherpad release unknown, auto would go by Etherpad {known} seen earlier)" : "Sitzungscookie für Skripte lesbar (von Hand gesetzt; Etherpad-Version unbekannt, auto ginge nach dem zuvor gesehenen Etherpad {known})",
-    "Etherpad pads as .pad files in Nextcloud: they open in the Files viewer and share like other files." : "Etherpad-Pads als .pad-Dateien in Nextcloud: Die Pads öffnen sich im Viewer der Dateien-App und lassen sich wie andere Dateien teilen."
+    "Etherpad pads as .pad files in Nextcloud: they open in the Files viewer and share like other files." : "Etherpad-Pads als .pad-Dateien in Nextcloud: Die Pads öffnen sich im Viewer der Dateien-App und lassen sich wie andere Dateien teilen.",
+    "Your session has ended. Reload the page to log in again." : "Ihre Sitzung ist abgelaufen. Laden Sie die Seite neu, um sich wieder anzumelden.",
+    "Your Nextcloud session has ended. Log in to Nextcloud again, then reload this page." : "Ihre Nextcloud-Sitzung ist abgelaufen. Melden Sie sich wieder bei Nextcloud an und laden Sie dann diese Seite neu.",
+    "Reload the page and try again." : "Laden Sie die Seite neu und versuchen Sie es erneut.",
+    "Reload page" : "Seite neu laden"
 },
 "nplurals=2; plural=(n != 1);");

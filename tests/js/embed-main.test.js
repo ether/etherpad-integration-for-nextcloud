@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushAsyncWork } from './flush.js'
 import { FILE_CHANGED, LOCKED, LOST_RACE, MISSING_BINDING, MISSING_FRONTMATTER, UNANSWERED_TEXT, UNREACHABLE } from './answers.js'
-import { errorResponse, jsonResponse, pageResponse } from './responses.js'
+import { brokenBody, errorResponse, jsonResponse, pageResponse } from './responses.js'
 
 // The page's sentences for an answer without one of its own, for a throttle
 // and for a page missing what it needs: its visitors read them, so they come
@@ -17,6 +17,9 @@ const INCOMPLETE_CONFIG = 'Einbettung unvollständig.'
 const TOO_MANY = 'Zu viele Anfragen.'
 const CONTENT_ERROR = 'Inhalt nicht geladen.'
 const NO_URL = 'Keine Adresse für das Pad.'
+const LOGGED_OUT = 'Sitzung abgelaufen.'
+const STALE_TOKEN = 'Seite neu laden.'
+const RELOAD = 'Neu laden'
 
 // A successful open starts an interval and registers document and window
 // listeners that nothing here can stop again. No test asserts on syncing.
@@ -53,6 +56,9 @@ const setupEmbedDom = () => {
 			data-l10n-recovery-failed="${RECOVERY_FAILED}"
 			data-l10n-incomplete-config="${INCOMPLETE_CONFIG}"
 			data-l10n-too-many="${TOO_MANY}"
+			data-l10n-logged-out="${LOGGED_OUT}"
+			data-l10n-stale-token="${STALE_TOKEN}"
+			data-l10n-reload="${RELOAD}"
 			data-l10n-content-error="${CONTENT_ERROR}"
 			data-l10n-content-no-url="${NO_URL}">
 			<div data-epnc-embed-loading>loading</div>
@@ -259,6 +265,8 @@ describe('embed-main', () => {
 		const toolbarError = document.querySelector('.epnc-pad-doc__toolbar-error')
 		expect(toolbarError.hidden).toBe(false)
 		expect(toolbarError.textContent).toBe('pad server unreachable')
+		// The same load may work later.
+		expect(document.querySelector('button.epnc-pad-doc__refresh').hidden).toBe(false)
 	})
 
 	it('says so when the pad loaded and is empty', async () => {
@@ -797,6 +805,101 @@ describe('embed-main', () => {
 		await flushAsyncWork()
 
 		expect(document.querySelector('.epnc-pad-doc__text').textContent).toContain(TOO_MANY)
+	})
+
+	/**
+	 * Nextcloud refuses an ended session and an outdated token in English.
+	 * A new page brings a new token, but no new login: that opens only
+	 * outside the site the page sits in.
+	 */
+	describe.each([
+		[401, LOGGED_OUT, 0],
+		[412, STALE_TOKEN, 1],
+	])('when Nextcloud answers %i', (status, sentence, reloads) => {
+		const buttonsOf = (node) => [...node.querySelectorAll('button')].map((button) => button.textContent)
+
+		it('says what helps when the open is refused', async () => {
+			const reload = vi.spyOn(window.location, 'reload').mockImplementation(() => {})
+			fetch.mockResolvedValueOnce(errorResponse({ message: 'Nextcloud\'s English' }, status))
+
+			await importEmbed()
+			await flushAsyncWork()
+
+			expect(errorMessage()).toBe(sentence)
+			expect(buttonsOf(errorActions())).toEqual(reloads ? [RELOAD] : [])
+			errorActions().querySelector('button')?.click()
+			expect(reload).toHaveBeenCalledTimes(reloads)
+			reload.mockRestore()
+		})
+
+		// The status is known even when the body breaks off after it.
+		it('offers no second try when the body of the refusal broke off', async () => {
+			fetch.mockResolvedValueOnce(brokenBody(status))
+
+			await importEmbed()
+			await flushAsyncWork()
+
+			expect(buttonsOf(errorActions())).toEqual(reloads ? [RELOAD] : [])
+		})
+
+		it('says what helps when the content is refused', async () => {
+			const reload = vi.spyOn(window.location, 'reload').mockImplementation(() => {})
+			fetch.mockResolvedValueOnce(jsonResponse({ is_readonly_view: true, content_url: '/api/content/42' }))
+			loadPadContent.mockRejectedValueOnce(Object.assign(new Error('Nextcloud\'s English'), { status }))
+
+			await importEmbed()
+			await flushAsyncWork()
+
+			const body = document.querySelector('.epnc-pad-doc__text')
+			expect(body.textContent).toContain(sentence)
+			expect(buttonsOf(body)).toEqual(reloads ? [RELOAD] : [])
+			// Another load meets the same refusal.
+			expect(document.querySelector('.epnc-pad-doc__refresh').hidden).toBe(true)
+			body.querySelector('button')?.click()
+			expect(reload).toHaveBeenCalledTimes(reloads)
+			expect(loadPadContent).toHaveBeenCalledTimes(1)
+			reload.mockRestore()
+		})
+
+		it('says what helps when a refresh of the shown pad is refused', async () => {
+			const reload = vi.spyOn(window.location, 'reload').mockImplementation(() => {})
+			fetch.mockResolvedValueOnce(jsonResponse({ url: '', is_readonly_view: true, content_url: '/api/content/42', sync_url: '' }))
+			loadPadContent.mockResolvedValueOnce({ html: '<p>first</p>', isEmpty: false })
+
+			await importEmbed()
+			await flushAsyncWork()
+			loadPadContent.mockRejectedValueOnce(Object.assign(new Error('Nextcloud\'s English'), { status }))
+			document.querySelector('button.epnc-pad-doc__refresh').click()
+			await flushAsyncWork()
+
+			const toolbar = document.querySelector('.epnc-pad-doc__toolbar')
+			expect(document.body.textContent).toContain('first')
+			expect(toolbar.textContent).toContain(sentence)
+			// Refresh too would only send the refused request again.
+			const shown = [...toolbar.querySelectorAll('button')].filter((button) => !button.hidden)
+			expect(shown.map((button) => button.textContent)).toEqual(reloads ? [RELOAD] : [])
+			shown[0]?.click()
+			expect(reload).toHaveBeenCalledTimes(reloads)
+			reload.mockRestore()
+		})
+
+		it('offers no second recovery when the recovery is refused', async () => {
+			fetch
+				.mockResolvedValueOnce(errorResponse(MISSING_BINDING))
+				.mockResolvedValueOnce(jsonResponse({ found: false }))
+				.mockResolvedValueOnce(errorResponse({ message: 'Nextcloud\'s English' }, status))
+
+			await importEmbed()
+			await flushAsyncWork()
+			recoveryActions().querySelector('button').click()
+			await flushAsyncWork()
+
+			expect(isHidden('[data-epnc-embed-recovery]')).toBe(true)
+			expect(errorMessage()).toBe(sentence)
+			expect(buttonsOf(errorActions())).toEqual(reloads ? [RELOAD] : [])
+			expect(document.activeElement).toBe(errorActions().querySelector('button') ?? document.querySelector('[data-epnc-embed-error-message]'))
+			expect(fetch).toHaveBeenCalledTimes(3)
+		})
 	})
 
 	it('says the page is incomplete when it has no frame for the pad', async () => {

@@ -19,6 +19,9 @@ const INCOMPLETE_CONFIG = 'Einbettung unvollständig.'
 const NO_URL = 'Keine Adresse für das Pad.'
 // A throttle's refusal, which works later.
 const TOO_MANY = 'Zu viele Anfragen.'
+// Nextcloud's own refusals, in English, which only a new page or login helps.
+const LOGGED_OUT = 'Sitzung abgelaufen.'
+const STALE_TOKEN = 'Seite neu laden.'
 
 const setupEmbedCreateDom = () => {
 	document.body.innerHTML = `
@@ -34,7 +37,9 @@ const setupEmbedCreateDom = () => {
 			data-l10n-unanswered="${NO_ANSWER}"
 			data-l10n-failed="${CREATE_FAILED}"
 			data-l10n-no-url="${NO_URL}"
-			data-l10n-too-many="${TOO_MANY}">
+			data-l10n-too-many="${TOO_MANY}"
+			data-l10n-logged-out="${LOGGED_OUT}"
+			data-l10n-stale-token="${STALE_TOKEN}">
 			<div data-epnc-embed-create-loading>loading</div>
 			<div data-epnc-embed-create-error hidden>
 				<p data-epnc-embed-create-error-message></p>
@@ -199,6 +204,9 @@ describe('embed-create-main', () => {
 		['a proxy refusing a body too large', pageResponse(413), 'server', 413, CREATE_FAILED],
 		['a throttle', pageResponse(429), 'server', 429, TOO_MANY],
 		['a throttle with an English sentence', errorResponse({ message: 'Too many requests.' }, 429), 'server', 429, TOO_MANY],
+		['an ended session', errorResponse({ message: 'Current user is not logged in' }, 401), 'server', 401, LOGGED_OUT],
+		['an ended session whose body broke off', brokenBody(401), 'server', 401, LOGGED_OUT],
+		['an outdated token', errorResponse({ message: 'CSRF check failed' }, 412), 'server', 412, STALE_TOKEN],
 		['this app failing', errorResponse({ message: 'Could not create pad' }, 500), 'server', 500, 'Could not create pad'],
 		['this app failing without a sentence', errorResponse({}, 500), 'server', 500, CREATE_FAILED],
 		['this app, the folder locked', errorResponse(LOCKED, 503), 'server', 503, LOCKED.message, { retryable: true }],

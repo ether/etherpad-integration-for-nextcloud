@@ -44,6 +44,8 @@ describe('isRetryableOpenError', () => {
 		['no answer came', unanswered(), true],
 		['Nextcloud refused it as one too many', Object.assign(new Error('Request failed.'), { status: 429 }), true],
 		['the server refused', withCode('missing_binding'), false],
+		['Nextcloud found no one logged in, though the body broke off', Object.assign(unanswered(), { status: 401 }), false],
+		['Nextcloud refused before the app, though the body broke off', Object.assign(unanswered(), { status: 412 }), false],
 		['nothing says more', new Error('Internal server error'), false],
 		['there is no error', null, false],
 	])('offers another try, or not, when %s', (_, error, expected) => {

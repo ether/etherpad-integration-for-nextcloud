@@ -20,6 +20,8 @@
 	data-l10n-consistency-running="<?php p((string)$_['l10n']['consistency_running']); ?>"
 	data-l10n-consistency-ok="<?php p((string)$_['l10n']['consistency_ok']); ?>"
 	data-l10n-request-failed="<?php p((string)$_['l10n']['request_failed']); ?>"
+	data-l10n-logged-out="<?php p((string)$_['l10n']['logged_out']); ?>"
+	data-l10n-stale-token="<?php p((string)$_['l10n']['stale_token']); ?>"
 	data-l10n-saving-failed="<?php p((string)$_['l10n']['saving_failed']); ?>"
 	data-l10n-health-failed="<?php p((string)$_['l10n']['health_failed']); ?>"
 	data-l10n-consistency-failed="<?php p((string)$_['l10n']['consistency_failed']); ?>"

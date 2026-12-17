@@ -101,6 +101,12 @@ class EmbedController extends Controller {
 					'recovery_failed' => $this->l10n->t('Could not recover pad from this file.'),
 					'incomplete_config' => $this->l10n->t('Embed configuration is incomplete.'),
 					'too_many' => $this->l10n->t('Too many requests. Try again later.'),
+					// TRANSLATORS: This page sits inside another website,
+					// where Nextcloud's login cannot open.
+					'logged_out' => $this->l10n->t('Your Nextcloud session has ended. Log in to Nextcloud again, then reload this page.'),
+					'stale_token' => $this->l10n->t('Reload the page and try again.'),
+					// TRANSLATORS: Button that loads the whole page again.
+					'reload' => $this->l10n->t('Reload page'),
 				],
 			]),
 			errorTitle: $this->l10n->t('Could not open pad'),
@@ -132,6 +138,8 @@ class EmbedController extends Controller {
 					'failed' => $this->l10n->t('Pad creation failed.'),
 					'no_url' => $this->l10n->t('The server did not say where to load this pad from.'),
 					'too_many' => $this->l10n->t('Too many requests. Try again later.'),
+					'logged_out' => $this->l10n->t('Your Nextcloud session has ended. Log in to Nextcloud again, then reload this page.'),
+					'stale_token' => $this->l10n->t('Reload the page and try again.'),
 				],
 			]),
 			errorTitle: $this->l10n->t('Could not create pad'),

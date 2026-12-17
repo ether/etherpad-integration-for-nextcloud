@@ -258,6 +258,8 @@ class AdminSettings implements ISettings {
 				'consistency_running' => $this->l10n->t('Running consistency check...'),
 				'consistency_ok' => $this->l10n->t('Consistency check successful. No issues found.'),
 				'request_failed' => $this->l10n->t('Request failed.'),
+				'logged_out' => $this->l10n->t('Your session has ended. Reload the page to log in again.'),
+				'stale_token' => $this->l10n->t('Reload the page and try again.'),
 				'saving_failed' => $this->l10n->t('Failed to save settings.'),
 				'health_failed' => $this->l10n->t('Etherpad connection test failed.'),
 				'consistency_failed' => $this->l10n->t('Consistency check failed.'),

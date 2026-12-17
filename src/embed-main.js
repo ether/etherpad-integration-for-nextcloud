@@ -4,7 +4,7 @@
  */
 import { ocRequestToken } from './lib/oc-compat.js'
 import { createPadSync } from './lib/pad-sync.js'
-import { fetchJsonWithTimeout as fetchJson, isThrottled, requestErrorMessage } from './lib/fetch-helpers.js'
+import { fetchJsonWithTimeout as fetchJson, isLoggedOut, isPreconditionFailed, isThrottled, needsNewPage, requestErrorMessage } from './lib/fetch-helpers.js'
 import { handFocusTo } from './lib/hand-focus.js'
 import { loadPadContent } from './lib/pad-content.js'
 import { assertOpenPayload, contentUrlFrom, contentViewFrom, isMissingBindingError, isPadMissingError, isRetryableOpenError, openWithFrontmatterRecovery, opensAgainAfterRecovery, padUrlFrom, syncSettingsFrom } from './lib/pad-open-flow.js'
@@ -58,19 +58,31 @@ import { assertOpenPayload, contentUrlFrom, contentViewFrom, isMissingBindingErr
 	const recoveryFailedText = String(root.getAttribute('data-l10n-recovery-failed') || 'Could not recover pad from this file.').trim()
 	const incompleteConfigText = String(root.getAttribute('data-l10n-incomplete-config') || 'Embed configuration is incomplete.').trim()
 	const tooManyText = String(root.getAttribute('data-l10n-too-many') || 'Too many requests. Try again later.').trim()
+	const loggedOutText = String(root.getAttribute('data-l10n-logged-out') || 'Your Nextcloud session has ended. Log in to Nextcloud again, then reload this page.').trim()
+	const staleTokenText = String(root.getAttribute('data-l10n-stale-token') || 'Reload the page and try again.').trim()
+	const reloadText = String(root.getAttribute('data-l10n-reload') || 'Reload page').trim()
 	let messageHandler = null
 
 	const requestToken = () => ocRequestToken(templateRequestToken)
 	const padSync = createPadSync({ requestToken })
 
 	// A throttle's refusal works later: say that, not what the throttle sent.
-	const messageOf = (error) => isThrottled(error)
-		? tooManyText
-		: requestErrorMessage(error, unansweredText, requestFailedText)
+	// After a 401 or 412, say what helps instead of what came back.
+	const messageOf = (error) => {
+		if (isThrottled(error)) {
+			return tooManyText
+		}
+		if (isLoggedOut(error)) {
+			return loggedOutText
+		}
+		if (isPreconditionFailed(error)) {
+			return staleTokenText
+		}
+		return requestErrorMessage(error, unansweredText, requestFailedText)
+	}
 	// The page sits in another one, which must not scroll to it.
 	const handFocusToCard = (actionsNode, messageNode) => handFocusTo(actionsNode, messageNode, { preventScroll: true })
 
-	/** Every button of this page: the content's retry, the error panel's, the recovery card's. */
 	const buildButton = (label, onClick, className = BUTTON_CLASS) => {
 		const button = document.createElement('button')
 		button.type = 'button'
@@ -80,12 +92,16 @@ import { assertOpenPayload, contentUrlFrom, contentViewFrom, isMissingBindingErr
 		return button
 	}
 
+	// Offered after a 412 only: after a 401 the reader must log in first,
+	// and Nextcloud's login does not open inside another site's page.
+	const reloadButton = (className) => buildButton(reloadText, () => { window.location.reload() }, className)
+
 	/**
 	 * $canRetry: the open may work later (`isRetryableOpenError`), so the
 	 * panel offers to run it again rather than a dead end. $afterClick: see
-	 * handFocusTo().
+	 * handFocusTo(). $canReload: offer `reloadButton()`.
 	 */
-	const showError = (message, canRetry = false, afterClick = false) => {
+	const showError = (message, canRetry = false, afterClick = false, canReload = false) => {
 		hideAllPanels()
 		if (errorMessageNode instanceof HTMLElement) {
 			errorMessageNode.textContent = message
@@ -94,6 +110,9 @@ import { assertOpenPayload, contentUrlFrom, contentViewFrom, isMissingBindingErr
 			errorActionsNode.replaceChildren()
 			if (canRetry) {
 				errorActionsNode.appendChild(buildButton(contentRetryText, () => { void run(true) }, PRIMARY_BUTTON_CLASS))
+			}
+			if (canReload) {
+				errorActionsNode.appendChild(reloadButton(PRIMARY_BUTTON_CLASS))
 			}
 		}
 		if (errorNode instanceof HTMLElement) {
@@ -218,7 +237,12 @@ import { assertOpenPayload, contentUrlFrom, contentViewFrom, isMissingBindingErr
 			body.innerHTML = content.html
 		} catch (error) {
 			if (!isCurrent()) return
-			renderContentError(view, contentUrl, messageOf(error))
+			const canRetry = !needsNewPage(error)
+			// It would only send the refused request again.
+			if (!canRetry && refresh instanceof HTMLButtonElement) {
+				refresh.hidden = true
+			}
+			renderContentError(view, contentUrl, messageOf(error), canRetry, isPreconditionFailed(error))
 		} finally {
 			if (isCurrent() && refresh instanceof HTMLButtonElement) {
 				refresh.disabled = false
@@ -227,12 +251,15 @@ import { assertOpenPayload, contentUrlFrom, contentViewFrom, isMissingBindingErr
 		}
 	}
 
-	const renderContentError = (view, contentUrl, message, canRetry = true) => {
+	const renderContentError = (view, contentUrl, message, canRetry = true, canReload = false) => {
 		const { body, toolbarError } = view
 		// Something is on screen: keep it, and say the attempt failed.
 		if (view.loaded && toolbarError instanceof HTMLElement) {
 			toolbarError.textContent = message || contentErrorText
 			toolbarError.hidden = false
+			if (canReload) {
+				toolbarError.after(reloadButton('button'))
+			}
 			return
 		}
 		body.className = 'epnc-pad-doc__text'
@@ -244,6 +271,8 @@ import { assertOpenPayload, contentUrlFrom, contentViewFrom, isMissingBindingErr
 		body.appendChild(text)
 		if (canRetry) {
 			body.appendChild(buildButton(contentRetryText, () => { void loadContent(view, contentUrl) }, 'button primary'))
+		} else if (canReload) {
+			body.appendChild(reloadButton('button primary'))
 		}
 	}
 
@@ -458,6 +487,11 @@ import { assertOpenPayload, contentUrlFrom, contentViewFrom, isMissingBindingErr
 				return
 			}
 			setRecoveryActionsBusy(false)
+			if (needsNewPage(error)) {
+				// Another recovery would only send the refused request again.
+				showError(messageOf(error), false, true, isPreconditionFailed(error))
+				return
+			}
 			if (recoveryMessageNode instanceof HTMLElement) {
 				recoveryMessageNode.textContent = messageOf(error)
 			}
@@ -554,7 +588,7 @@ import { assertOpenPayload, contentUrlFrom, contentViewFrom, isMissingBindingErr
 				}
 				return
 			}
-			showError(messageOf(error), isRetryableOpenError(error), afterClick)
+			showError(messageOf(error), isRetryableOpenError(error), afterClick, isPreconditionFailed(error))
 		}
 	}
 

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Nextcloud 3.14159\n"
 "Report-Msgid-Bugs-To: translations\\@example.com\n"
-"POT-Creation-Date: 2026-12-16 16:11+0100\n"
+"POT-Creation-Date: 2026-12-17 01:15+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -24,12 +24,12 @@ msgid "Settings saved."
 msgstr ""
 
 #: lib/Controller/AdminController.php:90
-#: lib/Settings/AdminSettings.php:261
+#: lib/Settings/AdminSettings.php:263
 msgid "Failed to save settings."
 msgstr ""
 
 #: lib/Controller/AdminController.php:128
-#: lib/Settings/AdminSettings.php:262
+#: lib/Settings/AdminSettings.php:264
 msgid "Etherpad connection test failed."
 msgstr ""
 
@@ -49,7 +49,7 @@ msgstr ""
 #. TRANSLATORS: Answer of the "Check pending pads" button. The
 #. pads are pending, waiting for deletion, not the check.
 #: lib/Controller/AdminController.php:162
-#: lib/Settings/AdminSettings.php:264
+#: lib/Settings/AdminSettings.php:266
 msgid "Pending pad check failed."
 msgstr ""
 
@@ -153,7 +153,7 @@ msgid "This file is no longer vanished; nothing was changed."
 msgstr ""
 
 #: lib/Controller/AdminController.php:349
-#: lib/Settings/AdminSettings.php:263
+#: lib/Settings/AdminSettings.php:265
 msgid "Consistency check failed."
 msgstr ""
 
@@ -216,64 +216,64 @@ msgid "Selected file is not a .pad file."
 msgstr ""
 
 #: lib/Controller/EmbedController.php:73
-#: src/viewer-main.js:588
+#: src/viewer-main.js:632
 msgid "Loading pad..."
 msgstr ""
 
 #: lib/Controller/EmbedController.php:74
-#: lib/Controller/EmbedController.php:106
+#: lib/Controller/EmbedController.php:112
 #: lib/Controller/EmbedControllerErrorMapper.php:82
 #: lib/Controller/PadSessionController.php:59
 #: lib/Controller/PadSessionController.php:70
 #: lib/Controller/PublicViewerControllerErrorMapper.php:113
 #: lib/Controller/ViewerControllerErrorMapper.php:61
-#: src/viewer-main.js:506
+#: src/viewer-main.js:541
 #: templates/noviewer.php:10
 msgid "Could not open pad"
 msgstr ""
 
 #: lib/Controller/EmbedController.php:75
-#: src/viewer-main.js:482
+#: src/viewer-main.js:517
 msgid "This pad is still empty."
 msgstr ""
 
 #: lib/Controller/EmbedController.php:76
-#: src/viewer-main.js:476
+#: src/viewer-main.js:511
 msgid "Loading pad content..."
 msgstr ""
 
 #: lib/Controller/EmbedController.php:77
 #: lib/Controller/PadSessionController.php:88
-#: src/viewer-main.js:427
-#: src/viewer-main.js:447
-#: src/viewer-main.js:467
+#: src/viewer-main.js:450
+#: src/viewer-main.js:471
+#: src/viewer-main.js:502
 msgid "Could not load the pad content."
 msgstr ""
 
 #: lib/Controller/EmbedController.php:78
-#: lib/Controller/EmbedController.php:133
-#: src/viewer-main.js:127
-#: src/viewer-main.js:415
+#: lib/Controller/EmbedController.php:139
+#: src/viewer-main.js:141
+#: src/viewer-main.js:437
 msgid "The server did not say where to load this pad from."
 msgstr ""
 
 #: lib/Controller/EmbedController.php:79
-#: src/viewer-main.js:472
-#: src/viewer-main.js:522
+#: src/viewer-main.js:507
+#: src/viewer-main.js:557
 msgid "Try again"
 msgstr ""
 
 #. TRANSLATORS: Button that reloads the content of a pad
 #. that is shown read-only.
 #: lib/Controller/EmbedController.php:82
-#: src/viewer-main.js:453
+#: src/viewer-main.js:488
 msgid "Refresh"
 msgstr ""
 
 #. TRANSLATORS: Label of the button that loads the read-only pad
 #. content again, while it loads.
 #: lib/Controller/EmbedController.php:85
-#: src/viewer-main.js:453
+#: src/viewer-main.js:488
 msgid "Refreshing..."
 msgstr ""
 
@@ -281,19 +281,19 @@ msgstr ""
 #. shown here read-only, on the other Etherpad server it
 #. comes from.
 #: lib/Controller/EmbedController.php:89
-#: src/viewer-main.js:583
+#: src/viewer-main.js:627
 msgid "Open original pad"
 msgstr ""
 
 #. TRANSLATORS: Shown while looking for another .pad file
 #. in Nextcloud that is linked to the pad this file names.
 #: lib/Controller/EmbedController.php:92
-#: src/viewer-main.js:539
+#: src/viewer-main.js:583
 msgid "Checking for the original .pad file..."
 msgstr ""
 
 #: lib/Controller/EmbedController.php:93
-#: src/viewer-main.js:544
+#: src/viewer-main.js:588
 msgid ""
 "This file looks like a copy of an existing .pad file in your account. Open "
 "the original to keep editing the linked pad, or create a new pad to fork the "
@@ -301,7 +301,7 @@ msgid ""
 msgstr ""
 
 #: lib/Controller/EmbedController.php:94
-#: src/viewer-main.js:558
+#: src/viewer-main.js:602
 msgid ""
 "We couldn't find a matching pad in this Nextcloud. You can create a new pad "
 "from the text stored in this file; from then on, opening this file will load "
@@ -309,34 +309,34 @@ msgid ""
 msgstr ""
 
 #: lib/Controller/EmbedController.php:95
-#: src/viewer-main.js:548
+#: src/viewer-main.js:592
 msgid "Open the original .pad file"
 msgstr ""
 
 #: lib/Controller/EmbedController.php:96
-#: src/viewer-main.js:532
-#: src/viewer-main.js:553
-#: src/viewer-main.js:563
+#: src/viewer-main.js:576
+#: src/viewer-main.js:597
+#: src/viewer-main.js:607
 msgid "Create new pad from this file"
 msgstr ""
 
 #: lib/Controller/EmbedController.php:97
-#: lib/Controller/EmbedController.php:125
-#: src/viewer-main.js:532
-#: src/viewer-main.js:553
-#: src/viewer-main.js:563
+#: lib/Controller/EmbedController.php:131
+#: src/viewer-main.js:576
+#: src/viewer-main.js:597
+#: src/viewer-main.js:607
 msgid "Creating new pad..."
 msgstr ""
 
 #: lib/Controller/EmbedController.php:98
-#: src/viewer-main.js:25
+#: src/viewer-main.js:34
 msgid "Nextcloud did not answer. Check your connection and try again."
 msgstr ""
 
 #: lib/Controller/EmbedController.php:100
 #: lib/Controller/PadSessionController.php:99
 #: lib/Controller/PadSessionController.php:111
-#: src/viewer-main.js:136
+#: src/viewer-main.js:150
 msgid "Could not initialize .pad file."
 msgstr ""
 
@@ -347,50 +347,74 @@ msgid "Could not recover pad from this file."
 msgstr ""
 
 #: lib/Controller/EmbedController.php:102
-#: lib/Controller/EmbedController.php:129
+#: lib/Controller/EmbedController.php:135
 msgid "Embed configuration is incomplete."
 msgstr ""
 
 #: lib/Controller/EmbedController.php:103
-#: lib/Controller/EmbedController.php:134
-#: src/viewer-main.js:24
+#: lib/Controller/EmbedController.php:140
+#: src/viewer-main.js:26
 msgid "Too many requests. Try again later."
 msgstr ""
 
-#: lib/Controller/EmbedController.php:116
+#. TRANSLATORS: This page sits inside another website,
+#. where Nextcloud's login cannot open.
+#: lib/Controller/EmbedController.php:106
+#: lib/Controller/EmbedController.php:141
+msgid ""
+"Your Nextcloud session has ended. Log in to Nextcloud again, then reload "
+"this page."
+msgstr ""
+
+#: lib/Controller/EmbedController.php:107
+#: lib/Controller/EmbedController.php:142
+#: lib/Settings/AdminSettings.php:262
+#: src/viewer-main.js:32
+msgid "Reload the page and try again."
+msgstr ""
+
+#. TRANSLATORS: Button that loads the whole page again.
+#: lib/Controller/EmbedController.php:109
+#: src/viewer-main.js:479
+#: src/viewer-main.js:507
+#: src/viewer-main.js:566
+msgid "Reload page"
+msgstr ""
+
+#: lib/Controller/EmbedController.php:122
 msgid "Invalid parent folder ID."
 msgstr ""
 
-#: lib/Controller/EmbedController.php:126
-#: lib/Controller/EmbedController.php:137
+#: lib/Controller/EmbedController.php:132
+#: lib/Controller/EmbedController.php:145
 #: lib/Controller/PadCreateController.php:48
 #: lib/Controller/PadCreateController.php:69
 msgid "Could not create pad"
 msgstr ""
 
-#: lib/Controller/EmbedController.php:127
+#: lib/Controller/EmbedController.php:133
 msgid "Pad name is required."
 msgstr ""
 
-#: lib/Controller/EmbedController.php:128
+#: lib/Controller/EmbedController.php:134
 msgid "Invalid access mode."
 msgstr ""
 
-#: lib/Controller/EmbedController.php:130
+#: lib/Controller/EmbedController.php:136
 msgid "This page creates a pad only inside the page that embeds it."
 msgstr ""
 
-#: lib/Controller/EmbedController.php:131
+#: lib/Controller/EmbedController.php:137
 msgid ""
 "Nextcloud did not answer. The pad may have been created anyway; look in the "
 "folder before you try again."
 msgstr ""
 
-#: lib/Controller/EmbedController.php:132
+#: lib/Controller/EmbedController.php:138
 msgid "Pad creation failed."
 msgstr ""
 
-#: lib/Controller/EmbedController.php:138
+#: lib/Controller/EmbedController.php:146
 #: lib/Controller/PadControllerErrorMapper.php:125
 #: lib/Controller/PadCreateController.php:66
 msgid "Cannot find the selected parent folder."
@@ -1672,6 +1696,11 @@ msgstr ""
 msgid "Running consistency check..."
 msgstr ""
 
+#: lib/Settings/AdminSettings.php:261
+#: src/viewer-main.js:29
+msgid "Your session has ended. Reload the page to log in again."
+msgstr ""
+
 #. TRANSLATORS: Keep the /p/ in the example address.
 #: lib/Template/PadTemplateProvider.php:117
 msgid ""
@@ -1696,7 +1725,7 @@ msgstr ""
 #. TRANSLATORS: A vanished file is a .pad file that is gone from
 #. Nextcloud without the app having seen it deleted. Ownpad is
 #. the name of another Nextcloud app; keep it.
-#: src/admin-settings.js:706
+#: src/admin-settings.js:717
 msgid ""
 "Delete the pad of %n vanished file? Etherpad deletes it for good. A public "
 "pad imported from a .pad file in Ownpad's format stays there and only leaves "
@@ -1708,11 +1737,11 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/viewer-main.js:248
+#: src/viewer-main.js:264
 msgid "No .pad file selected."
 msgstr ""
 
-#: src/viewer-main.js:513
+#: src/viewer-main.js:548
 msgid ""
 "This file may have been moved or replaced since the list was loaded. Reload "
 "the page and open it again."

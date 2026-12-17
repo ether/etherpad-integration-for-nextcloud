@@ -27,6 +27,8 @@ const setupAdminDom = () => {
 			data-l10n-settle-running="Ausstehende Pads werden geprüft ..."
 			data-l10n-delete-vanished-one-failed="Das Pad wurde nicht gelöscht."
 			data-l10n-saving-failed="Einstellungen konnten nicht gespeichert werden."
+			data-l10n-logged-out="Sitzung abgelaufen."
+			data-l10n-stale-token="Seite neu laden."
 			data-templates-url="/templates"
 			data-templates-delete-url="/templates/delete"
 			data-l10n-template-delete="Delete"
@@ -780,6 +782,28 @@ describe('protected pads cookie warning', () => {
 		const error = document.querySelector('[data-field-error="etherpad_api_key"]')
 		expect(error.classList.contains('is-visible')).toBe(true)
 		expect(error.textContent).toContain('wrong API Key')
+	})
+
+	// Nextcloud refuses these itself, in English, and only a new page helps.
+	it.each([
+		[401, 'Current user is not logged in', 'Sitzung abgelaufen.'],
+		[412, 'CSRF check failed', 'Seite neu laden.'],
+		// The status says it all, even when the body breaks off.
+		[401, null, 'Sitzung abgelaufen.'],
+		[412, null, 'Seite neu laden.'],
+	])('says what helps when Nextcloud answers %i', async (status, english, sentence) => {
+		vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({
+			ok: false,
+			status,
+			text: () => (english === null ? Promise.reject(new TypeError('network error')) : Promise.resolve(JSON.stringify({ message: english }))),
+		})))
+		await import(MODULE)
+
+		document.getElementById('etherpad-nextcloud-health-check').click()
+		await flushAsyncWork()
+
+		const target = document.getElementById('etherpad-nextcloud-connection-status')
+		expect(target.textContent).toBe(sentence)
 	})
 
 	it('names the status instead of quoting a body that is not ours', async () => {
