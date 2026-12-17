@@ -249,6 +249,21 @@ existing name asks for confirmation because the previous file is gone for good.
 - Click `.pad` file in Files app
 - Nextcloud's own viewer opens it, against the MIME type this app registers a viewer handler for
 
+### Share pads
+
+- A `.pad` file shares like any Nextcloud file: with users and groups, by
+  public link, and inside shared folders. Whoever may edit the file edits the
+  pad. A read-only share shows a protected pad in this app's read-only view
+  and a public pad in Etherpad's read-only view.
+- Shared with another Nextcloud (a federated share), a pad stays with the
+  server that shares it, which also syncs it. The receiving server shows it
+  read-only: a public pad live where its external pad settings allow,
+  otherwise as the file last saved it. For a public pad with a usable address
+  on an Etherpad server other than this one's, users who may edit the file get
+  an "Edit pad" button, which opens it in a new tab. A protected pad can only
+  be read there, and new pads cannot be created in a federated folder. The app
+  must be enabled on both servers.
+
 ### Sync
 
 - One-way sync only: content is copied from Etherpad into the `.pad` file snapshot.

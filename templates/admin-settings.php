@@ -222,6 +222,7 @@
 				rows="5"
 				placeholder="pad.example.org&#10;etherpad.example.net"><?php p((string)$_['external_pad_allowlist']); ?></textarea>
 			<span class="ep-field-error" data-field-error="external_pad_allowlist" aria-live="polite"></span>
+			<span class="ep-check-result" data-check-result="external_pad_allowlist" role="status"></span>
 		</p>
 		<p id="external-pad-allowlist-hint" class="settings-hint ep-field-hint"><?php p((string)$_['l10n']['external_allowlist_hint']); ?></p>
 

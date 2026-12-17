@@ -7,6 +7,7 @@ namespace OCA\EtherpadNextcloud\Tests\Unit;
 use OCA\EtherpadNextcloud\Exception\BindingException;
 use OCA\EtherpadNextcloud\Exception\EtherpadClientException;
 use OCA\EtherpadNextcloud\Exception\PadFileChangedException;
+use OCA\EtherpadNextcloud\Exception\PadOnFederatedShareException;
 use OCA\EtherpadNextcloud\Exception\PadParentFolderNotWritableException;
 use OCA\EtherpadNextcloud\Exception\PadTypeDisabledException;
 use OCA\EtherpadNextcloud\Service\Binding;
@@ -27,11 +28,55 @@ use OCA\EtherpadNextcloud\Service\UserNodeResolver;
 use OCA\EtherpadNextcloud\Util\PathNormalizer;
 use OCP\Files\File;
 use OCP\Files\Folder;
+use OCA\EtherpadNextcloud\Tests\Support\FederatedNodes;
 use OCA\EtherpadNextcloud\Tests\Support\FixedClock;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 class PadCreationServiceTest extends TestCase {
+	use FederatedNodes;
+
+	/** Refused before the claim: the rollback deletes only a claimed file, so this one stays. */
+	public function testACreateOnAFederatedShareMakesNoPadAndLeavesItsFile(): void {
+		foreach (['blank', 'template', 'in a folder'] as $case) {
+			$newFile = $this->createMock(File::class);
+			$newFile->method('getId')->willReturn(123);
+			$newFile->expects($this->never())->method('putContent');
+			$newFile->expects($this->never())->method('delete');
+			$this->putOnAFederatedShare($newFile);
+			$padPaths = $this->createMock(PathNormalizer::class);
+			$padPaths->method('normalizeCreatePath')->willReturn('/Fed/Test.pad');
+			$padPaths->method('normalizeCreateFileName')->willReturn('Test.pad');
+			$parent = $this->createMock(Folder::class);
+			$fileCreator = $this->createMock(PadFileCreator::class);
+			$fileCreator->method('createUserFile')->with('alice', '/Fed/Test.pad')->willReturn($newFile);
+			$fileCreator->method('createUserFileInFolder')->with($parent, 'Test.pad')->willReturn($newFile);
+			$template = $this->createMock(File::class);
+			$template->expects($this->never())->method('getContent');
+			$resolver = $this->createMock(UserNodeResolver::class);
+			$resolver->method('resolveUserFileNodeById')->with('alice', 7)->willReturn($template);
+			$resolver->method('resolveUserFolderNodeById')->with('alice', 99)->willReturn($parent);
+			$bootstrap = $this->createMock(PadBootstrapService::class);
+			$bootstrap->expects($this->never())->method($this->anything());
+			$bindingService = $this->createMock(BindingService::class);
+			$bindingService->expects($this->never())->method($this->anything());
+			$etherpadClient = $this->createMock(EtherpadClient::class);
+			$etherpadClient->expects($this->never())->method($this->anything());
+			$service = $this->buildService(null, $padPaths, $fileCreator, $resolver, null, $bindingService, $etherpadClient, $bootstrap);
+
+			try {
+				match ($case) {
+					'blank' => $service->create('alice', '/Fed/Test', BindingService::ACCESS_PUBLIC),
+					'template' => $service->createFromTemplate('alice', '/Fed/Test', 7, null),
+					'in a folder' => $service->createInParent('alice', 99, 'Test', BindingService::ACCESS_PUBLIC),
+				};
+				$this->fail($case . ': created');
+			} catch (PadOnFederatedShareException) {
+				$this->addToAssertionCount(1);
+			}
+		}
+	}
+
 	public function testCreateBuildsPadFileAndBinding(): void {
 		$fileNode = $this->createMock(File::class);
 		$fileNode->method('getId')->willReturn(123);
@@ -808,8 +853,9 @@ class PadCreationServiceTest extends TestCase {
 	}
 
 	/**
-	 * What Nextcloud copied into the file is the claim's baseline; a read
-	 * that gives no string counts as empty.
+	 * What Nextcloud copied into the file is the claim's baseline, or the
+	 * template's content where it is given; a read that gives no string
+	 * counts as empty.
 	 */
 	public function testClaimsATemplateTargetWithTheContentCopiedIntoIt(): void {
 		$copied = $this->createMock(File::class);
@@ -824,6 +870,12 @@ class PadCreationServiceTest extends TestCase {
 
 		$this->assertSame(['alice', 4321, true, false], [$claim->uid, $claim->fileId, $claim->holds('template bytes'), $claim->holds('')]);
 		$this->assertTrue($service->claimTemplateTarget($unread, 'alice')->holds(''));
+		$template = $this->createMock(File::class);
+		$template->method('getContent')->willReturn('the template');
+		$writtenSince = $this->createMock(File::class);
+		$writtenSince->method('getId')->willReturn(4321);
+		$writtenSince->expects($this->never())->method('getContent');
+		$this->assertTrue($service->claimTemplateTarget($writtenSince, 'alice', $template)->holds('the template'));
 		$this->expectExceptionObject(new \RuntimeException('Cannot claim a template target without a user to resolve the file by.'));
 		$service->claimTemplateTarget($copied, '');
 	}

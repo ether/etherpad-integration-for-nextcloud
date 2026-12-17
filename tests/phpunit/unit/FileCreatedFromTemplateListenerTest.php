@@ -7,6 +7,7 @@ namespace OCA\EtherpadNextcloud\Tests\Unit;
 use OCA\EtherpadNextcloud\Listeners\FileCreatedFromTemplateListener;
 use OCA\EtherpadNextcloud\Exception\PadFileChangedException;
 use OCA\EtherpadNextcloud\Exception\EtherpadNotConfiguredException;
+use OCA\EtherpadNextcloud\Exception\PadOnFederatedShareException;
 use OCA\EtherpadNextcloud\Exception\PadTypeDisabledException;
 use OCA\EtherpadNextcloud\Service\ClaimedFileWriter;
 use OCA\EtherpadNextcloud\Service\PadBootstrapService;
@@ -17,11 +18,13 @@ use OCA\EtherpadNextcloud\Service\PadTemplateStorage;
 use OCA\EtherpadNextcloud\Service\ExternalPadExportFetcher;
 use OCA\EtherpadNextcloud\Service\PadFileService;
 use OCA\EtherpadNextcloud\Tests\Support\BuildsAppAccess;
+use OCA\EtherpadNextcloud\Tests\Support\FederatedNodes;
 use OCA\EtherpadNextcloud\Tests\Support\FixedClock;
 use OCA\EtherpadNextcloud\Tests\Support\ReadsAsATrace;
 use OCP\IConfig;
 use OCP\EventDispatcher\Event;
 use OCP\Files\File;
+use OCP\Files\NotFoundException;
 use OCP\Files\NotPermittedException;
 use OCP\Files\Template\FileCreatedFromTemplateEvent;
 use OCP\IUser;
@@ -40,6 +43,7 @@ use Psr\Log\LoggerInterface;
 class FileCreatedFromTemplateListenerTest extends TestCase {
 	use ReadsAsATrace;
 	use BuildsAppAccess;
+	use FederatedNodes;
 
 	private const AN_ADDRESS = ['pad_url' => ['content' => 'https://pad.remote.test/p/RemotePad']];
 
@@ -167,6 +171,90 @@ class FileCreatedFromTemplateListenerTest extends TestCase {
 		$bootstrap->expects($this->never())->method('initializeMissingFrontmatter');
 
 		$this->buildListener($creation, $bootstrap)->handle(new FileCreatedFromTemplateEvent($template, $target, []));
+	}
+
+	/**
+	 * A template's copy on a file of another Nextcloud names the template's
+	 * pad: it is emptied and nothing is made, for that Nextcloud to set the
+	 * file up on its first open.
+	 */
+	public function testATemplatesCopyOnAFederatedShareIsEmptiedAndLeftThere(): void {
+		// Its id is not needed, so it cannot fail the create.
+		$template = $this->createMock(File::class);
+		$template->method('getName')->willReturn('Tpl.pad');
+		$template->method('getId')->willThrowException(new NotFoundException('gone'));
+		$target = $this->untouchedTarget('New.pad');
+		$this->putOnAFederatedShare($target);
+		$byId = $this->file('New.pad');
+		$byId->expects($this->once())->method('putContent')->with('');
+		$byId->expects($this->never())->method('delete');
+
+		$creation = $this->createMock(PadCreationService::class);
+		$claim = $this->expectCopyClaimFor($creation, $target, $template);
+		$this->writer->method('resolveUnchanged')->with($claim)->willReturn($byId);
+		$creation->expects($this->never())->method('materializeTemplateInto');
+		$bootstrap = $this->createMock(PadBootstrapService::class);
+		$bootstrap->expects($this->never())->method('initializeMissingFrontmatter');
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->never())->method('error');
+
+		$this->buildListener($creation, $bootstrap, logger: $logger)
+			->handle(new FileCreatedFromTemplateEvent($template, $target, []));
+	}
+
+	/**
+	 * Changed since its copy, as its claim on the template's content tells,
+	 * or not emptied, the file stays and the create fails.
+	 */
+	public function testATemplatesCopyOnAFederatedShareThatIsNotEmptiedFailsTheCreate(): void {
+		$cannotBeWritten = $this->file('New.pad');
+		$cannotBeWritten->expects($this->once())->method('putContent')->with('')->willThrowException(new NotPermittedException('read-only'));
+		foreach (['not emptied' => $cannotBeWritten, 'changed since' => null] as $case => $byId) {
+			$this->writer = $this->createMock(ClaimedFileWriter::class);
+			$template = $this->file('Tpl.pad');
+			$target = $this->untouchedTarget('New.pad');
+			$this->putOnAFederatedShare($target);
+			$creation = $this->createMock(PadCreationService::class);
+			$claim = $this->expectCopyClaimFor($creation, $target, $template);
+			$this->writer->expects($this->once())->method('resolveUnchanged')->with($claim)->willReturn($byId);
+			$this->writer->expects($this->never())->method('deleteIfUnchanged');
+			$logger = $this->createMock(LoggerInterface::class);
+			$logger->expects($this->never())->method('info');
+
+			try {
+				$this->buildListener($creation, $this->createMock(PadBootstrapService::class), logger: $logger)
+					->handle(new FileCreatedFromTemplateEvent($template, $target, []));
+				$this->fail($case . ': created');
+			} catch (PadOnFederatedShareException) {
+				$this->addToAssertionCount(1);
+			}
+		}
+	}
+
+	/** One that cannot be claimed stays too, and its create fails with what went wrong. */
+	public function testATemplatesCopyOnAFederatedShareThatCannotBeClaimedFailsTheCreate(): void {
+		$target = $this->untouchedTarget('New.pad');
+		$this->putOnAFederatedShare($target);
+		$creation = $this->createMock(PadCreationService::class);
+		$creation->method('claimTemplateTarget')->willThrowException(new NotPermittedException('unreadable'));
+		$creation->expects($this->never())->method('materializeTemplateInto');
+		$this->writer->expects($this->never())->method('resolveUnchanged');
+
+		$this->expectExceptionObject(new NotPermittedException('unreadable'));
+		$this->buildListener($creation, $this->createMock(PadBootstrapService::class))
+			->handle(new FileCreatedFromTemplateEvent($this->file('Tpl.pad'), $target, []));
+	}
+
+	/** A blank one stays empty, and the create succeeds: the open explains. */
+	public function testABlankFileOnAFederatedShareIsLeftEmpty(): void {
+		$bootstrap = $this->createMock(PadBootstrapService::class);
+		$bootstrap->expects($this->once())->method('initializeMissingFrontmatter')->willThrowException(new PadOnFederatedShareException('elsewhere'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->never())->method('warning');
+		$this->writer->expects($this->never())->method('deleteIfUnchanged');
+
+		$this->buildListener($this->createMock(PadCreationService::class), $bootstrap, logger: $logger)
+			->handle(new FileCreatedFromTemplateEvent(null, $this->untouchedTarget('New pad.pad'), []));
 	}
 
 	public function testFailedSourceTemplateFallsBackToBlankInit(): void {
@@ -612,6 +700,15 @@ class FileCreatedFromTemplateListenerTest extends TestCase {
 		if ($byId !== null) {
 			$this->writer->method('resolveUnchanged')->with($claim)->willReturn($byId);
 		}
+
+		return $claim;
+	}
+
+	/** The claim on a template's copy on a federated share, which expects the template's content. */
+	private function expectCopyClaimFor(PadCreationService $creation, File $target, File $template): CreatedFileClaim {
+		$claim = new CreatedFileClaim('alice', 4242);
+		$creation->expects($this->once())->method('claimTemplateTarget')
+			->with($this->identicalTo($target), 'alice', $this->identicalTo($template))->willReturn($claim);
 
 		return $claim;
 	}

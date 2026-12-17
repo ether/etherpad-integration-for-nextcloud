@@ -13,6 +13,7 @@ use OCA\EtherpadNextcloud\Exception\NotAPadFileException;
 use OCA\EtherpadNextcloud\Exception\PadFileLockRetryExhaustedException;
 use OCA\EtherpadNextcloud\Exception\PadFileNotWritableException;
 use OCA\EtherpadNextcloud\Exception\PadLostException;
+use OCA\EtherpadNextcloud\Exception\PadOnFederatedShareException;
 use OCA\EtherpadNextcloud\Util\PadFileType;
 use OCA\EtherpadNextcloud\Util\SafeError;
 use OCP\Files\File;
@@ -48,6 +49,7 @@ class PadSyncService {
 	 * @throws NotAPadFileException
 	 * @throws PadFileNotWritableException for a reader who may not change the file, before Etherpad is asked
 	 * @throws PadLostException when Etherpad made the pad anew in place of the file's
+	 * @throws PadOnFederatedShareException
 	 */
 	public function syncById(string $uid, int $fileId, bool $force, bool $periodic = false): PadSyncResult {
 		$node = $this->userNodeResolver->resolveUserFileNodeById($uid, $fileId);
@@ -97,7 +99,10 @@ class PadSyncService {
 		);
 	}
 
-	/** @throws PadLostException */
+	/**
+	 * @throws PadLostException
+	 * @throws PadOnFederatedShareException
+	 */
 	private function syncHeld(File $node, int $fileId, string $absolutePath, bool $force): PadSyncResult {
 		$padId = '';
 		$accessMode = '';
@@ -108,6 +113,7 @@ class PadSyncService {
 			$padId = $pad->padId;
 			$accessMode = $pad->accessMode;
 			$isExternal = $pad->isExternal;
+			PadOnFederatedShareException::unlessHeldHere($node, $pad);
 			$this->bindingService->assertTextMatchesRow($fileId, $padId, $accessMode, $isExternal);
 
 			if ($isExternal) {
@@ -127,6 +133,7 @@ class PadSyncService {
 	 * @throws NotFoundException
 	 * @throws NotAPadFileException
 	 * @throws PadFileNotWritableException
+	 * @throws PadOnFederatedShareException
 	 */
 	public function syncStatusById(string $uid, int $fileId): PadSyncStatus {
 		$node = $this->userNodeResolver->resolveUserFileNodeById($uid, $fileId);
@@ -134,6 +141,7 @@ class PadSyncService {
 
 		$pad = $this->padFileService->readPad((string)$node->getContent());
 		$padId = $pad->padId;
+		PadOnFederatedShareException::unlessHeldHere($node, $pad);
 		$this->bindingService->assertTextMatchesRow($fileId, $pad->padId, $pad->accessMode, $pad->isExternal);
 		if ($pad->isExternal) {
 			return new PadSyncStatus(

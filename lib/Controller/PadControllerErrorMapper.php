@@ -28,6 +28,7 @@ use OCA\EtherpadNextcloud\Exception\PadFileAlreadyExistsException;
 use OCA\EtherpadNextcloud\Exception\PadFileChangedException;
 use OCA\EtherpadNextcloud\Exception\PadFileFormatException;
 use OCA\EtherpadNextcloud\Exception\PadFileNotWritableException;
+use OCA\EtherpadNextcloud\Exception\PadOnFederatedShareException;
 use OCA\EtherpadNextcloud\Exception\PadParentFolderNotFoundException;
 use OCA\EtherpadNextcloud\Exception\PadParentFolderNotWritableException;
 use OCA\EtherpadNextcloud\Exception\PadTypeDisabledException;
@@ -119,6 +120,12 @@ class PadControllerErrorMapper {
 			], Http::STATUS_CONFLICT);
 		} catch (PadFileAlreadyExistsException $e) {
 			return $this->answer($options, $e, ['message' => $this->l10n->t('A file with this name already exists.')], Http::STATUS_CONFLICT);
+		} catch (PadOnFederatedShareException $e) {
+			// TRANSLATORS: Answer to creating, setting up, restoring or
+			// syncing a pad for a file shared from another Nextcloud, alone or
+			// in a folder. That Nextcloud makes and keeps the pads of its
+			// files.
+			return $this->answer($options, $e, ['message' => $this->l10n->t('This file is shared from another Nextcloud, which keeps its pad. Open the file there.')], Http::STATUS_CONFLICT);
 		} catch (PadAlreadyHasBindingException $e) {
 			return $this->answer($options, $e, ['message' => $this->l10n->t('This .pad file is already linked to a pad.')], Http::STATUS_CONFLICT);
 		} catch (PadParentFolderNotFoundException $e) {

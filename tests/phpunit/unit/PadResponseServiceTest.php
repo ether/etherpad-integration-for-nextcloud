@@ -204,8 +204,20 @@ class PadResponseServiceTest extends TestCase {
 
 		$this->assertSame('<p>Now</p>', $response->getData()['html']);
 		$this->assertFalse($response->getData()['is_empty']);
+		$this->assertFalse($response->getData()['from_file']);
+		$this->assertArrayNotHasKey('notice', $response->getData());
 		$this->assertStringContainsString('no-store', $response->getHeaders()['Cache-Control']);
 		$this->assertStringContainsString('private', $response->getHeaders()['Cache-Control']);
+	}
+
+	public function testContentTheFileSavedSaysSo(): void {
+		$service = new PadResponseService($this->createMock(IURLGenerator::class), $this->createMock(AppConfigService::class), $this->l10nEcho());
+
+		$data = $service->padContentResponse(new \OCA\EtherpadNextcloud\Service\LivePadHtml('<p>Saved</p>', false, fromFile: true))->getData();
+
+		$this->assertSame('<p>Saved</p>', $data['html']);
+		$this->assertTrue($data['from_file']);
+		$this->assertSame('This pad is kept by the Nextcloud this file is shared from. This is its content as last saved in the file.', $data['notice']);
 	}
 
 	/** @return iterable<string,array{bool,string,bool,string}> */

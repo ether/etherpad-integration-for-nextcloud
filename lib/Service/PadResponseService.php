@@ -212,15 +212,24 @@ class PadResponseService {
 	}
 
 	/**
-	 * A read-only view's content, uncached: it shows the pad as it is now,
-	 * and it is answered per reader after an access check, so no cache may
-	 * keep it.
+	 * A read-only view's content, checked per reader and so never cached.
+	 * `from_file` marks what the file saved, with a `notice` for the
+	 * reader.
 	 */
 	public function padContentResponse(LivePadHtml $content): DataResponse {
-		$response = new DataResponse([
+		$payload = [
 			'html' => $content->html(),
 			'is_empty' => $content->isEmpty,
-		]);
+			'from_file' => $content->fromFile,
+		];
+		if ($content->fromFile) {
+			// TRANSLATORS: Above a pad's content, for a file shared from
+			// another Nextcloud, alone or in a folder. That Nextcloud keeps the
+			// pad; this one shows what the .pad file saved of it, which may be
+			// older.
+			$payload['notice'] = $this->l10n->t('This pad is kept by the Nextcloud this file is shared from. This is its content as last saved in the file.');
+		}
+		$response = new DataResponse($payload);
 		$response->addHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
 		$response->addHeader('Pragma', 'no-cache');
 

@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace OCA\EtherpadNextcloud\Service;
 
+use OCA\EtherpadNextcloud\Util\FederatedShare;
 use OCP\IURLGenerator;
 use OCP\Share\IShare;
 
@@ -31,7 +32,7 @@ class PublicPadContextService {
 	}
 
 	/**
-	 * What the pad says now, for a read-only visitor of a public link.
+	 * What the pad says, for a read-only visitor of a public link.
 	 *
 	 * The share is resolved again on every call — the token, its password
 	 * gate and the file's membership in the share all have to hold at the
@@ -45,7 +46,7 @@ class PublicPadContextService {
 		// See PadContentService for the retry.
 		$pad = $this->padFileService->readPad($this->lockRetryService->readContentWithOpenLockRetry($node));
 
-		return $this->livePadHtmlFetcher->fetchForPadFile($pad, $resolved->fileId);
+		return $this->livePadHtmlFetcher->fetchForPadFile($pad, $node, $resolved->fileId);
 	}
 
 	public function resolve(string $token, mixed $fileParam, ?IShare $cachedShare = null, mixed $fileIdParam = null): PublicPadContext {
@@ -59,10 +60,14 @@ class PublicPadContextService {
 		$fileId = $resolved->fileId;
 
 		$pad = $this->padFileService->readPad($content);
-		$isExternal = $pad->isExternal;
-
-		$this->bindingService->assertTextMatchesRow($fileId, $pad->padId, $pad->accessMode, $isExternal);
-		$openTarget = $this->publicPadOpenService->open($pad, $resolved->readOnly, $token);
+		if (FederatedShare::keepsPad($node, $pad)) {
+			$openTarget = $this->publicPadOpenService->openFederated($pad, $resolved->readOnly);
+			$isExternal = $openTarget->url() !== '';
+		} else {
+			$isExternal = $pad->isExternal;
+			$this->bindingService->assertTextMatchesRow($fileId, $pad->padId, $pad->accessMode, $isExternal);
+			$openTarget = $this->publicPadOpenService->open($pad, $resolved->readOnly, $token);
+		}
 
 		return new PublicPadContext(
 			$resolved->name,

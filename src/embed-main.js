@@ -39,13 +39,14 @@ import { assertOpenPayload, contentUrlFrom, contentViewFrom, isMissingBindingErr
 	const recoveryActionsNode = root.querySelector('[data-epnc-embed-recovery-actions]')
 	const iframe = root.querySelector('[data-epnc-embed-iframe]')
 	const contentEmptyText = String(root.getAttribute('data-l10n-content-empty') || 'This pad is still empty.').trim()
+	const contentEmptyFileText = String(root.getAttribute('data-l10n-content-empty-file') || 'This file contains no saved pad content.').trim()
 	const contentLoadingText = String(root.getAttribute('data-l10n-content-loading') || 'Loading pad content...').trim()
 	const contentErrorText = String(root.getAttribute('data-l10n-content-error') || 'Could not load the pad content.').trim()
 	const contentNoUrlText = String(root.getAttribute('data-l10n-content-no-url') || 'The server did not say where to load this pad from.').trim()
 	const contentRetryText = String(root.getAttribute('data-l10n-content-retry') || 'Try again').trim()
 	const contentRefreshText = String(root.getAttribute('data-l10n-content-refresh') || 'Refresh').trim()
 	const contentRefreshingText = String(root.getAttribute('data-l10n-content-refreshing') || 'Refreshing...').trim()
-	const externalLinkText = String(root.getAttribute('data-l10n-external-link') || 'Open original pad').trim()
+	const externalLinkText = String(root.getAttribute('data-l10n-external-link') || 'Edit pad').trim()
 	const recoveryCheckingText = String(root.getAttribute('data-l10n-recovery-checking') || 'Checking for the original .pad file...').trim()
 	const recoveryCopyBodyText = String(root.getAttribute('data-l10n-recovery-copy-body') || '').trim()
 	const recoveryOrphanBodyText = String(root.getAttribute('data-l10n-recovery-orphan-body') || '').trim()
@@ -159,6 +160,11 @@ import { assertOpenPayload, contentUrlFrom, contentViewFrom, isMissingBindingErr
 		toolbarError.hidden = true
 		toolbar.appendChild(toolbarError)
 
+		const toolbarNote = document.createElement('span')
+		toolbarNote.className = 'epnc-pad-doc__toolbar-note'
+		toolbarNote.hidden = true
+		toolbar.appendChild(toolbarNote)
+
 		const refresh = document.createElement('button')
 		refresh.type = 'button'
 		refresh.className = 'button epnc-pad-doc__refresh'
@@ -188,7 +194,7 @@ import { assertOpenPayload, contentUrlFrom, contentViewFrom, isMissingBindingErr
 
 		// `loaded`: "busy" and "nothing yet" are two states, and only the
 		// second may blank the view.
-		return { body, refresh, toolbarError, loaded: false }
+		return { body, refresh, toolbarError, toolbarNote, loaded: false }
 	}
 
 	// So a slower earlier answer cannot land on top of a newer one.
@@ -199,7 +205,7 @@ import { assertOpenPayload, contentUrlFrom, contentViewFrom, isMissingBindingErr
 		if (!view || !(view.body instanceof HTMLElement)) {
 			return
 		}
-		const { body, refresh, toolbarError } = view
+		const { body, refresh, toolbarError, toolbarNote } = view
 		contentGeneration += 1
 		const generation = contentGeneration
 		const isCurrent = () => generation === contentGeneration
@@ -227,10 +233,17 @@ import { assertOpenPayload, contentUrlFrom, contentViewFrom, isMissingBindingErr
 			const content = await loadPadContent(contentUrl, { fallbackMessage: contentErrorText })
 			if (!isCurrent()) return
 			view.loaded = true
+			// What the file saved: the note takes the place of a refresh.
+			if (toolbarNote instanceof HTMLElement && refresh instanceof HTMLButtonElement) {
+				toolbarNote.textContent = content.notice
+				toolbarNote.hidden = !content.fromFile
+				refresh.hidden = content.fromFile
+			}
 			if (content.isEmpty) {
 				// Left blank this would read as a failure nobody reported.
 				body.className = 'epnc-pad-doc__text'
-				body.textContent = contentEmptyText
+				// A file nothing was saved into yet says nothing of its pad.
+				body.textContent = content.fromFile ? contentEmptyFileText : contentEmptyText
 				return
 			}
 			body.className = 'epnc-pad-doc__text epnc-pad-doc__text--html'

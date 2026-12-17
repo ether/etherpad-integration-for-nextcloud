@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OCA\EtherpadNextcloud\Service;
 
 use OCA\EtherpadNextcloud\Exception\MissingFrontmatterException;
+use OCA\EtherpadNextcloud\Util\FederatedShare;
 use OCA\EtherpadNextcloud\Util\PathNormalizer;
 use OCP\Files\File;
 use OCP\Files\NotFoundException;
@@ -63,8 +64,9 @@ class PadInitializationService {
 		try {
 			$pad = $this->padFileService->readPad($content);
 			// The row says which pad it is, as for the metadata; only a pad on
-			// another server, with no row, has its text to go by.
-			$binding = $this->bindingService->padOfFile($fileId);
+			// another server, with no row, has its text to go by. A file
+			// another Nextcloud keeps has no row here that is its pad's.
+			$binding = FederatedShare::holds($file) ? null : $this->bindingService->padOfFile($fileId);
 			$named = $pad->isExternal ? $pad : null;
 			return new PadInitializationResult(
 				status: self::STATUS_ALREADY_INITIALIZED,

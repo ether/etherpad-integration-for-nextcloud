@@ -13,6 +13,7 @@ use OCA\EtherpadNextcloud\Exception\BindingException;
 use OCA\EtherpadNextcloud\Exception\EtherpadClientException;
 use OCA\EtherpadNextcloud\Exception\PadLostException;
 use OCA\EtherpadNextcloud\Exception\PadFileFormatException;
+use OCA\EtherpadNextcloud\Util\FederatedShare;
 use OCA\EtherpadNextcloud\Util\PathNormalizer;
 use OCP\Files\File;
 use OCP\Files\NotFoundException;
@@ -80,6 +81,9 @@ class PadOpenService {
 		// narrower: without write permission in Nextcloud, this open may
 		// not issue a session that writes on the pad server.
 		$mayWrite = $node->isUpdateable();
+		if (FederatedShare::keepsPad($node, $pad)) {
+			return $this->federatedTarget($absolutePath, $fileId, $pad, $mayWrite);
+		}
 		$this->bindingService->assertTextMatchesRow($fileId, $pad->padId, $pad->accessMode, $pad->isExternal);
 
 		return $this->buildOpenContext($uid, $displayName, $absolutePath, $fileId, $pad, $mayWrite);
@@ -160,6 +164,29 @@ class PadOpenService {
 			cookieHeader: $cookieHeader,
 			isReadOnlyView: false,
 			mayWrite: $mayWrite,
+		);
+	}
+
+	/**
+	 * A pad of the Nextcloud the file is shared from, shown as a pad on
+	 * another server. Nothing here writes to it, so `mayWrite` is false. A
+	 * public pad's link edits it, so it goes only to one who may write the
+	 * file.
+	 */
+	private function federatedTarget(string $path, int $fileId, ParsedPadFile $pad, bool $mayWriteFile): PadOpenTarget {
+		$padUrl = $mayWriteFile ? $this->externalPadExportFetcher->publicPadLink($pad, $this->etherpadClient->getConfiguredOrigin()) : '';
+		return new PadOpenTarget(
+			file: $path,
+			fileId: $fileId,
+			padId: $pad->padId,
+			accessMode: $pad->accessMode,
+			padUrl: $padUrl,
+			isExternal: $padUrl !== '',
+			originalPadUrl: $padUrl,
+			url: $padUrl,
+			cookieHeader: '',
+			isReadOnlyView: $padUrl === '',
+			mayWrite: false,
 		);
 	}
 

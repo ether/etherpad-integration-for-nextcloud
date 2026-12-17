@@ -17,7 +17,9 @@ use OCA\EtherpadNextcloud\Exception\PadAlreadyHasBindingException;
 use OCA\EtherpadNextcloud\Exception\PadFileFormatException;
 use OCA\EtherpadNextcloud\Exception\PadFileLockRetryExhaustedException;
 use OCA\EtherpadNextcloud\Exception\PadFileNotWritableException;
+use OCA\EtherpadNextcloud\Exception\PadOnFederatedShareException;
 use OCA\EtherpadNextcloud\Exception\RunBudgetSpentException;
+use OCA\EtherpadNextcloud\Util\FederatedShare;
 use OCA\EtherpadNextcloud\Util\PadAccessMode;
 use OCA\EtherpadNextcloud\Util\PadFileType;
 use OCA\EtherpadNextcloud\Util\PadId;
@@ -86,6 +88,11 @@ class RestoreService {
 		$fileId = $file->getId();
 		if (!PadFileType::isPad($file->getName())) {
 			return LifecycleResult::skipped('not_pad_file', $fileId, $this->logger);
+		}
+		// Back on the Nextcloud the file lives on, it is a new file there,
+		// which offers its recovery on the next open.
+		if (FederatedShare::holds($file)) {
+			return LifecycleResult::skipped('on_federated_share', $fileId, $this->logger);
 		}
 
 		try {
@@ -215,6 +222,7 @@ class RestoreService {
 	 * @return array{status: string, reason?: string, old_pad_id?: string, new_pad_id?: string}
 	 * @throws NotAPadFileException
 	 * @throws PadFileNotWritableException
+	 * @throws PadOnFederatedShareException
 	 * @throws PadAlreadyHasBindingException
 	 * @throws PadFileFormatException the file is no `.pad` the app can read
 	 * @throws EtherpadClientException Etherpad not answering, or refusing
@@ -228,6 +236,7 @@ class RestoreService {
 			throw new NotAPadFileException('File is not a .pad file.');
 		}
 		PadFileNotWritableException::unlessUpdateable($file);
+		PadOnFederatedShareException::unlessHeldHere($file);
 		$binding = $this->bindingService->findByFileId($fileId);
 		if ($binding !== null) {
 			return $this->recoverLostPad($file, $fileId, $binding);

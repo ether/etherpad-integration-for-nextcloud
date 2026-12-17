@@ -40,7 +40,7 @@
     "Try again" : "Erneut versuchen",
     "Refresh" : "Aktualisieren",
     "Refreshing..." : "Wird aktualisiert ...",
-    "Open original pad" : "Original-Pad öffnen",
+    "Edit pad" : "Pad bearbeiten",
     "Checking for the original .pad file..." : "Suche nach der ursprünglichen .pad-Datei ...",
     "This file looks like a copy of an existing .pad file in your account. Open the original to keep editing the linked pad, or create a new pad to fork the content stored in this file." : "Diese Datei sieht aus wie eine Kopie einer bereits vorhandenen .pad-Datei in Ihrem Konto. Öffnen Sie das Original, um am verknüpften Pad weiterzuarbeiten, oder erstellen Sie aus dem in dieser Datei gespeicherten Inhalt ein neues Pad als eigene Kopie.",
     "We couldn't find a matching pad in this Nextcloud. You can create a new pad from the text stored in this file; from then on, opening this file will load the new pad." : "Wir konnten in dieser Nextcloud kein zugehöriges Pad finden. Sie können aus dem in dieser Datei gespeicherten Text ein neues Pad erstellen; ab dann öffnet diese Datei das neue Pad.",

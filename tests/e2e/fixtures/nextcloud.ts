@@ -439,10 +439,10 @@ export const expectReadOnlyPadViewerMounted = async (page: Page, expectedText = 
 
 export const expectExternalPadViewerMounted = async (page: Page, expectedOriginalUrl = ''): Promise<void> => {
 	await expect(page.locator('.epnc-pad-doc').first()).toBeVisible({ timeout: 30_000 })
-	const originalLink = page.getByRole('link', { name: /open original pad|original-pad öffnen/i })
-	await expect(originalLink).toBeVisible()
+	const editLink = page.getByRole('link', { name: /edit pad|pad bearbeiten/i })
+	await expect(editLink).toBeVisible()
 	if (expectedOriginalUrl !== '') {
-		await expect(originalLink).toHaveAttribute('href', expectedOriginalUrl)
+		await expect(editLink).toHaveAttribute('href', expectedOriginalUrl)
 	}
 }
 

@@ -11,6 +11,7 @@ namespace OCA\EtherpadNextcloud\Service;
 
 use OCA\EtherpadNextcloud\Exception\NotAPadFileException;
 use OCA\EtherpadNextcloud\Exception\PadFileAlreadyExistsException;
+use OCA\EtherpadNextcloud\Exception\PadOnFederatedShareException;
 use OCA\EtherpadNextcloud\Util\PadFileType;
 use OCA\EtherpadNextcloud\Util\PathNormalizer;
 use OCA\EtherpadNextcloud\Util\SafeError;
@@ -107,6 +108,8 @@ class PadCreationService {
 		return $this->withCreateRollback(
 			function (PadCreateAttempt $attempt) use ($uid, $path, $templateNode, $user): array {
 				$fileNode = $this->padFileCreator->createUserFile($uid, $path);
+				// Before the claim, as in provisionPadForNewFile().
+				PadOnFederatedShareException::unlessHeldHere($fileNode);
 				$claim = $this->claimCreatedFile($attempt, $uid, $fileNode, $path);
 
 				return ['file' => $path] + $this->materializeTemplateInto($templateNode, $user, $claim);
@@ -181,14 +184,16 @@ class PadCreationService {
 	 * written. The listener shares it with the materialization or the
 	 * external tile's write, and with their recovery. A read that gives no
 	 * string counts as empty, which lets the claim write over or remove
-	 * only a file that reads as empty.
+	 * only a file that reads as empty. With $copiedFrom the claim expects
+	 * that template's content, so what was written into the file since its
+	 * copy is not taken for the copy.
 	 */
-	public function claimTemplateTarget(File $target, string $uid): CreatedFileClaim {
+	public function claimTemplateTarget(File $target, string $uid, ?File $copiedFrom = null): CreatedFileClaim {
 		if ($uid === '') {
 			throw new \RuntimeException('Cannot claim a template target without a user to resolve the file by.');
 		}
 
-		return new CreatedFileClaim($uid, $this->requireFileId($target), (string)$target->getContent());
+		return new CreatedFileClaim($uid, $this->requireFileId($target), (string)($copiedFrom ?? $target)->getContent());
 	}
 
 	/**
@@ -207,6 +212,10 @@ class PadCreationService {
 		string $accessMode,
 		string $path = ''
 	): array {
+		// Before the claim, so the refused file stays as Nextcloud's own
+		// create leaves one there: empty, made a pad on its first open on
+		// the Nextcloud that shares the folder.
+		PadOnFederatedShareException::unlessHeldHere($fileNode);
 		$claim = $this->claimCreatedFile($attempt, $uid, $fileNode, $path);
 
 		$padId = $this->padBootstrapService->provisionPadId($accessMode);

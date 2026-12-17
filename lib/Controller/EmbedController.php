@@ -73,6 +73,7 @@ class EmbedController extends Controller {
 					'loading' => $this->l10n->t('Loading pad...'),
 					'error_title' => $this->l10n->t('Could not open pad'),
 					'content_empty' => $this->l10n->t('This pad is still empty.'),
+					'content_empty_file' => $this->l10n->t('This file contains no saved pad content.'),
 					'content_loading' => $this->l10n->t('Loading pad content...'),
 					'content_error' => $this->l10n->t('Could not load the pad content.'),
 					'content_no_url' => $this->l10n->t('The server did not say where to load this pad from.'),
@@ -83,10 +84,10 @@ class EmbedController extends Controller {
 					// TRANSLATORS: Label of the button that loads the read-only pad
 					// content again, while it loads.
 					'content_refreshing' => $this->l10n->t('Refreshing...'),
-					// TRANSLATORS: Link that opens the pad, whose content is
-					// shown here read-only, on the other Etherpad server it
-					// comes from.
-					'external_link' => $this->l10n->t('Open original pad'),
+					// TRANSLATORS: Button that opens the pad, whose content is
+					// shown here read-only, in a new tab on the Etherpad server
+					// it lives on, where it can be edited.
+					'external_link' => $this->l10n->t('Edit pad'),
 					// TRANSLATORS: Shown while looking for another .pad file
 					// in Nextcloud that is linked to the pad this file names.
 					'recovery_checking' => $this->l10n->t('Checking for the original .pad file...'),

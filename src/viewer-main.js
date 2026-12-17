@@ -69,7 +69,7 @@ const component = {
 			contentState: 'idle',
 			contentError: '',
 			contentNeedsReload: false,
-			content: { html: '', isEmpty: false },
+			content: { html: '', isEmpty: false, fromFile: false, notice: '' },
 			// A refresh keeps previously loaded content visible.
 			contentLoaded: false,
 			// Refreshes supersede each other without superseding the open.
@@ -247,7 +247,7 @@ const component = {
 			this.contentState = 'idle'
 			this.contentError = ''
 			this.contentNeedsReload = false
-			this.content = { html: '', isEmpty: false }
+			this.content = { html: '', isEmpty: false, fromFile: false, notice: '' }
 			this.contentLoaded = false
 			this._contentAbort?.abort()
 			// Do not construct a sync controller while resetting viewer state.
@@ -478,8 +478,12 @@ const component = {
 								on: { click: reloadPage },
 							}, t(APP_ID, 'Reload page'))
 							: null,
-						// It would only send the refused request again.
-						this.contentNeedsReload
+						this.content.fromFile
+							? createElement('span', { class: 'epnc-pad-doc__toolbar-note' }, this.content.notice)
+							: null,
+						// Not beside the note for what the file saved, nor after a
+						// refused request, which it would only send again.
+						(this.content.fromFile || this.contentNeedsReload)
 							? null
 							: createElement('button', {
 								class: 'button epnc-pad-doc__refresh',
@@ -514,7 +518,11 @@ const component = {
 		},
 		renderContentText(createElement) {
 			if (this.content.isEmpty) {
-				return createElement('div', { class: 'epnc-pad-doc__text epnc-pad-doc__status' }, t(APP_ID, 'This pad is still empty.'))
+				// A file nothing was saved into yet says nothing of its pad.
+				const text = this.content.fromFile
+					? t(APP_ID, 'This file contains no saved pad content.')
+					: t(APP_ID, 'This pad is still empty.')
+				return createElement('div', { class: 'epnc-pad-doc__text epnc-pad-doc__status' }, text)
 			}
 			return createElement('div', {
 				class: 'epnc-pad-doc__text epnc-pad-doc__text--html',
@@ -624,7 +632,7 @@ const component = {
 								target: '_blank',
 								rel: 'noopener noreferrer',
 							},
-						}, t(APP_ID, 'Open original pad')),
+						}, t(APP_ID, 'Edit pad')),
 					],
 				})
 		}

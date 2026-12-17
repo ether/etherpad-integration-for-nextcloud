@@ -9,7 +9,9 @@ use OCA\EtherpadNextcloud\Exception\ExternalPadExportNotFoundException;
 use OCA\EtherpadNextcloud\Exception\ExternalPadHttpErrorException;
 use OCA\EtherpadNextcloud\Exception\EtherpadTooLargeException;
 use OCA\EtherpadNextcloud\Http\ExportAttemptSink;
+use OCA\EtherpadNextcloud\Service\BindingService;
 use OCA\EtherpadNextcloud\Service\ExternalPadExportFetcher;
+use OCA\EtherpadNextcloud\Service\ParsedPadFile;
 use OCP\IConfig;
 use OCA\EtherpadNextcloud\Tests\Support\FixedClock;
 use PHPUnit\Framework\Assert;
@@ -82,6 +84,40 @@ class ExternalPadExportFetcherTest extends TestCase {
 		$this->expectException(ExternalPadException::class);
 		$this->expectExceptionMessage('Only public pad URLs can be linked from external servers.');
 		$fetcher->normalizeAndValidateExternalPublicPadUrl('https://1.1.1.1/p/g.group$protected-pad');
+	}
+
+	/**
+	 * A link is checked for its form alone: no setting is read and no host
+	 * looked up (the test fetcher has no answer for one), so a private name
+	 * passes, and an address of another form does not.
+	 */
+	public function testAPadLinkIsCheckedForItsFormAlone(): void {
+		$config = $this->createMock(IConfig::class);
+		$config->expects($this->never())->method('getAppValue');
+		$fetcher = $this->fetcher($config);
+
+		$pad = static fn (string $padUrl, string $accessMode = BindingService::ACCESS_PUBLIC): ParsedPadFile => new ParsedPadFile(
+			frontmatter: [],
+			body: '',
+			padId: 'abc',
+			accessMode: $accessMode,
+			padUrl: $padUrl,
+			isExternal: false,
+			snapshotRev: -1,
+		);
+
+		$this->assertSame('https://ep.pad.test/base/p/My%20Pad', $fetcher->publicPadLink($pad(' https://ep.pad.test/base/p/My Pad '), 'https://own.pad.test'));
+		$this->assertSame('', $fetcher->publicPadLink($pad('https://own.pad.test:443/p/pad'), 'https://own.pad.test'), 'a pad on this instance\'s Etherpad');
+
+		foreach ([
+			'not https' => $pad('http://ep.pad.test/p/pad'),
+			'with credentials' => $pad('https://user:pw@ep.pad.test/p/pad'),
+			'no pad path' => $pad('https://ep.pad.test/login'),
+			'a group pad' => $pad('https://ep.pad.test/p/g.group$protected-pad'),
+			'a protected pad' => $pad('https://ep.pad.test/p/pad', BindingService::ACCESS_PROTECTED),
+		] as $case => $padFile) {
+			$this->assertSame('', $fetcher->publicPadLink($padFile, 'https://own.pad.test'), $case);
+		}
 	}
 
 	public function testNormalizeAndValidateExternalPublicPadUrlRejectsWhenDisabledByAdmin(): void {

@@ -23,6 +23,18 @@ describe('loadPadContent', () => {
 		expect(content.isEmpty).toBe(false)
 	})
 
+	it('passes on whether the file saved the content, and its notice as text', async () => {
+		fetch.mockResolvedValueOnce(jsonResponse({ html: '<p>saved</p>', is_empty: false, from_file: true, notice: ' Saved in the file. ' }))
+		const saved = await loadPadContent('/content/42')
+		expect(saved.fromFile).toBe(true)
+		expect(saved.notice).toBe('Saved in the file.')
+
+		fetch.mockResolvedValueOnce(jsonResponse({ html: '<p>now</p>', is_empty: false, from_file: false }))
+		const live = await loadPadContent('/content/42')
+		expect(live.fromFile).toBe(false)
+		expect(live.notice).toBe('')
+	})
+
 	it('passes the server\'s emptiness verdict through', async () => {
 		fetch.mockResolvedValueOnce(jsonResponse({ html: '', is_empty: true }))
 
