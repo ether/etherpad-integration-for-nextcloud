@@ -82,7 +82,7 @@ checked-in runtime assets in `js/`.
 - Snapshot helpers
   - `PadFileService::withExportSnapshot(...)` constructs updated `.pad` content for snapshot writes.
   - `PadFileLockRetryService::putContentWithSyncLockRetry(...)` persists that content to the Nextcloud file.
-  - Stored snapshots are read by restore, by the forced-sync comparison, and by an open that may write and the sync to tell whether Etherpad has lost the pad (`ManagedPadLifecycle::howLost()`, `isMadeAnew()`); the read-only viewer no longer uses them at all (see `LivePadHtmlFetcher`).
+  - Stored snapshots are read by restore, by the forced-sync comparison, and by an open that may write and the sync to tell whether Etherpad has lost the pad (`ManagedPadLifecycle::howLost()`, `isMadeAnew()`); the read-only viewer uses them only for a pad another Nextcloud keeps, whose server this one cannot always ask (see `LivePadHtmlFetcher`).
 
 ## Main Flows
 

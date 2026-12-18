@@ -10,6 +10,7 @@ namespace OCA\EtherpadNextcloud\Service;
 
 use OCA\EtherpadNextcloud\Exception\UnrecognisedPadContentException;
 use OCA\EtherpadNextcloud\Exception\PadFileNotWritableException;
+use OCA\EtherpadNextcloud\Exception\PadOnFederatedShareException;
 use OCP\Security\ISecureRandom;
 
 class PadBootstrapService {
@@ -54,9 +55,11 @@ class PadBootstrapService {
 	 * to it first, as a reader by one path may be a writer by another. The
 	 * init and the legacy migration both write through ClaimedFileWriter,
 	 * which finds the file by its id again and holds it to what was read.
-	 * $fileId is the one the caller read and checked.
+	 * $fileId is the one the caller read and checked. A file on another
+	 * Nextcloud is refused as well: that one sets up its pad.
 	 *
 	 * @throws PadFileNotWritableException
+	 * @throws PadOnFederatedShareException
 	 */
 	public function initializeMissingFrontmatter(string $uid, int $fileId, string $existingContent, ?string $preferredAccessMode = null): bool {
 		$legacyShortcut = $this->padFileService->parseLegacyOwnpadShortcut($existingContent);
@@ -69,6 +72,7 @@ class PadBootstrapService {
 		}
 		$writable = $this->userNodeResolver->resolveUserFileNodeById($uid, $fileId);
 		PadFileNotWritableException::unlessUpdateable($writable);
+		PadOnFederatedShareException::unlessHeldHere($writable);
 		if ($legacyShortcut !== null) {
 			$this->legacyMigrationService->migrate(new CreatedFileClaim($uid, $fileId, $existingContent), $legacyShortcut);
 			return true;

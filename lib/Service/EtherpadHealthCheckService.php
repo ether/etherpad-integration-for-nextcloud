@@ -143,6 +143,7 @@ class EtherpadHealthCheckService {
 			),
 			$this->baseUrlCheck->check($settings->etherpadHost),
 			$this->sessionCookieCheck($settings, $cookieDomain, $nextcloudUrl, $savedRelease),
+			...$this->externalPadsCheck($settings),
 		];
 
 		return new HealthCheckResult(
@@ -156,6 +157,30 @@ class EtherpadHealthCheckService {
 			$cookieDomain,
 			$checks,
 		);
+	}
+
+	/**
+	 * External pads with an empty allowlist are fetched from any public
+	 * HTTPS host (ExternalPadExportFetcher). A warning says so when the
+	 * tested values allow external pads and leave the list empty; there is
+	 * no line otherwise.
+	 *
+	 * @return list<HealthCheckItem>
+	 */
+	private function externalPadsCheck(ValidatedAdminSettings $settings): array {
+		if (!$settings->allowExternalPads || trim($settings->externalPadAllowlist) !== '') {
+			return [];
+		}
+		return [new HealthCheckItem(
+			'external_pads',
+			HealthCheckItem::STATUS_WARNING,
+			// TRANSLATORS: A line of the connection test, at the allowlist of
+			// external pads, worded as the field and its hint are. External
+			// pads are pads on Etherpad servers other than this Nextcloud's own.
+			$this->l10n->t('All public HTTPS hosts trusted for external pads'),
+			$this->l10n->t('The external Etherpad host allowlist is empty, so all public HTTPS hosts are trusted. Add trusted Etherpad hostnames or HTTPS origins.'),
+			field: 'external_pad_allowlist',
+		)];
 	}
 
 	/**

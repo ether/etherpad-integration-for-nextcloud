@@ -16,9 +16,12 @@ use OCA\EtherpadNextcloud\Service\ParsedPadFile;
 use OCA\EtherpadNextcloud\Service\UserNodeResolver;
 use OCA\EtherpadNextcloud\Util\PathNormalizer;
 use OCP\Files\File;
+use OCA\EtherpadNextcloud\Tests\Support\FederatedNodes;
 use PHPUnit\Framework\TestCase;
 
 class PadInitializationServiceTest extends TestCase {
+	use FederatedNodes;
+
 	public function testInitializeByPathResolvesFileAndReadsContent(): void {
 		$file = $this->createMock(File::class);
 		$file->method('getId')->willReturn(42);
@@ -63,6 +66,37 @@ class PadInitializationServiceTest extends TestCase {
 		$this->assertSame(PadInitializationService::STATUS_ALREADY_INITIALIZED, $result->status);
 		$this->assertSame('/Existing.pad', $result->file);
 		$this->assertSame(42, $result->fileId);
+	}
+
+	/** Its text says it is initialised; a row here is not its pad's, so none is asked, and the pad's id and access mode stay empty. */
+	public function testAnInitialisedFileAnotherNextcloudKeepsIsNotAnsweredFromARow(): void {
+		$file = $this->createMock(File::class);
+		$file->method('getId')->willReturn(42);
+		$file->method('getContent')->willReturn('content');
+		$this->putOnAFederatedShare($file);
+		$userNodeResolver = $this->createMock(UserNodeResolver::class);
+		$userNodeResolver->method('resolveUserFileNodeById')->with('alice', 42)->willReturn($file);
+		$userNodeResolver->method('toUserAbsolutePath')->willReturn('/Fed/Shared.pad');
+		$padFileService = $this->createMock(PadFileService::class);
+		$padFileService->method('readPad')->with('content')->willReturn(new ParsedPadFile(
+			frontmatter: [],
+			body: '',
+			padId: 'abc',
+			accessMode: BindingService::ACCESS_PROTECTED,
+			padUrl: '',
+			isExternal: false,
+			snapshotRev: 3,
+		));
+		$bindingService = $this->createMock(BindingService::class);
+		$bindingService->expects($this->never())->method('padOfFile');
+		$bootstrap = $this->createMock(PadBootstrapService::class);
+		$bootstrap->expects($this->never())->method('initializeMissingFrontmatter');
+
+		$result = (new PadInitializationService($padFileService, $this->createMock(PathNormalizer::class), $userNodeResolver, $bootstrap, $bindingService))
+			->initializeById('alice', 42);
+
+		$this->assertSame(PadInitializationService::STATUS_ALREADY_INITIALIZED, $result->status);
+		$this->assertSame(['', ''], [$result->padId, $result->accessMode]);
 	}
 
 	public function testInitializeByIdResolvesFileAndReadsContent(): void {

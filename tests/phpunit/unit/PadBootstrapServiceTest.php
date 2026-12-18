@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\EtherpadNextcloud\Tests\Unit;
 
 use OCA\EtherpadNextcloud\Exception\PadFileNotWritableException;
+use OCA\EtherpadNextcloud\Exception\PadOnFederatedShareException;
 use OCA\EtherpadNextcloud\Exception\MissingFrontmatterException;
 use OCA\EtherpadNextcloud\Exception\UnrecognisedPadContentException;
 use OCA\EtherpadNextcloud\Service\Binding;
@@ -18,12 +19,15 @@ use OCA\EtherpadNextcloud\Service\PadFileService;
 use OCA\EtherpadNextcloud\Service\PadLegacyMigrationService;
 use OCA\EtherpadNextcloud\Service\PadTypePolicy;
 use OCA\EtherpadNextcloud\Service\ProvisionedPadRollback;
+use OCA\EtherpadNextcloud\Tests\Support\FederatedNodes;
 use OCP\Files\File;
 use OCP\Security\ISecureRandom;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 class PadBootstrapServiceTest extends TestCase {
+	use FederatedNodes;
+
 	public function testInitializeMissingFrontmatterCreatesProtectedPadAndWritesDocument(): void {
 		$fileId = 42;
 		$padId = 'g.testgroup$p-abcdefghijklmnopqrst';
@@ -413,6 +417,54 @@ class PadBootstrapServiceTest extends TestCase {
 		$resolver = $this->createMock(UserNodeResolver::class);
 		$resolver->method('resolveUserFileNodeById')->with('bob', 4711)->willReturn($byId);
 		$service = $this->bootstrap($bindingService, $padFileService, $etherpadClient, migration: $migration, nodes: $resolver);
+
+		$this->expectException(PadFileNotWritableException::class);
+		$service->initializeMissingFrontmatter('bob', 4711, $content);
+	}
+
+	/**
+	 * A file on another Nextcloud is refused before anything is made or
+	 * migrated: that Nextcloud sets up its pad.
+	 *
+	 * @param ?array{url:string,pad_id:string} $legacy
+	 */
+	#[\PHPUnit\Framework\Attributes\DataProvider('contentAReaderCannotInitialise')]
+	public function testAFileOnAFederatedShareIsRefusedBeforeAnythingIsMade(string $content, ?array $legacy): void {
+		$bindingService = $this->createMock(BindingService::class);
+		$bindingService->expects($this->never())->method($this->anything());
+		$padFileService = $this->createMock(PadFileService::class);
+		$padFileService->method('parseLegacyOwnpadShortcut')->willReturn($legacy);
+		$etherpadClient = $this->createMock(EtherpadClient::class);
+		$etherpadClient->expects($this->never())->method($this->anything());
+		$migration = $this->createMock(\OCA\EtherpadNextcloud\Service\PadLegacyMigrationService::class);
+		$migration->expects($this->never())->method('migrate');
+		$byId = $this->createMock(File::class);
+		$byId->method('isUpdateable')->willReturn(true);
+		$byId->expects($this->never())->method('putContent');
+		$this->putOnAFederatedShare($byId);
+		$resolver = $this->createMock(UserNodeResolver::class);
+		$resolver->method('resolveUserFileNodeById')->with('bob', 4711)->willReturn($byId);
+		$service = $this->bootstrap($bindingService, $padFileService, $etherpadClient, migration: $migration, nodes: $resolver);
+
+		$this->expectException(PadOnFederatedShareException::class);
+		$service->initializeMissingFrontmatter('bob', 4711, $content);
+	}
+
+	/**
+	 * One who may not write the file is told so first, as anywhere.
+	 *
+	 * @param ?array{url:string,pad_id:string} $legacy
+	 */
+	#[\PHPUnit\Framework\Attributes\DataProvider('contentAReaderCannotInitialise')]
+	public function testAReaderOfAFileOnAFederatedShareIsRefusedAsAReader(string $content, ?array $legacy): void {
+		$padFileService = $this->createMock(PadFileService::class);
+		$padFileService->method('parseLegacyOwnpadShortcut')->willReturn($legacy);
+		$byId = $this->createMock(File::class);
+		$byId->method('isUpdateable')->willReturn(false);
+		$this->putOnAFederatedShare($byId);
+		$resolver = $this->createMock(UserNodeResolver::class);
+		$resolver->method('resolveUserFileNodeById')->with('bob', 4711)->willReturn($byId);
+		$service = $this->bootstrap($this->createMock(BindingService::class), $padFileService, $this->createMock(EtherpadClient::class), nodes: $resolver);
 
 		$this->expectException(PadFileNotWritableException::class);
 		$service->initializeMissingFrontmatter('bob', 4711, $content);

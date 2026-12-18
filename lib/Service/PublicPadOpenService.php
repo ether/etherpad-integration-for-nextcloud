@@ -85,4 +85,14 @@ class PublicPadOpenService {
 
 		return new PublicPadOpenTarget($this->etherpadClient->buildPadUrl($padId), '', '', false);
 	}
+
+	/**
+	 * A pad of the Nextcloud the file is shared from, as the signed-in open
+	 * has it (PadOpenService): a public pad's link for a link that may
+	 * write, the content view otherwise.
+	 */
+	public function openFederated(ParsedPadFile $pad, bool $readOnly): PublicPadOpenTarget {
+		$padUrl = $readOnly ? '' : $this->externalPadExportFetcher->publicPadLink($pad, $this->etherpadClient->getConfiguredOrigin());
+		return new PublicPadOpenTarget($padUrl, $padUrl, '', $padUrl === '');
+	}
 }
