@@ -449,7 +449,7 @@ const component = {
 			try {
 				const content = await loadPadContent(this.contentUrl, { signal: abort?.signal, fallbackMessage: t(APP_ID, 'Could not load the pad content.') })
 				if (!isCurrent()) return
-				// Its server failed this time: what it said before stays.
+				// Its server failed in a way that may pass: what it said before stays.
 				if (content.fromFile && content.retryable && this.contentLoaded && !this.content.fromFile) {
 					this.contentState = 'error'
 					this.contentError = t(APP_ID, 'Could not load the pad content.')
@@ -487,9 +487,9 @@ const component = {
 						this.content.fromFile
 							? createElement('span', { class: 'epnc-pad-doc__toolbar-note' }, this.content.notice)
 							: null,
-						// Not beside the note for what the file saved where its
-						// server is ruled out, nor after a refused request, which
-						// it would only send again.
+						// Not beside the note for what the file saved unless its
+						// server may answer later, nor after a refused request,
+						// which it would only send again.
 						((this.content.fromFile && !this.content.retryable) || this.contentNeedsReload)
 							? null
 							: createElement('button', {

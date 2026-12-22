@@ -185,13 +185,11 @@ class FileCreatedFromTemplateListenerTest extends TestCase {
 		$template->method('getId')->willThrowException(new NotFoundException('gone'));
 		$target = $this->untouchedTarget('New.pad');
 		$this->putOnAFederatedShare($target);
-		$byId = $this->file('New.pad');
-		$byId->expects($this->once())->method('putContent')->with('');
-		$byId->expects($this->never())->method('delete');
 
 		$creation = $this->createMock(PadCreationService::class);
 		$claim = $this->expectCopyClaimFor($creation, $target, $template);
-		$this->writer->method('resolveUnchanged')->with($claim)->willReturn($byId);
+		$this->writer->expects($this->once())->method('write')->with($claim, '');
+		$this->writer->expects($this->never())->method('deleteIfUnchanged');
 		$creation->expects($this->never())->method('materializeTemplateInto');
 		$bootstrap = $this->createMock(PadBootstrapService::class);
 		$bootstrap->expects($this->never())->method('initializeMissingFrontmatter');
@@ -206,33 +204,22 @@ class FileCreatedFromTemplateListenerTest extends TestCase {
 			->handle(new FileCreatedFromTemplateEvent($template, $target, []));
 	}
 
-	/**
-	 * Changed since its copy, as its claim on the template's content tells,
-	 * or not emptied, the file stays and the create fails.
-	 */
+	/** Changed since its copy, as its claim on the template's content tells, the file stays and the create fails. */
 	public function testATemplatesCopyOnAFederatedShareThatIsNotEmptiedFailsTheCreate(): void {
-		$cannotBeWritten = $this->file('New.pad');
-		$cannotBeWritten->expects($this->once())->method('putContent')->with('')->willThrowException(new NotPermittedException('read-only'));
-		foreach (['not emptied' => $cannotBeWritten, 'changed since' => null] as $case => $byId) {
-			$this->writer = $this->createMock(ClaimedFileWriter::class);
-			$template = $this->file('Tpl.pad');
-			$target = $this->untouchedTarget('New.pad');
-			$this->putOnAFederatedShare($target);
-			$creation = $this->createMock(PadCreationService::class);
-			$claim = $this->expectCopyClaimFor($creation, $target, $template);
-			$this->writer->expects($this->once())->method('resolveUnchanged')->with($claim)->willReturn($byId);
-			$this->writer->expects($this->never())->method('deleteIfUnchanged');
-			$logger = $this->createMock(LoggerInterface::class);
-			$logger->expects($this->never())->method('info');
+		$template = $this->file('Tpl.pad');
+		$target = $this->untouchedTarget('New.pad');
+		$this->putOnAFederatedShare($target);
+		$creation = $this->createMock(PadCreationService::class);
+		$claim = $this->expectCopyClaimFor($creation, $target, $template);
+		$changed = new PadFileChangedException('changed');
+		$this->writer->expects($this->once())->method('write')->with($claim, '')->willThrowException($changed);
+		$this->writer->expects($this->never())->method('deleteIfUnchanged');
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->never())->method('info');
 
-			try {
-				$this->buildListener($creation, $this->createMock(PadBootstrapService::class), logger: $logger)
-					->handle(new FileCreatedFromTemplateEvent($template, $target, []));
-				$this->fail($case . ': created');
-			} catch (PadOnFederatedShareException) {
-				$this->addToAssertionCount(1);
-			}
-		}
+		$this->expectExceptionObject($changed);
+		$this->buildListener($creation, $this->createMock(PadBootstrapService::class), logger: $logger)
+			->handle(new FileCreatedFromTemplateEvent($template, $target, []));
 	}
 
 	/** One that cannot be claimed stays too, and its create fails with what went wrong. */
@@ -242,7 +229,7 @@ class FileCreatedFromTemplateListenerTest extends TestCase {
 		$creation = $this->createMock(PadCreationService::class);
 		$creation->method('claimTemplateTarget')->willThrowException(new NotPermittedException('unreadable'));
 		$creation->expects($this->never())->method('materializeTemplateInto');
-		$this->writer->expects($this->never())->method('resolveUnchanged');
+		$this->writer->expects($this->never())->method('write');
 
 		$this->expectExceptionObject(new NotPermittedException('unreadable'));
 		$this->buildListener($creation, $this->createMock(PadBootstrapService::class))
@@ -322,6 +309,8 @@ class FileCreatedFromTemplateListenerTest extends TestCase {
 			->willReturn($this->prepared());
 
 		$target = $this->untouchedTarget('Team pad.pad');
+		// A pad on another server is not the sharing Nextcloud's to keep.
+		$this->putOnAFederatedShare($target);
 		$creation = $this->createMock(PadCreationService::class);
 		$claim = $this->expectClaimFor($creation, $target);
 		$this->writer->expects($this->once())->method('write')->with($claim, 'the document');

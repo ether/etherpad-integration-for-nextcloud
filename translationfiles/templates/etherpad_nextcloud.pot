@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Nextcloud 3.14159\n"
 "Report-Msgid-Bugs-To: translations\\@example.com\n"
-"POT-Creation-Date: 2026-12-17 11:53+0100\n"
+"POT-Creation-Date: 2026-12-22 14:36+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -905,13 +905,13 @@ msgstr ""
 msgid "API key accepted"
 msgstr ""
 
-#. TRANSLATORS: A line of the connection test, at the allowlist of
-#. external pads, worded as the field and its hint are. External
-#. pads are pads on Etherpad servers other than this Nextcloud's own.
-#: lib/Service/EtherpadHealthCheckService.php:180
+#: lib/Service/EtherpadHealthCheckService.php:177
 msgid "All public HTTPS hosts trusted for external pads"
 msgstr ""
 
+#. TRANSLATORS: A line of the connection test, at the allowlist of
+#. external pads, worded as the field and its hint are. External
+#. pads are pads on Etherpad servers other than this Nextcloud's own.
 #: lib/Service/EtherpadHealthCheckService.php:181
 msgid ""
 "The external Etherpad host allowlist is empty, so all public HTTPS hosts are "

@@ -209,8 +209,9 @@ same way and reach the same two answers.
 - **Protected pads are rendered by this app**, and no Etherpad session is
   created at all. The content is fetched fresh on every open, over the
   Etherpad API for own pads and over the public HTML export for pads on
-  other servers – the stored `.pad` snapshot is not a fallback, and a
-  failed fetch shows an error with a retry rather than an older text.
+  other servers – the stored `.pad` snapshot is no fallback, save for a
+  file shared from another Nextcloud ([api-reference.md](api-reference.md)),
+  and a failed fetch shows an error with a retry rather than an older text.
   - Only a small tag whitelist survives (`p`, lists, headings, basic inline
     formatting, block/code tags, and `a`); dangerous tags are stripped, on
     the server and again in the browser.
@@ -274,7 +275,7 @@ Both open paths map Nextcloud share permissions the same way –
 `PublicViewerController` for links, `PadOpenService` and
 `PadMetadataService` for authenticated users:
 
-- protected share without update permission -> this app's read-only view, its content fetched on every open and refresh, no Etherpad cookie
+- protected share without update permission -> this app's read-only view, its content fetched on every open and refresh (for a file shared from another Nextcloud, what the file saved), no Etherpad cookie
 - public pad share without update permission -> Etherpad read-only URL
 - share with update permission -> Etherpad editable
 

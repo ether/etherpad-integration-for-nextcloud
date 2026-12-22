@@ -170,7 +170,7 @@ import { fetchJsonWithTimeout as fetchJson, isLoggedOut, isPreconditionFailed, i
 			const unanswered = isUnanswered(error)
 			const message = refusalMessage(error)
 				?? (!unanswered && error instanceof Error && error.message ? error.message : failedMessage)
-			// Refused, even if the body then broke off: nothing was made.
+			// Refused, even if the body then broke off: no pad was made.
 			if (status !== null && status >= 400 && status < 500) {
 				failCreate(status === 409 ? 'conflict' : 'server', message, status, error)
 				return

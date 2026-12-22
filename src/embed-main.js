@@ -233,7 +233,7 @@ import { assertOpenPayload, contentUrlFrom, contentViewFrom, isMissingBindingErr
 			}
 			const content = await loadPadContent(contentUrl, { fallbackMessage: contentErrorText })
 			if (!isCurrent()) return
-			// Its server failed this time: what it said before stays.
+			// Its server failed in a way that may pass: what it said before stays.
 			if (content.fromFile && content.retryable && view.live) {
 				renderContentError(view, contentUrl, contentErrorText)
 				return
@@ -241,7 +241,7 @@ import { assertOpenPayload, contentUrlFrom, contentViewFrom, isMissingBindingErr
 			view.loaded = true
 			view.live = !content.fromFile
 			// What the file saved: the note takes the place of a refresh
-			// where its server is ruled out.
+			// unless its server may answer later.
 			if (toolbarNote instanceof HTMLElement && refresh instanceof HTMLButtonElement) {
 				toolbarNote.textContent = content.notice
 				toolbarNote.hidden = !content.fromFile

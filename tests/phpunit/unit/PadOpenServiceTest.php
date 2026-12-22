@@ -245,7 +245,9 @@ class PadOpenServiceTest extends TestCase {
 		$this->assertTrue($editor->isExternal);
 		$this->assertFalse($editor->isReadOnlyView);
 		$this->assertFalse($editor->mayWrite);
+		$this->assertSame(138, $editor->fileId);
 		$this->assertSame($link, $editor->url());
+		$this->assertSame($link, $editor->padUrl());
 		$this->assertSame($link, $editor->originalPadUrl());
 		$this->assertSame('', $editor->cookieHeader());
 		$this->assertSame('abc', $editor->answeredPadId());

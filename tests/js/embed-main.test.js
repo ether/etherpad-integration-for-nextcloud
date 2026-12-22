@@ -271,14 +271,16 @@ describe('embed-main', () => {
 		expect(document.querySelector('button.epnc-pad-doc__refresh').hidden).toBe(false)
 	})
 
-	it('offers no refresh for content the file saved', async () => {
+	/** Beside what the file saved, a refresh only where its server may answer later. */
+	it.each([false, true])('shows the refresh beside content the file saved exactly when retryable (%s)', async (retryable) => {
 		fetch.mockResolvedValueOnce(jsonResponse({ url: '', is_readonly_view: true, content_url: '/api/content/42', sync_url: '' }))
-		loadPadContent.mockResolvedValueOnce({ html: '<p>saved</p>', isEmpty: false, fromFile: true, notice: 'Saved in the file.' })
+		loadPadContent.mockResolvedValueOnce({ html: '<p>saved</p>', isEmpty: false, fromFile: true, notice: 'Saved in the file.', retryable })
 
 		await importEmbed()
 		await flushAsyncWork()
 
-		expect(document.querySelector('button.epnc-pad-doc__refresh').hidden).toBe(true)
+		expect(document.body.textContent).toContain('saved')
+		expect(document.querySelector('button.epnc-pad-doc__refresh').hidden).toBe(!retryable)
 		expect(document.querySelector('.epnc-pad-doc__toolbar-note').hidden).toBe(false)
 		expect(document.querySelector('.epnc-pad-doc__toolbar-note').textContent).toBe('Saved in the file.')
 	})
@@ -303,16 +305,21 @@ describe('embed-main', () => {
 		expect(document.querySelector('.epnc-pad-doc__toolbar-note').hidden).toBe(true)
 	})
 
-	it('keeps the refresh beside what the file saved when the server failed on the first load', async () => {
+	it('drops the note when a refresh of what the file saved gets the live content', async () => {
 		fetch.mockResolvedValueOnce(jsonResponse({ url: '', is_readonly_view: true, content_url: '/api/content/42', sync_url: '' }))
 		loadPadContent.mockResolvedValueOnce({ html: '<p>saved</p>', isEmpty: false, fromFile: true, notice: 'Saved in the file.', retryable: true })
 
 		await importEmbed()
 		await flushAsyncWork()
 
-		expect(document.body.textContent).toContain('saved')
+		loadPadContent.mockResolvedValueOnce({ html: '<p>now</p>', isEmpty: false, fromFile: false, notice: '', retryable: false })
+		document.querySelector('button.epnc-pad-doc__refresh').click()
+		await flushAsyncWork()
+
+		expect(document.body.textContent).toContain('now')
+		expect(document.body.textContent).not.toContain('saved')
+		expect(document.querySelector('.epnc-pad-doc__toolbar-note').hidden).toBe(true)
 		expect(document.querySelector('button.epnc-pad-doc__refresh').hidden).toBe(false)
-		expect(document.querySelector('.epnc-pad-doc__toolbar-note').hidden).toBe(false)
 	})
 
 	it('says so when the pad loaded and is empty', async () => {
@@ -938,6 +945,23 @@ describe('embed-main', () => {
 			shown[0]?.click()
 			expect(reload).toHaveBeenCalledTimes(reloads)
 			reload.mockRestore()
+		})
+
+		it('keeps the note and hides the refresh when a refresh of what the file saved is refused', async () => {
+			fetch.mockResolvedValueOnce(jsonResponse({ url: '', is_readonly_view: true, content_url: '/api/content/42', sync_url: '' }))
+			loadPadContent.mockResolvedValueOnce({ html: '<p>saved</p>', isEmpty: false, fromFile: true, notice: 'Saved in the file.', retryable: true })
+
+			await importEmbed()
+			await flushAsyncWork()
+			loadPadContent.mockRejectedValueOnce(Object.assign(new Error('Nextcloud\'s English'), { status }))
+			document.querySelector('button.epnc-pad-doc__refresh').click()
+			await flushAsyncWork()
+
+			const toolbar = document.querySelector('.epnc-pad-doc__toolbar')
+			expect(document.body.textContent).toContain('saved')
+			expect(document.querySelector('.epnc-pad-doc__toolbar-note').hidden).toBe(false)
+			expect(document.querySelector('button.epnc-pad-doc__refresh').hidden).toBe(true)
+			expect([...toolbar.querySelectorAll('button')].filter((button) => !button.hidden).map((button) => button.textContent)).toEqual(reloads ? [RELOAD] : [])
 		})
 
 		it('offers no second recovery when the recovery is refused', async () => {

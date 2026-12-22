@@ -206,8 +206,23 @@ class PadControllerErrorMapperTest extends TestCase {
 			);
 
 			$this->assertSame([Http::STATUS_BAD_REQUEST, str_replace('{status}', '502', $german[$sentence])], [$response->getStatus(), $response->getData()['message']], $reason);
-			// Only a server that did not answer may answer the next try.
-			$this->assertSame($reason === ExternalPadException::UNREACHABLE, $response->getData()['retryable'] ?? false, $reason);
+			// What may pass: no answer, a name that did not resolve, and an
+			// HTTP error by its status, a 502 here.
+			$this->assertSame(
+				in_array($reason, [ExternalPadException::UNREACHABLE, ExternalPadException::UNRESOLVED, ExternalPadException::HTTP_ERROR], true),
+				$response->getData()['retryable'] ?? false,
+				$reason,
+			);
+		}
+
+		// Too many requests and a server error may pass; any other status stays.
+		foreach ([403 => false, 429 => true, 499 => false, 500 => true, 503 => true] as $status => $retryable) {
+			$e = new ExternalPadHttpErrorException('internal wording', $status);
+			$response = $this->buildMapper(l10n: $l10n)->run(
+				static fn (): array => throw $e,
+				static fn (array $result): DataResponse => new DataResponse($result),
+			);
+			$this->assertSame($retryable, $response->getData()['retryable'] ?? false, (string)$status);
 		}
 	}
 

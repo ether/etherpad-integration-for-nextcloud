@@ -63,15 +63,14 @@ enum ApiErrorCode: string {
 	 * The same request may succeed later: a file locked for a moment, this
 	 * instance's Etherpad not reachable, a file's row another request made
 	 * first - the next open finds the winner's pad -, a pad on another
-	 * server that did not answer. Not one whose certificate this instance
-	 * does not trust, nor any other answer from it: those stay as they are.
-	 * The one place that says so, for both mappers.
+	 * server, as ExternalPadException::mayWorkLater() decides. The one
+	 * place that says so, for both mappers.
 	 */
 	public static function retryable(\Throwable $e): bool {
 		return $e instanceof LockedException
 			|| $e instanceof BindingNotCreatedException
 			|| EtherpadClientException::isEtherpadUnreachable($e)
-			|| ($e instanceof ExternalPadException && $e->reason() === ExternalPadException::UNREACHABLE);
+			|| ($e instanceof ExternalPadException && $e->mayWorkLater());
 	}
 
 	/**

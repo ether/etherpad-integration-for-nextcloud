@@ -495,6 +495,8 @@ class PadSyncServiceTest extends TestCase {
 		$file->method('isUpdateable')->willReturn(false);
 		$file->method('getName')->willReturn('Notes.pad');
 		$file->expects($this->never())->method('getContent');
+		// On a share from another Nextcloud too: 403 before 409.
+		$this->putOnAFederatedShare($file);
 		$userNodeResolver = $this->createMock(UserNodeResolver::class);
 		$userNodeResolver->method('resolveUserFileNodeById')->willReturn($file);
 		$userNodeResolver->method('toUserAbsolutePath')->willReturn('/Notes.pad');

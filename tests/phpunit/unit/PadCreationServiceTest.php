@@ -522,6 +522,8 @@ class PadCreationServiceTest extends TestCase {
 		$fileNode->method('getContent')->willReturn('');
 		$fileNode->method('getId')->willReturn(321);
 		$fileNode->expects($this->once())->method('putContent')->with('external-frontmatter');
+		// A pad on another server is not the sharing Nextcloud's to keep.
+		$this->putOnAFederatedShare($fileNode);
 
 		$padPaths = $this->createMock(PathNormalizer::class);
 		$padPaths->method('normalizeCreatePath')->with('/External')->willReturn('/External.pad');

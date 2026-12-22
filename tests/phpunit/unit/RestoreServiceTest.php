@@ -1609,6 +1609,8 @@ class RestoreServiceTest extends TestCase {
 		$file->method('getName')->willReturn('Shared.pad');
 		$file->method('isUpdateable')->willReturn(false);
 		$file->expects($this->never())->method('putContent');
+		// On a share from another Nextcloud too: 403 before 409.
+		$this->putOnAFederatedShare($file);
 
 		$this->expectException(PadFileNotWritableException::class);
 		$this->restoreService(bindings: $bindingService, etherpad: $etherpadClient)->recoverFromSnapshot($file);
@@ -1636,18 +1638,6 @@ class RestoreServiceTest extends TestCase {
 		$this->assertSame(['status' => 'skipped', 'reason' => 'on_federated_share'], $service->restore($file));
 		$this->expectException(PadOnFederatedShareException::class);
 		$service->recoverFromSnapshot($file);
-	}
-
-	/** One who may not write the file is told so first, as anywhere. */
-	public function testAReaderOfAFileOnAFederatedShareIsRefusedAsAReader(): void {
-		$file = $this->createMock(File::class);
-		$file->method('getId')->willReturn(705);
-		$file->method('getName')->willReturn('Shared.pad');
-		$file->method('isUpdateable')->willReturn(false);
-		$this->putOnAFederatedShare($file);
-
-		$this->expectException(PadFileNotWritableException::class);
-		$this->restoreService()->recoverFromSnapshot($file);
 	}
 
 	public function testRecoverFromSnapshotRejectsNonPadFile(): void {

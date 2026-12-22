@@ -64,8 +64,7 @@ class PadInitializationService {
 		try {
 			$pad = $this->padFileService->readPad($content);
 			// The row says which pad it is, as for the metadata; only a pad on
-			// another server, with no row, has its text to go by. A file
-			// another Nextcloud keeps has no row here that is its pad's.
+			// another server, with no row, has its text to go by.
 			$binding = FederatedShare::holds($file) ? null : $this->bindingService->padOfFile($fileId);
 			$named = $pad->isExternal ? $pad : null;
 			return new PadInitializationResult(

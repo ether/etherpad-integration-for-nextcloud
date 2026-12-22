@@ -73,7 +73,7 @@ class PadSessionController extends AbstractPadController {
 	}
 
 	/**
-	 * The current pad content for this app's read-only view.
+	 * The pad's content for this app's read-only view.
 	 *
 	 * Its own endpoint rather than a field on the open: the viewer retries
 	 * with it, and every retry has to pass the access checks again.

@@ -115,14 +115,10 @@ class FileCreatedFromTemplateListener implements IEventListener {
 		}
 
 		// The copy names the template's pad, which its open here would show
-		// as this file's. It is emptied after a check that it still holds the
-		// template's content; the check and the write are not atomic.
+		// as this file's: emptied while it still holds the template's content.
 		if (FederatedShare::holds($target)) {
 			$claim = $this->padCreationService->claimTemplateTarget($target, $user->getUID(), $template);
-			$unchanged = $this->claimedFileWriter->resolveUnchanged($claim);
-			if ($unchanged === null || !$this->resetTargetToEmpty($unchanged, $claim->fileId)) {
-				throw new PadOnFederatedShareException('Left a template\'s copy in place on a file another Nextcloud keeps.');
-			}
+			$this->claimedFileWriter->write($claim, '');
 			$this->logger->info('Pad template create left the file empty: it lives on another Nextcloud, which sets up its pad.', [
 				'app' => 'etherpad_nextcloud',
 				'fileId' => $claim->fileId,

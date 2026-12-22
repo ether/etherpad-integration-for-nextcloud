@@ -414,6 +414,8 @@ class PadBootstrapServiceTest extends TestCase {
 		$byId = $this->createMock(File::class);
 		$byId->method('isUpdateable')->willReturn(false);
 		$byId->expects($this->never())->method('putContent');
+		// On a share from another Nextcloud too: 403 before 409.
+		$this->putOnAFederatedShare($byId);
 		$resolver = $this->createMock(UserNodeResolver::class);
 		$resolver->method('resolveUserFileNodeById')->with('bob', 4711)->willReturn($byId);
 		$service = $this->bootstrap($bindingService, $padFileService, $etherpadClient, migration: $migration, nodes: $resolver);
@@ -447,26 +449,6 @@ class PadBootstrapServiceTest extends TestCase {
 		$service = $this->bootstrap($bindingService, $padFileService, $etherpadClient, migration: $migration, nodes: $resolver);
 
 		$this->expectException(PadOnFederatedShareException::class);
-		$service->initializeMissingFrontmatter('bob', 4711, $content);
-	}
-
-	/**
-	 * One who may not write the file is told so first, as anywhere.
-	 *
-	 * @param ?array{url:string,pad_id:string} $legacy
-	 */
-	#[\PHPUnit\Framework\Attributes\DataProvider('contentAReaderCannotInitialise')]
-	public function testAReaderOfAFileOnAFederatedShareIsRefusedAsAReader(string $content, ?array $legacy): void {
-		$padFileService = $this->createMock(PadFileService::class);
-		$padFileService->method('parseLegacyOwnpadShortcut')->willReturn($legacy);
-		$byId = $this->createMock(File::class);
-		$byId->method('isUpdateable')->willReturn(false);
-		$this->putOnAFederatedShare($byId);
-		$resolver = $this->createMock(UserNodeResolver::class);
-		$resolver->method('resolveUserFileNodeById')->with('bob', 4711)->willReturn($byId);
-		$service = $this->bootstrap($this->createMock(BindingService::class), $padFileService, $this->createMock(EtherpadClient::class), nodes: $resolver);
-
-		$this->expectException(PadFileNotWritableException::class);
 		$service->initializeMissingFrontmatter('bob', 4711, $content);
 	}
 

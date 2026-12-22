@@ -28,9 +28,8 @@ class LivePadHtml {
 		/** What the `.pad` file saved, not what the pad says now. */
 		public readonly bool $fromFile = false,
 		/**
-		 * From the file only because the pad's server failed this time, not
-		 * because the settings or its address rule it out: asked again, it
-		 * may answer.
+		 * From the file only because the pad's server failed in a way that
+		 * may pass: ExternalPadException::mayWorkLater().
 		 */
 		public readonly bool $retryable = false,
 	) {

@@ -31,7 +31,7 @@ final class FederatedShare {
 	 * counts as kept there.
 	 */
 	public static function keepsPad(Node $node, ?ParsedPadFile $pad = null): bool {
-		return !($pad?->isExternal ?? false) && self::holds($node);
+		return !$pad?->isExternal && self::holds($node);
 	}
 
 	public static function holds(Node $node): bool {

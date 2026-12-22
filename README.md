@@ -262,8 +262,13 @@ existing name asks for confirmation because the previous file is gone for good.
   otherwise as the file last saved it. For a public pad with a usable address
   on an Etherpad server other than this one's, users who may edit the file get
   an "Edit pad" button, which opens it in a new tab. A protected pad can only
-  be read there, and new pads cannot be created in a federated folder. The app
-  must be enabled on both servers.
+  be read there, and new pads on this server's Etherpad cannot be created in a
+  federated folder. The app must be enabled on both servers.
+- A copy made in a federated folder names the same pad as its original: its
+  "Edit pad" edits the original's pad until the copy is opened on the sharing
+  server and made a pad of its own there. Close a pad before you move its file into a
+  federated folder: from there it no longer saves into the file, and what is
+  written in it after the move stays in the pad only.
 
 ### Sync
 

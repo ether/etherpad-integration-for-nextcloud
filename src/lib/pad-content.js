@@ -9,7 +9,7 @@ import { sanitizeSnapshotHtml } from './sanitize-html.js'
 const CONTENT_TIMEOUT_MS = 25000
 
 /**
- * Loads the current pad content for a read-only view.
+ * Loads the pad's content for a read-only view.
  *
  * @param {string} contentUrl endpoint from the open response
  * @param {{signal?: AbortSignal, fallbackMessage?: string}} options
