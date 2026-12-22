@@ -650,28 +650,20 @@ export const createPublicReadShare = async (relativePath: string): Promise<{ tok
 	createPublicShare(relativePath, SHARE_PERMISSION_READ)
 
 /**
- * Create a user-to-user share (`shareType=0`) granting `shareWith` the
- * given permissions on the file at `relativePath` — the shared
- * implementation behind the read and write helpers below. Returns the OCS
- * share id so callers can revoke through `deleteShareById`.
+ * Create a share through the OCS share API, as the E2E account or as `as`,
+ * and return its id; `what` names it in an error.
+ *
+ * A file created moments ago is visible over WebDAV — the spec may have
+ * read its file id already — but the share API can still answer 404 for
+ * the same path. Seen on a Nextcloud 31 CI runner, never on a local stack,
+ * which is what a propagation race looks like. Retry that one status;
+ * anything else is a real answer and is raised as-is.
  */
-export const createUserShare = async (
-	relativePath: string,
-	shareWith: string,
-	permissions: number = SHARE_PERMISSION_READ,
+const createShare = async (
+	body: URLSearchParams,
+	what: string,
 	as: { uid: string, password: string } | null = null,
-): Promise<{ id: string }> => {
-	const body = new URLSearchParams()
-	body.set('path', '/' + relativePath.replace(/^\/+/, ''))
-	body.set('shareType', '0')
-	body.set('shareWith', shareWith)
-	body.set('permissions', String(permissions))
-
-	// A pad created through the UI moments ago is visible over WebDAV — the
-	// spec has already read its file id — but the share API can still answer
-	// 404 for the same path. Seen on a Nextcloud 31 CI runner, never on a
-	// local stack, which is what a propagation race looks like. Retry that
-	// one status; anything else is a real answer and is raised as-is.
+): Promise<string> => {
 	let payload: {
 		ocs?: { meta?: { statuscode?: number, message?: string }, data?: { id?: string | number } }
 	} = {}
@@ -695,13 +687,33 @@ export const createUserShare = async (
 	}
 	const statusCode = Number(payload?.ocs?.meta?.statuscode ?? 0)
 	if (!res.ok || statusCode < 100 || statusCode >= 300) {
-		throw new Error(`OCS user-share create failed with HTTP ${res.status} / OCS ${statusCode}: ${payload?.ocs?.meta?.message || 'unknown error'}`)
+		throw new Error(`OCS ${what} failed with HTTP ${res.status} / OCS ${statusCode}: ${payload?.ocs?.meta?.message || 'unknown error'}`)
 	}
 	const id = String(payload?.ocs?.data?.id ?? '')
 	if (id === '') {
-		throw new Error('OCS user-share create response did not include an id.')
+		throw new Error(`OCS ${what} response did not include an id.`)
 	}
-	return { id }
+	return id
+}
+
+/**
+ * Create a user-to-user share (`shareType=0`) granting `shareWith` the
+ * given permissions on the file at `relativePath` — the shared
+ * implementation behind the read and write helpers below. Returns the OCS
+ * share id so callers can revoke through `deleteShareById`.
+ */
+export const createUserShare = async (
+	relativePath: string,
+	shareWith: string,
+	permissions: number = SHARE_PERMISSION_READ,
+	as: { uid: string, password: string } | null = null,
+): Promise<{ id: string }> => {
+	const body = new URLSearchParams()
+	body.set('path', '/' + relativePath.replace(/^\/+/, ''))
+	body.set('shareType', '0')
+	body.set('shareWith', shareWith)
+	body.set('permissions', String(permissions))
+	return { id: await createShare(body, 'user-share create', as) }
 }
 
 /**
@@ -747,21 +759,13 @@ export const createFederatedShareWithSecondary = async (relativePath: string): P
 	const recipient = `Basic ${Buffer.from(`${user}:${password}`).toString('base64')}`
 
 	const folder = '/' + relativePath.replace(/^\/+|\/+$/g, '')
-	const shared = await ocs<{ id?: string | number }>('shares', {
-		method: 'POST',
-		headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
-		body: new URLSearchParams({
-			path: folder,
-			shareType: '6',
-			shareWith: `${user}@${E2E.baseURL.replace(/^https?:\/\//, '')}`,
-			// Read, update, create, delete: the recipient may write.
-			permissions: '15',
-		}),
-	}, basicAuthHeader(), 'federated share create')
-	const id = String(shared?.id ?? '')
-	if (id === '') {
-		throw new Error('OCS federated share create response did not include an id.')
-	}
+	const id = await createShare(new URLSearchParams({
+		path: folder,
+		shareType: '6',
+		shareWith: `${user}@${E2E.baseURL.replace(/^https?:\/\//, '')}`,
+		// Read, update, create, delete: the recipient may write.
+		permissions: '15',
+	}), 'federated share create')
 
 	// Offered under the shared folder's name.
 	const name = '/' + folder.split('/').pop()
