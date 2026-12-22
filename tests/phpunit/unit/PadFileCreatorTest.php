@@ -133,18 +133,17 @@ class PadFileCreatorTest extends TestCase {
 	}
 
 	/**
-	 * A mount that cannot be reached is no verdict on where the folder
-	 * lives, as it is none on the name: the create goes on, and newFile()
-	 * decides.
+	 * A folder that cannot say where it lives makes no file: newFile()
+	 * would judge the name, not whose pad it is.
 	 */
-	public function testCarriesOnWhenTheFolderCannotSayWhereItLives(): void {
-		$file = $this->emptyFile();
+	public function testStopsWhenTheFolderCannotSayWhereItLives(): void {
 		$folder = $this->creatableFolder();
 		$folder->method('getStorage')->willThrowException(new StorageNotAvailableException('mount is down'));
-		$folder->method('nodeExists')->willReturn(false);
-		$folder->expects($this->once())->method('newFile')->willReturn($file);
+		$folder->expects($this->never())->method('nodeExists');
+		$folder->expects($this->never())->method('newFile');
 
-		$this->assertSame($file, $this->buildCreator()->createUserFileInFolder($folder, 'Pad.pad'));
+		$this->expectException(StorageNotAvailableException::class);
+		$this->buildCreator()->createUserFileInFolder($folder, 'Pad.pad');
 	}
 
 	/**

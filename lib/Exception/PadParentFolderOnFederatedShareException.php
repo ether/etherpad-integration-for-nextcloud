@@ -11,24 +11,17 @@ namespace OCA\EtherpadNextcloud\Exception;
 
 use OCA\EtherpadNextcloud\Util\FederatedShare;
 use OCP\Files\Folder;
-use OCP\Files\StorageNotAvailableException;
 
 /**
  * The folder a `.pad` is to be made in lives on another Nextcloud
  * (FederatedShare), which makes the pads of its files. Asked before the
- * file is made, so a refused create leaves none.
+ * file is made, so a refused create leaves none. A storage that cannot
+ * answer stops the create: newFile() may judge a name, not whose pad it is.
  */
 class PadParentFolderOnFederatedShareException extends PadOnFederatedShareException {
 	/** Refuses $folder a new file for a pad of this instance's. */
 	public static function unlessPadsMadeHere(Folder $folder): void {
-		try {
-			$federated = FederatedShare::holds($folder);
-		} catch (StorageNotAvailableException) {
-			// No verdict on an unreachable mount, as none on the name
-			// (PadFileCreator): the create goes on, and newFile() decides.
-			return;
-		}
-		if ($federated) {
+		if (FederatedShare::holds($folder)) {
 			throw new self('The folder lives on another Nextcloud, which makes its pads.');
 		}
 	}
