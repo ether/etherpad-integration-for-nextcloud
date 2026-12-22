@@ -235,6 +235,10 @@ Each `specs/*.spec.ts` covers one flow:
   folders.
 - **pad-user-share** — user-to-user share grants access, revoke removes
   it (NC boundary; Etherpad's own session-cookie window is out of scope).
+- **pad-federated-share** — a folder shared from another Nextcloud, made
+  by sharing with the instance's own second account: the receiving side
+  shows what the file saved, with its note and nothing to sync, and
+  refuses a sync and a new pad with 409. Needs the Etherpad API.
 - **pad-ownership-boundary** — cross-user `open-by-id` is rejected.
 - **pad-app-limited-to-groups** — with the app limited to a group, a user
   outside it gets no "New pad" entry, a template create provisions no pad,
