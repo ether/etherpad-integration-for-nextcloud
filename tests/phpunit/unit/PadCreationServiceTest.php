@@ -7,8 +7,8 @@ namespace OCA\EtherpadNextcloud\Tests\Unit;
 use OCA\EtherpadNextcloud\Exception\BindingException;
 use OCA\EtherpadNextcloud\Exception\EtherpadClientException;
 use OCA\EtherpadNextcloud\Exception\PadFileChangedException;
-use OCA\EtherpadNextcloud\Exception\PadOnFederatedShareException;
 use OCA\EtherpadNextcloud\Exception\PadParentFolderNotWritableException;
+use OCA\EtherpadNextcloud\Exception\PadParentFolderOnFederatedShareException;
 use OCA\EtherpadNextcloud\Exception\PadTypeDisabledException;
 use OCA\EtherpadNextcloud\Service\Binding;
 use OCA\EtherpadNextcloud\Service\BindingService;
@@ -28,29 +28,26 @@ use OCA\EtherpadNextcloud\Service\UserNodeResolver;
 use OCA\EtherpadNextcloud\Util\PathNormalizer;
 use OCP\Files\File;
 use OCP\Files\Folder;
-use OCA\EtherpadNextcloud\Tests\Support\FederatedNodes;
 use OCA\EtherpadNextcloud\Tests\Support\FixedClock;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 class PadCreationServiceTest extends TestCase {
-	use FederatedNodes;
-
-	/** Refused before the claim: the rollback deletes only a claimed file, so this one stays. */
-	public function testACreateOnAFederatedShareMakesNoPadAndLeavesItsFile(): void {
+	/**
+	 * The creator is asked for a file of a pad of this instance's, which it
+	 * refuses in a folder whose pads another Nextcloud makes: before the
+	 * file is there, so nothing is made and nothing is taken back.
+	 */
+	public function testACreateWhereAnotherNextcloudMakesThePadsMakesNothing(): void {
 		foreach (['blank', 'template', 'in a folder'] as $case) {
-			$newFile = $this->createMock(File::class);
-			$newFile->method('getId')->willReturn(123);
-			$newFile->expects($this->never())->method('putContent');
-			$newFile->expects($this->never())->method('delete');
-			$this->putOnAFederatedShare($newFile);
 			$padPaths = $this->createMock(PathNormalizer::class);
 			$padPaths->method('normalizeCreatePath')->willReturn('/Fed/Test.pad');
 			$padPaths->method('normalizeCreateFileName')->willReturn('Test.pad');
 			$parent = $this->createMock(Folder::class);
+			$refused = new PadParentFolderOnFederatedShareException('elsewhere');
 			$fileCreator = $this->createMock(PadFileCreator::class);
-			$fileCreator->method('createUserFile')->with('alice', '/Fed/Test.pad')->willReturn($newFile);
-			$fileCreator->method('createUserFileInFolder')->with($parent, 'Test.pad')->willReturn($newFile);
+			$fileCreator->method('createUserFile')->with('alice', '/Fed/Test.pad', false)->willThrowException($refused);
+			$fileCreator->method('createUserFileInFolder')->with($parent, 'Test.pad', false)->willThrowException($refused);
 			$template = $this->createMock(File::class);
 			$template->expects($this->never())->method('getContent');
 			$resolver = $this->createMock(UserNodeResolver::class);
@@ -71,8 +68,8 @@ class PadCreationServiceTest extends TestCase {
 					'in a folder' => $service->createInParent('alice', 99, 'Test', BindingService::ACCESS_PUBLIC),
 				};
 				$this->fail($case . ': created');
-			} catch (PadOnFederatedShareException) {
-				$this->addToAssertionCount(1);
+			} catch (PadParentFolderOnFederatedShareException $e) {
+				$this->assertSame($refused, $e, $case);
 			}
 		}
 	}
@@ -522,13 +519,13 @@ class PadCreationServiceTest extends TestCase {
 		$fileNode->method('getContent')->willReturn('');
 		$fileNode->method('getId')->willReturn(321);
 		$fileNode->expects($this->once())->method('putContent')->with('external-frontmatter');
-		// A pad on another server is not the sharing Nextcloud's to keep.
-		$this->putOnAFederatedShare($fileNode);
 
 		$padPaths = $this->createMock(PathNormalizer::class);
 		$padPaths->method('normalizeCreatePath')->with('/External')->willReturn('/External.pad');
 		$fileCreator = $this->createMock(PadFileCreator::class);
-		$fileCreator->method('createUserFile')->with('alice', '/External.pad')->willReturn($fileNode);
+		// A pad on another server is not the sharing Nextcloud's to keep:
+		// a folder it shares takes the file too.
+		$fileCreator->method('createUserFile')->with('alice', '/External.pad', true)->willReturn($fileNode);
 		$fetcher = $this->createMock(ExternalPadExportFetcher::class);
 		$fetcher->method('normalizeAndFetchExternalPublicPadTextOrEmpty')
 			->with('https://pad.remote.test/p/RemotePad')

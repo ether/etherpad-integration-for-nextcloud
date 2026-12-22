@@ -104,7 +104,7 @@ Every way a `.pad` file comes to name a pad - with a binding row unless the pad 
 
 Every cleanup is best-effort, and keeps what it cannot account for: a file whose content is not what the create wrote, or cannot be read; a pad a row may still name, where the binding table does not answer or the row is no longer the create's; a pad or group whose removal Etherpad does not confirm - each with a line in the log. A pad left over is only wasted; one taken on a guess may be somebody's. A template event without a user empties its file as handed over, as without a user it cannot be found again by its id. A file whose id cannot be read stays as it is, and its create fails.
 
-In a folder shared from another Nextcloud (`FederatedShare`) only the external ways name a pad here, as that Nextcloud keeps the folder's pads: the blank create, the first open and `recover-from-snapshot` answer `409` before a pad is made, a restore from the trash makes none, the picker's blank entry and type tiles leave the file empty, and a template's copy is emptied.
+In a folder shared from another Nextcloud (`FederatedShare`) only the external ways name a pad here, as that Nextcloud keeps the folder's pads: the blank create and the create from a template answer `409` before their file is made (`PadFileCreator`), the first open and `recover-from-snapshot` before a pad is made, a restore from the trash makes none, the picker's blank entry and type tiles leave the file empty, and a template's copy is emptied.
 
 A create refuses a pad type the admin switched off (`PadTypePolicy`); a template, a blank entry and a first open fall back to the other type. The check sits in those paths rather than in `PadBootstrapService::provisionPadId()`, which also serves existing files.
 
@@ -182,7 +182,7 @@ Primary flow (minimal blank create launcher page):
    - `epnc:create-succeeded` — payload `{embed_url, file_id, pad_id, access_mode}`. Fires once on the success path, immediately before the iframe self-redirects to the embed-open URL.
    - `epnc:create-failed` — payload `{reason, status, message, code, retryable}`. Fires on any error while embedded; a top-level page has no host to tell and only shows the error. `reason` is one of:
      - `'invalid'`: client-side validation failed; nothing was sent.
-     - `'conflict'`: a `409`: a name taken, a file that changed while its pad was set up (`code` `pad_file_changed`), or a folder shared from another Nextcloud. The last keeps the new file, empty, and like a name taken it has no `code`: a host that tries another name leaves one such file each time.
+     - `'conflict'`: a `409`: a name taken, which has no `code`, a file that changed while its pad was set up (`code` `pad_file_changed`), or a folder shared from another Nextcloud (`code` `on_federated_share`), refused before a file is made.
      - `'server'`: refused with any other 4xx, by this app or by a proxy before it, so nothing was created; or failed by this app with a 5xx of its own, which it rolls back as far as it can; or a success the page cannot use: the pad exists, and `status` is `null`.
      - `'network'`: no answer from this app (see "Errors of the API"), so the pad may have been created anyway. `status` carries what came, if anything, and the message says to look in the folder before trying again.
 

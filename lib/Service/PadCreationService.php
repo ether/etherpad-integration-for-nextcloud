@@ -11,7 +11,6 @@ namespace OCA\EtherpadNextcloud\Service;
 
 use OCA\EtherpadNextcloud\Exception\NotAPadFileException;
 use OCA\EtherpadNextcloud\Exception\PadFileAlreadyExistsException;
-use OCA\EtherpadNextcloud\Exception\PadOnFederatedShareException;
 use OCA\EtherpadNextcloud\Util\PadFileType;
 use OCA\EtherpadNextcloud\Util\PathNormalizer;
 use OCA\EtherpadNextcloud\Util\SafeError;
@@ -82,7 +81,7 @@ class PadCreationService {
 
 		return $this->withCreateRollback(
 			function (PadCreateAttempt $attempt) use ($uid, $path, $padUrl) {
-				$fileNode = $this->padFileCreator->createUserFile($uid, $path);
+				$fileNode = $this->padFileCreator->createUserFile($uid, $path, forExternalPad: true);
 				$claim = $this->claimCreatedFile($attempt, $uid, $fileNode, $path);
 				$prepared = $this->externalPadSeeder->prepare($claim->fileId, $padUrl);
 				$this->claimedFileWriter->write($claim, $prepared['content']);
@@ -108,8 +107,6 @@ class PadCreationService {
 		return $this->withCreateRollback(
 			function (PadCreateAttempt $attempt) use ($uid, $path, $templateNode, $user): array {
 				$fileNode = $this->padFileCreator->createUserFile($uid, $path);
-				// Before the claim, as in provisionPadForNewFile().
-				PadOnFederatedShareException::unlessHeldHere($fileNode);
 				$claim = $this->claimCreatedFile($attempt, $uid, $fileNode, $path);
 
 				return ['file' => $path] + $this->materializeTemplateInto($templateNode, $user, $claim);
@@ -212,10 +209,6 @@ class PadCreationService {
 		string $accessMode,
 		string $path = ''
 	): array {
-		// Before the claim, so the refused file stays as Nextcloud's own
-		// create leaves one there: empty, made a pad on its first open on
-		// the Nextcloud that shares the folder.
-		PadOnFederatedShareException::unlessHeldHere($fileNode);
 		$claim = $this->claimCreatedFile($attempt, $uid, $fileNode, $path);
 
 		$padId = $this->padBootstrapService->provisionPadId($accessMode);

@@ -32,6 +32,7 @@ use OCA\EtherpadNextcloud\Exception\PadFileFormatException;
 use OCA\EtherpadNextcloud\Exception\PadFileNotWritableException;
 use OCA\EtherpadNextcloud\Exception\PadParentFolderNotFoundException;
 use OCA\EtherpadNextcloud\Exception\PadParentFolderNotWritableException;
+use OCA\EtherpadNextcloud\Exception\PadParentFolderOnFederatedShareException;
 use OCA\EtherpadNextcloud\Exception\PadTypeDisabledException;
 use OCA\EtherpadNextcloud\Exception\UnauthorizedRequestException;
 use OCA\EtherpadNextcloud\Exception\UnrecognisedPadContentException;
@@ -67,7 +68,9 @@ class PadControllerErrorMapperTest extends TestCase {
 		yield 'the file changed' => [new PadFileChangedException('internal wording'), Http::STATUS_CONFLICT, 'The file changed while its pad was being set up. Try again.', ['code' => 'pad_file_changed']];
 		yield 'a file by that name' => [new PadFileAlreadyExistsException('internal wording'), Http::STATUS_CONFLICT, 'A file with this name already exists.', []];
 		yield 'linked already' => [new PadAlreadyHasBindingException('internal wording'), Http::STATUS_CONFLICT, 'This .pad file is already linked to a pad.', []];
-		yield 'kept by another Nextcloud' => [new PadOnFederatedShareException('internal wording'), Http::STATUS_CONFLICT, 'This file is shared from another Nextcloud, which keeps its pad. Open the file there.', []];
+		// A host tells these from a name taken by the code.
+		yield 'kept by another Nextcloud' => [new PadOnFederatedShareException('internal wording'), Http::STATUS_CONFLICT, 'This file is shared from another Nextcloud, which keeps its pad. Open the file there.', ['code' => 'on_federated_share']];
+		yield 'a folder whose pads another Nextcloud makes' => [new PadParentFolderOnFederatedShareException('internal wording'), Http::STATUS_CONFLICT, 'This folder is shared from another Nextcloud, which makes its pads. Create the pad there.', ['code' => 'on_federated_share']];
 		yield 'a folder not there' => [new PadParentFolderNotFoundException('internal wording'), Http::STATUS_NOT_FOUND, 'Cannot find the selected parent folder.', []];
 		yield 'a folder not writable' => [new PadParentFolderNotWritableException('internal wording'), Http::STATUS_FORBIDDEN, 'Selected parent folder is not writable.', []];
 		yield 'a file the user may not change' => [new PadFileNotWritableException('internal wording'), Http::STATUS_FORBIDDEN, 'Only someone who may edit this .pad file can do that.', []];

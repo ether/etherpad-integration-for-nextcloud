@@ -19,6 +19,7 @@ use OCA\EtherpadNextcloud\Exception\MissingBindingException;
 use OCA\EtherpadNextcloud\Exception\MissingFrontmatterException;
 use OCA\EtherpadNextcloud\Exception\PadFileChangedException;
 use OCA\EtherpadNextcloud\Exception\PadLostException;
+use OCA\EtherpadNextcloud\Exception\PadOnFederatedShareException;
 use OCA\EtherpadNextcloud\Exception\PadTypeDisabledException;
 use OCP\Lock\LockedException;
 
@@ -39,6 +40,7 @@ enum ApiErrorCode: string {
 	case PadTypeDisabled = 'pad_type_disabled';
 	case LegacyCollisionNoAccess = 'legacy_collision_no_access';
 	case LegacyProtectedImportDisabled = 'legacy_protected_import_disabled';
+	case OnFederatedShare = 'on_federated_share';
 
 	/**
 	 * $payload with the code for $e - on a public share without the codes
@@ -98,6 +100,7 @@ enum ApiErrorCode: string {
 			self::PadTypeDisabled => PadTypeDisabledException::class,
 			self::LegacyCollisionNoAccess => LegacyPadCollisionException::class,
 			self::LegacyProtectedImportDisabled => LegacyProtectedImportDisabledException::class,
+			self::OnFederatedShare => PadOnFederatedShareException::class,
 		};
 	}
 

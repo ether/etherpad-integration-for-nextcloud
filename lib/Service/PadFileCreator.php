@@ -14,6 +14,7 @@ use OCA\EtherpadNextcloud\Exception\InvalidPadNameException;
 use OCA\EtherpadNextcloud\Exception\PadFileAlreadyExistsException;
 use OCA\EtherpadNextcloud\Exception\PadParentFolderNotFoundException;
 use OCA\EtherpadNextcloud\Exception\PadParentFolderNotWritableException;
+use OCA\EtherpadNextcloud\Exception\PadParentFolderOnFederatedShareException;
 use OCA\EtherpadNextcloud\Util\SafeError;
 use OCP\Files\File;
 use OCP\Files\Folder;
@@ -56,8 +57,9 @@ class PadFileCreator {
 	 * @throws InvalidPadNameException
 	 * @throws PadParentFolderNotFoundException
 	 * @throws PadParentFolderNotWritableException
+	 * @throws PadParentFolderOnFederatedShareException
 	 */
-	public function createUserFile(string $uid, string $absolutePath): File {
+	public function createUserFile(string $uid, string $absolutePath, bool $forExternalPad = false): File {
 		$relativePath = ltrim($absolutePath, '/');
 		if ($relativePath === '') {
 			throw new \RuntimeException('Invalid empty create path.');
@@ -75,12 +77,14 @@ class PadFileCreator {
 			throw new PadParentFolderNotFoundException('Target parent folder does not exist.', 0, $e);
 		}
 
-		return $this->createUserFileInFolder($parent, $fileName);
+		return $this->createUserFileInFolder($parent, $fileName, $forExternalPad);
 	}
 
 	/**
 	 * Create the target `.pad`, or refuse because the name is taken. A
-	 * folder the user may not create in is refused first.
+	 * folder the user may not create in is refused first, then one shared
+	 * from another Nextcloud, which makes its pads - unless the file is
+	 * $forExternalPad: a pad on another Etherpad server is no Nextcloud's.
 	 *
 	 * Checking and creating are two steps, and another request can take the
 	 * name between them: creates of one name at once failed with server
@@ -93,9 +97,13 @@ class PadFileCreator {
 	 * @throws PadFileAlreadyExistsException
 	 * @throws InvalidPadNameException
 	 * @throws PadParentFolderNotWritableException
+	 * @throws PadParentFolderOnFederatedShareException
 	 */
-	public function createUserFileInFolder(Folder $parent, string $fileName): File {
+	public function createUserFileInFolder(Folder $parent, string $fileName, bool $forExternalPad = false): File {
 		PadParentFolderNotWritableException::unlessCreatable($parent);
+		if (!$forExternalPad) {
+			PadParentFolderOnFederatedShareException::unlessPadsMadeHere($parent);
+		}
 		$this->requireNameThisFolderAccepts($parent, $fileName);
 
 		$lock = $this->lockKey($parent, $fileName);

@@ -9,6 +9,7 @@ import {
 	createPadAtPath,
 	deleteShareById,
 	deleteViaDav,
+	existsViaDav,
 	mkcolViaDav,
 	padApiPost,
 	propfindFileId,
@@ -78,8 +79,12 @@ test.describe('pad on a federated share', () => {
 			// 409, not the 403 of a reader: the recipient may write the folder.
 			const sync = await padApiPost(`pads/sync/${fileId}`, null, asB)
 			expect(sync.status, JSON.stringify(sync.body)).toBe(409)
-			const created = await padApiPost('pads', { file: `${share.mountPath}/${uniquePadName('federated-new')}`, accessMode: 'protected' }, asB)
+			const newName = uniquePadName('federated-new')
+			const created = await padApiPost('pads', { file: `${share.mountPath}/${newName}`, accessMode: 'protected' }, asB)
 			expect(created.status, JSON.stringify(created.body)).toBe(409)
+			expect(created.body).toMatchObject({ code: 'on_federated_share' })
+			// Refused before the file is made: the owner's folder has none.
+			expect(await existsViaDav(`${folder}/${newName}`)).toBe(false)
 		} finally {
 			if (shareId !== '') {
 				await deleteShareById(shareId).catch(() => {})
