@@ -18,6 +18,7 @@ use OCA\EtherpadNextcloud\Service\EtherpadClient;
 use OCA\EtherpadNextcloud\Service\ExpiredSessionCollector;
 use OCA\EtherpadNextcloud\Service\ManagedPadLifecycle;
 use OCA\EtherpadNextcloud\Service\SessionDeletes;
+use OCA\EtherpadNextcloud\Service\SnapshotHtmlSanitizer;
 use OCA\EtherpadNextcloud\Tests\Support\FixedClock;
 use OCP\BackgroundJob\IJobList;
 use OCA\EtherpadNextcloud\Tests\Support\BuildsErrorMappers;
@@ -780,8 +781,8 @@ class ExpiredSessionCollectorTest extends TestCase {
 			$jobList ?? $this->createMock(IJobList::class),
 			$logger,
 			new FixedClock(),
-			new SessionDeletes($client, new ManagedPadLifecycle($client, $logger), $logger),
-			new ManagedPadLifecycle($client, $logger),
+			new SessionDeletes($client, new ManagedPadLifecycle($client, $logger, new SnapshotHtmlSanitizer()), $logger),
+			new ManagedPadLifecycle($client, $logger, new SnapshotHtmlSanitizer()),
 			$this->apiErrorLog($logger),
 			...($budgetSeconds === null ? [] : [$budgetSeconds]),
 		);

@@ -340,16 +340,6 @@
       <code><![CDATA[(int)$share->getPermissions()]]></code>
     </RedundantCastGivenDocblockType>
   </file>
-  <file src="lib/Service/SnapshotHtmlSanitizer.php">
-    <MixedArgument>
-      <code><![CDATA[$child]]></code>
-      <code><![CDATA[$child]]></code>
-    </MixedArgument>
-    <MixedAssignment>
-      <code><![CDATA[$child]]></code>
-      <code><![CDATA[$child]]></code>
-    </MixedAssignment>
-  </file>
   <file src="lib/Service/UserNodeResolver.php">
     <RedundantCastGivenDocblockType>
       <code><![CDATA[(string)$node->getPath()]]></code>

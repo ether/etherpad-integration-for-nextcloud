@@ -14,6 +14,7 @@ use OCA\EtherpadNextcloud\Service\ClaimedFileWriter;
 use OCA\EtherpadNextcloud\Service\EtherpadClient;
 use OCA\EtherpadNextcloud\Service\ManagedPadLifecycle;
 use OCA\EtherpadNextcloud\Service\PadBootstrapService;
+use OCA\EtherpadNextcloud\Service\SnapshotHtmlSanitizer;
 use OCA\EtherpadNextcloud\Service\UserNodeResolver;
 use OCA\EtherpadNextcloud\Service\PadFileService;
 use OCA\EtherpadNextcloud\Service\PadLegacyMigrationService;
@@ -506,7 +507,7 @@ class PadBootstrapServiceTest extends TestCase {
 		$padFiles ??= $this->createMock(PadFileService::class);
 		$etherpad ??= $this->createMock(EtherpadClient::class);
 		$nodes ??= $this->resolverReturning($file);
-		$padLifecycle = new ManagedPadLifecycle($etherpad, $this->createMock(LoggerInterface::class));
+		$padLifecycle = new ManagedPadLifecycle($etherpad, $this->createMock(LoggerInterface::class), new SnapshotHtmlSanitizer());
 
 		return new PadBootstrapService(
 			$bindings,

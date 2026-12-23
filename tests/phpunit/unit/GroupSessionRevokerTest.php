@@ -16,6 +16,7 @@ use OCA\EtherpadNextcloud\Service\EtherpadClient;
 use OCA\EtherpadNextcloud\Service\GroupSessionRevoker;
 use OCA\EtherpadNextcloud\Service\ManagedPadLifecycle;
 use OCA\EtherpadNextcloud\Service\SessionDeletes;
+use OCA\EtherpadNextcloud\Service\SnapshotHtmlSanitizer;
 use OCA\EtherpadNextcloud\Tests\Support\FixedClock;
 use OCP\BackgroundJob\IJobList;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -542,7 +543,7 @@ class GroupSessionRevokerTest extends TestCase {
 		return new GroupSessionRevoker(
 			$client,
 			$bindings ?? $this->createMock(BindingService::class),
-			new SessionDeletes($client, new ManagedPadLifecycle($client, $logger), $logger),
+			new SessionDeletes($client, new ManagedPadLifecycle($client, $logger, new SnapshotHtmlSanitizer()), $logger),
 			$jobList ?? $this->createMock(IJobList::class),
 			$logger,
 			$clock ?? new FixedClock(),

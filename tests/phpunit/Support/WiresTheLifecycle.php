@@ -17,6 +17,7 @@ use OCA\EtherpadNextcloud\Service\PadFileService;
 use OCA\EtherpadNextcloud\Service\PadSyncLock;
 use OCA\EtherpadNextcloud\Service\ProvisionedPadRollback;
 use OCA\EtherpadNextcloud\Service\RestoreService;
+use OCA\EtherpadNextcloud\Service\SnapshotHtmlSanitizer;
 use OCA\EtherpadNextcloud\Service\UserNodeResolver;
 use OCP\Lock\ILockingProvider;
 use OCP\Security\ISecureRandom;
@@ -55,7 +56,7 @@ trait WiresTheLifecycle {
 			$bindings ?? $this->createMock(BindingService::class),
 			$etherpad,
 			$padFiles ?? $this->createMock(PadFileService::class),
-			new ManagedPadLifecycle($etherpad, $padLifecycleLogger),
+			new ManagedPadLifecycle($etherpad, $padLifecycleLogger, new SnapshotHtmlSanitizer()),
 			$logger ?? $this->createMock(LoggerInterface::class),
 			$padLifecycleLogger,
 			$secureRandom,

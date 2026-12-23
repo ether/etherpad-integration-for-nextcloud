@@ -8,6 +8,7 @@ use OCA\EtherpadNextcloud\Service\BindingService;
 use OCA\EtherpadNextcloud\Service\EtherpadClient;
 use OCA\EtherpadNextcloud\Service\ManagedPadLifecycle;
 use OCA\EtherpadNextcloud\Service\ProvisionedPadRollback;
+use OCA\EtherpadNextcloud\Service\SnapshotHtmlSanitizer;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -99,13 +100,13 @@ class ProvisionedPadRollbackTest extends TestCase {
 			'fileId' => 4711,
 			'operation' => 'template materialization',
 		]));
-		$rollback = new ProvisionedPadRollback($this->createMock(BindingService::class), new ManagedPadLifecycle($etherpad, $logger), $logger);
+		$rollback = new ProvisionedPadRollback($this->createMock(BindingService::class), new ManagedPadLifecycle($etherpad, $logger, new SnapshotHtmlSanitizer()), $logger);
 
 		$rollback->removeMatchingBindingAndDiscard(4711, 'nc-abc', 'template materialization');
 	}
 
 	private function buildRollback(BindingService $binding, EtherpadClient $etherpad): ProvisionedPadRollback {
 		$logger = $this->createMock(LoggerInterface::class);
-		return new ProvisionedPadRollback($binding, new ManagedPadLifecycle($etherpad, $logger), $logger);
+		return new ProvisionedPadRollback($binding, new ManagedPadLifecycle($etherpad, $logger, new SnapshotHtmlSanitizer()), $logger);
 	}
 }

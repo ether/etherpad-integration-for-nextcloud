@@ -19,6 +19,7 @@ use OCA\EtherpadNextcloud\Service\PadSessionRevoker;
 use OCA\EtherpadNextcloud\Service\PadSessionService;
 use OCA\EtherpadNextcloud\Service\ManagedPadLifecycle;
 use OCA\EtherpadNextcloud\Service\SessionDeletes;
+use OCA\EtherpadNextcloud\Service\SnapshotHtmlSanitizer;
 use OCA\EtherpadNextcloud\Tests\Support\BuildsErrorMappers;
 use OCP\BackgroundJob\IJobList;
 use PHPUnit\Framework\TestCase;
@@ -1691,6 +1692,6 @@ class PadSessionRevokerTest extends TestCase {
 
 	/** The real delete loop: what it counts and stops at is what a revoke reports. */
 	private function deletes(EtherpadClient $client, LoggerInterface $logger): SessionDeletes {
-		return new SessionDeletes($client, new ManagedPadLifecycle($client, $logger), $logger);
+		return new SessionDeletes($client, new ManagedPadLifecycle($client, $logger, new SnapshotHtmlSanitizer()), $logger);
 	}
 }

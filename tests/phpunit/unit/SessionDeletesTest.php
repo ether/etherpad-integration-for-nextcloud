@@ -14,6 +14,7 @@ use OCA\EtherpadNextcloud\Service\EtherpadClient;
 use OCA\EtherpadNextcloud\Service\ManagedPadLifecycle;
 use OCA\EtherpadNextcloud\Service\RunBudget;
 use OCA\EtherpadNextcloud\Service\SessionDeletes;
+use OCA\EtherpadNextcloud\Service\SnapshotHtmlSanitizer;
 use OCA\EtherpadNextcloud\Tests\Support\FixedClock;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -224,7 +225,7 @@ class SessionDeletesTest extends TestCase {
 			$lines[] = $context;
 		});
 
-		(new SessionDeletes($client, new ManagedPadLifecycle($client, $logger), $logger))->within($this->budget(), [
+		(new SessionDeletes($client, new ManagedPadLifecycle($client, $logger, new SnapshotHtmlSanitizer()), $logger))->within($this->budget(), [
 			's.one' => ['groupID' => 'g.ONE', 'validUntil' => FixedClock::NOW + 60],
 			's.two' => ['groupID' => 'g.TWO', 'validUntil' => FixedClock::NOW + 60],
 		], 10, ['uid' => 'alice'], 'Could not revoke.');
@@ -327,7 +328,7 @@ class SessionDeletesTest extends TestCase {
 			$warnings++;
 		});
 
-		$run = (new SessionDeletes($client, new ManagedPadLifecycle($client, $logger), $logger))->within($this->budget(), $this->sessions(...$ids), 250, [], 'refused');
+		$run = (new SessionDeletes($client, new ManagedPadLifecycle($client, $logger, new SnapshotHtmlSanitizer()), $logger))->within($this->budget(), $this->sessions(...$ids), 250, [], 'refused');
 
 		self::assertSame(['deleted' => 2, 'handled' => 2, 'attempted' => 52, 'refused' => true, 'stopped' => false], $run);
 		self::assertSame(50, $warnings);
@@ -355,7 +356,7 @@ class SessionDeletesTest extends TestCase {
 			$lines[] = [$message, $context];
 		});
 
-		(new SessionDeletes($client, new ManagedPadLifecycle($client, $logger), $logger))->within($this->budget(), $this->sessions(...['s.secret123']), 10, ['groupId' => 'g.A'], 'Could not revoke.');
+		(new SessionDeletes($client, new ManagedPadLifecycle($client, $logger, new SnapshotHtmlSanitizer()), $logger))->within($this->budget(), $this->sessions(...['s.secret123']), 10, ['groupId' => 'g.A'], 'Could not revoke.');
 
 		self::assertSame('Could not revoke.', $lines[0][0]);
 		self::assertSame('g.A', $lines[0][1]['groupId']);
@@ -382,6 +383,6 @@ class SessionDeletesTest extends TestCase {
 
 	private function deletes(EtherpadClient $client): SessionDeletes {
 		$logger = $this->createMock(LoggerInterface::class);
-		return new SessionDeletes($client, new ManagedPadLifecycle($client, $logger), $logger);
+		return new SessionDeletes($client, new ManagedPadLifecycle($client, $logger, new SnapshotHtmlSanitizer()), $logger);
 	}
 }

@@ -252,8 +252,8 @@ class LivePadHtmlFetcherTest extends TestCase {
 	}
 
 	/**
-	 * A snapshot with no HTML half, a blank one or one past 64 KiB shows its
-	 * text; past the size a pad server's answer is held to, the file is
+	 * A snapshot with no HTML half, a blank one or one past the size a pad
+	 * server's answer is held to shows its text; text past that size is
 	 * refused as such an answer is.
 	 */
 	public function testWhatTheFileSavedShowsItsTextAndKeepsToTheCeiling(): void {
@@ -277,13 +277,13 @@ class LivePadHtmlFetcherTest extends TestCase {
 		$this->assertFalse($text->isEmpty);
 		$this->assertTrue($text->fromFile);
 
-		$html = '<p>' . str_repeat('a', 65536 - 7) . '</p>';
+		$html = '<p>' . str_repeat('a', EtherpadClient::PREVIEW_MAX_BYTES - 7) . '</p>';
 		$this->assertSame($html, $saved('Text', $html)->html());
 		$this->assertSame('<pre>Text</pre>', $saved('Text', $html . ' ')->html());
 
 		// The frame counts: 11 bytes of it.
 		$this->assertFalse($saved(str_repeat('a', EtherpadClient::PREVIEW_MAX_BYTES - 11), '')->isEmpty);
-		foreach (['the text in its frame' => [str_repeat('a', EtherpadClient::PREVIEW_MAX_BYTES - 10), ''], 'the text for HTML past 64 KiB' => [str_repeat('a', EtherpadClient::PREVIEW_MAX_BYTES + 1), $html . ' ']] as $case => [$tooLongText, $tooLongHtml]) {
+		foreach (['the text in its frame' => [str_repeat('a', EtherpadClient::PREVIEW_MAX_BYTES - 10), ''], 'the text for HTML past it' => [str_repeat('a', EtherpadClient::PREVIEW_MAX_BYTES + 1), $html . ' ']] as $case => [$tooLongText, $tooLongHtml]) {
 			try {
 				$saved($tooLongText, $tooLongHtml);
 				$this->fail($case . ': shown');

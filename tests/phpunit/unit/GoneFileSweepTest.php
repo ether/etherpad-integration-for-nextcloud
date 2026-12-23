@@ -15,6 +15,7 @@ use OCA\EtherpadNextcloud\Service\EtherpadClient;
 use OCA\EtherpadNextcloud\Service\GoneFileSweep;
 use OCA\EtherpadNextcloud\Service\ManagedPadLifecycle;
 use OCA\EtherpadNextcloud\Service\RunBudget;
+use OCA\EtherpadNextcloud\Service\SnapshotHtmlSanitizer;
 use OCA\EtherpadNextcloud\Tests\Support\FixedClock;
 use OCA\EtherpadNextcloud\Tests\Support\InMemoryBindingTable;
 use OCP\ICacheFactory;
@@ -632,7 +633,7 @@ class GoneFileSweepTest extends TestCase {
 		$noCache->method('isAvailable')->willReturn(false);
 		return new GoneFileSweep(
 			$bindings ?? new BindingService($this->db, $this->clock),
-			new ManagedPadLifecycle($etherpad, $this->createMock(LoggerInterface::class)),
+			new ManagedPadLifecycle($etherpad, $this->createMock(LoggerInterface::class), new SnapshotHtmlSanitizer()),
 			$config,
 			$this->clock,
 			$logger,

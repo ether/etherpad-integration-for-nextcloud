@@ -19,6 +19,7 @@ use OCA\EtherpadNextcloud\Service\ManagedPadLifecycle;
 use OCA\EtherpadNextcloud\Service\PadPresence;
 use OCA\EtherpadNextcloud\Service\ParsedPadFile;
 use OCA\EtherpadNextcloud\Service\RunBudget;
+use OCA\EtherpadNextcloud\Service\SnapshotHtmlSanitizer;
 use OCA\EtherpadNextcloud\Tests\Support\FixedClock;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -86,7 +87,7 @@ class ManagedPadLifecycleTest extends TestCase {
 	}
 
 	private function lifecycle(EtherpadClient $client): ManagedPadLifecycle {
-		return new ManagedPadLifecycle($client, $this->createMock(LoggerInterface::class));
+		return new ManagedPadLifecycle($client, $this->createMock(LoggerInterface::class), new SnapshotHtmlSanitizer());
 	}
 
 	private function provisionPublic(EtherpadClient $client, string $padId): string {
@@ -177,7 +178,7 @@ class ManagedPadLifecycleTest extends TestCase {
 
 		$this->expectExceptionMessage('Connection timed out');
 
-		(new ManagedPadLifecycle($client, $logger))->discardIfPresent('g.ABCDEFGHIJKLMNOP$p-abc123', retried: true);
+		(new ManagedPadLifecycle($client, $logger, new SnapshotHtmlSanitizer()))->discardIfPresent('g.ABCDEFGHIJKLMNOP$p-abc123', retried: true);
 	}
 
 	public function testDeletesOnlyThePadForAPublicOne(): void {
@@ -420,7 +421,7 @@ class ManagedPadLifecycleTest extends TestCase {
 		));
 
 		try {
-			(new ManagedPadLifecycle($client, $logger))->provisionSeeded($accessMode, static fn (): string => 'nc-pad', static fn (): string => 'p-new', 'text', '', ['fileId' => 7, 'operation' => 'restore from snapshot']);
+			(new ManagedPadLifecycle($client, $logger, new SnapshotHtmlSanitizer()))->provisionSeeded($accessMode, static fn (): string => 'nc-pad', static fn (): string => 'p-new', 'text', '', ['fileId' => 7, 'operation' => 'restore from snapshot']);
 			$this->fail('the create\'s failure goes on');
 		} catch (EtherpadClientException $e) {
 			$this->assertSame($failure, $e);
@@ -450,7 +451,7 @@ class ManagedPadLifecycleTest extends TestCase {
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->never())->method('warning');
 
-		(new ManagedPadLifecycle($client, $logger))->discardProvisioned('nc-abcdef0123456789');
+		(new ManagedPadLifecycle($client, $logger, new SnapshotHtmlSanitizer()))->discardProvisioned('nc-abcdef0123456789');
 	}
 
 	public function testProvisionsAPublicPadUnderTheIdItWasGiven(): void {
@@ -539,7 +540,7 @@ class ManagedPadLifecycleTest extends TestCase {
 			$client->method('getRevisionsCount')->willThrowException($error);
 			$logger = $this->createMock(LoggerInterface::class);
 			$logger->expects($this->once())->method('debug')->with('Could not ask Etherpad whether a pad is lost; opened as before.', $this->anything());
-			$this->assertFalse((new ManagedPadLifecycle($client, $logger))->isKnownLost('pad-1', BindingService::ACCESS_PROTECTED, self::fileSaved(5, 'Saved text')), $error->getMessage());
+			$this->assertFalse((new ManagedPadLifecycle($client, $logger, new SnapshotHtmlSanitizer()))->isKnownLost('pad-1', BindingService::ACCESS_PROTECTED, self::fileSaved(5, 'Saved text')), $error->getMessage());
 		}
 
 		// A fault of the check itself opens the pad too, but says so aloud.
@@ -548,7 +549,7 @@ class ManagedPadLifecycleTest extends TestCase {
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->never())->method('debug');
 		$logger->expects($this->once())->method('warning')->with('Could not tell whether a pad is lost; opened as before.', $this->anything());
-		$this->assertFalse((new ManagedPadLifecycle($broken, $logger))->isKnownLost('pad-1', BindingService::ACCESS_PROTECTED, self::fileSaved(5, 'Saved text')));
+		$this->assertFalse((new ManagedPadLifecycle($broken, $logger, new SnapshotHtmlSanitizer()))->isKnownLost('pad-1', BindingService::ACCESS_PROTECTED, self::fileSaved(5, 'Saved text')));
 	}
 
 	/** Seeding says how many revisions the pad has then: what its file records as synced. */
@@ -561,6 +562,15 @@ class ManagedPadLifecycleTest extends TestCase {
 		$this->assertSame(['nc-pad', 2], $this->lifecycle($client)->provisionSeeded(BindingService::ACCESS_PUBLIC, static fn (): string => 'nc-pad', static fn (): string => 'p-unused', 'text', '<p>text</p>'));
 	}
 
+	/** A file's HTML reaches Etherpad as forImport() leaves it. */
+	public function testSeedsWithTheHtmlTheImportProfileLetsThrough(): void {
+		$client = $this->createMock(EtherpadClient::class);
+		$client->expects($this->once())->method('setHTML')->with('nc-pad', '<p>text</p>');
+		$client->expects($this->never())->method('setText');
+
+		$this->lifecycle($client)->provisionSeeded(BindingService::ACCESS_PUBLIC, static fn (): string => 'nc-pad', static fn (): string => 'p-unused', 'text', '<p class="lead" onclick="x()">text<img src="x"></p>');
+	}
+
 	/** Etherpad not saying how many revisions leaves the file to its first sync. */
 	public function testSeedsWithPlainTextWhenThereIsNoHtml(): void {
 		$client = $this->createMock(EtherpadClient::class);
@@ -571,7 +581,6 @@ class ManagedPadLifecycleTest extends TestCase {
 		$this->assertSame(['nc-pad', -1], $this->lifecycle($client)->provisionSeeded(BindingService::ACCESS_PUBLIC, static fn (): string => 'nc-pad', static fn (): string => 'p-unused', 'text', '   '));
 	}
 
-	/** Never both: setText replaces, so it would wipe the HTML just imported. */
 	public function testSeedsWithPlainTextOnlyAfterTheHtmlIsRefused(): void {
 		$client = $this->createMock(EtherpadClient::class);
 		$client->expects($this->once())
@@ -587,10 +596,34 @@ class ManagedPadLifecycleTest extends TestCase {
 				// a link into a public pad, and the caller's fileId leads to
 				// it through ep_pad_bindings anyway.
 				static fn (array $context): bool => ($context['fileId'] ?? 0) === 7
+					&& ($context['app'] ?? null) === 'etherpad_nextcloud'
 					&& !isset($context['padId'])
 			));
 
-		(new ManagedPadLifecycle($client, $logger))->provisionSeeded(BindingService::ACCESS_PUBLIC, static fn (): string => 'nc-pad', static fn (): string => 'p-unused', 'text', '<p>text</p>', ['fileId' => 7]);
+		(new ManagedPadLifecycle($client, $logger, new SnapshotHtmlSanitizer()))->provisionSeeded(BindingService::ACCESS_PUBLIC, static fn (): string => 'nc-pad', static fn (): string => 'p-unused', 'text', '<p>text</p>', ['fileId' => 7]);
+	}
+
+	/** The line names the file and nothing of its content. An empty pad, or a file without HTML, loses no formatting. */
+	public function testLogsWhereTheHtmlIsLeftBehind(): void {
+		$context = ['app' => 'etherpad_nextcloud', 'fileId' => 7];
+		foreach ([
+			'HTML that breaks off' => ['text', '<p>text</p><!-- open', [$context]],
+			'an empty pad' => ["\n", '<br>', []],
+			'no HTML' => ['text', "\n", []],
+		] as $case => [$text, $html, $expected]) {
+			$client = $this->createMock(EtherpadClient::class);
+			$client->expects($this->never())->method('setHTML');
+			$client->expects($this->once())->method('setText')->with('nc-pad', $text);
+			$logged = [];
+			$logger = $this->createMock(LoggerInterface::class);
+			$logger->method('warning')->willReturnCallback(static function (string $message, array $context) use (&$logged): void {
+				$logged[] = $context;
+			});
+
+			(new ManagedPadLifecycle($client, $logger, new SnapshotHtmlSanitizer()))->provisionSeeded(BindingService::ACCESS_PUBLIC, static fn (): string => 'nc-pad', static fn (): string => 'p-unused', $text, $html, ['fileId' => 7, 'app' => 'other']);
+
+			$this->assertSame($expected, $logged, $case);
+		}
 	}
 
 	public function testMakesAndSeedsAPadAsOneStep(): void {
@@ -651,7 +684,7 @@ class ManagedPadLifecycleTest extends TestCase {
 			));
 
 		try {
-			(new ManagedPadLifecycle($client, $logger))->provisionSeeded(BindingService::ACCESS_PUBLIC, static fn (): string => 'nc-pad', static fn (): string => 'p-unused', 'text', '', ['fileId' => 7]);
+			(new ManagedPadLifecycle($client, $logger, new SnapshotHtmlSanitizer()))->provisionSeeded(BindingService::ACCESS_PUBLIC, static fn (): string => 'nc-pad', static fn (): string => 'p-unused', 'text', '', ['fileId' => 7]);
 			$this->fail('the seed\'s failure goes on');
 		} catch (EtherpadClientException $e) {
 			$this->assertSame($refused, $e);
@@ -691,7 +724,7 @@ class ManagedPadLifecycleTest extends TestCase {
 		});
 
 		try {
-			(new ManagedPadLifecycle($client, $logger))->provisionSeeded(
+			(new ManagedPadLifecycle($client, $logger, new SnapshotHtmlSanitizer()))->provisionSeeded(
 				BindingService::ACCESS_PUBLIC,
 				static fn (): string => 'nc-pad',
 				static fn (): string => 'p-unused',
