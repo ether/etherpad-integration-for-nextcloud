@@ -25,12 +25,14 @@ use OCA\EtherpadNextcloud\Exception\PadLostException;
 use OCA\EtherpadNextcloud\Exception\MissingFrontmatterException;
 use OCA\EtherpadNextcloud\Exception\NotAPadFileException;
 use OCA\EtherpadNextcloud\Exception\PadAlreadyHasBindingException;
+use OCA\EtherpadNextcloud\Exception\PadOnFederatedShareException;
 use OCA\EtherpadNextcloud\Exception\PadFileAlreadyExistsException;
 use OCA\EtherpadNextcloud\Exception\PadFileChangedException;
 use OCA\EtherpadNextcloud\Exception\PadFileFormatException;
 use OCA\EtherpadNextcloud\Exception\PadFileNotWritableException;
 use OCA\EtherpadNextcloud\Exception\PadParentFolderNotFoundException;
 use OCA\EtherpadNextcloud\Exception\PadParentFolderNotWritableException;
+use OCA\EtherpadNextcloud\Exception\PadParentFolderOnFederatedShareException;
 use OCA\EtherpadNextcloud\Exception\PadTypeDisabledException;
 use OCA\EtherpadNextcloud\Exception\UnauthorizedRequestException;
 use OCA\EtherpadNextcloud\Exception\UnrecognisedPadContentException;
@@ -66,6 +68,9 @@ class PadControllerErrorMapperTest extends TestCase {
 		yield 'the file changed' => [new PadFileChangedException('internal wording'), Http::STATUS_CONFLICT, 'The file changed while its pad was being set up. Try again.', ['code' => 'pad_file_changed']];
 		yield 'a file by that name' => [new PadFileAlreadyExistsException('internal wording'), Http::STATUS_CONFLICT, 'A file with this name already exists.', []];
 		yield 'linked already' => [new PadAlreadyHasBindingException('internal wording'), Http::STATUS_CONFLICT, 'This .pad file is already linked to a pad.', []];
+		// A host tells these from a name taken by the code.
+		yield 'kept by another Nextcloud' => [new PadOnFederatedShareException('internal wording'), Http::STATUS_CONFLICT, 'This file is shared from another Nextcloud, which keeps its pad. Open the file there.', ['code' => 'on_federated_share']];
+		yield 'a folder whose pads another Nextcloud makes' => [new PadParentFolderOnFederatedShareException('internal wording'), Http::STATUS_CONFLICT, 'This folder is shared from another Nextcloud, which makes its pads. Create the pad there.', ['code' => 'on_federated_share']];
 		yield 'a folder not there' => [new PadParentFolderNotFoundException('internal wording'), Http::STATUS_NOT_FOUND, 'Cannot find the selected parent folder.', []];
 		yield 'a folder not writable' => [new PadParentFolderNotWritableException('internal wording'), Http::STATUS_FORBIDDEN, 'Selected parent folder is not writable.', []];
 		yield 'a file the user may not change' => [new PadFileNotWritableException('internal wording'), Http::STATUS_FORBIDDEN, 'Only someone who may edit this .pad file can do that.', []];
@@ -204,8 +209,23 @@ class PadControllerErrorMapperTest extends TestCase {
 			);
 
 			$this->assertSame([Http::STATUS_BAD_REQUEST, str_replace('{status}', '502', $german[$sentence])], [$response->getStatus(), $response->getData()['message']], $reason);
-			// Only a server that did not answer may answer the next try.
-			$this->assertSame($reason === ExternalPadException::UNREACHABLE, $response->getData()['retryable'] ?? false, $reason);
+			// What may pass: no answer, a name that did not resolve, and an
+			// HTTP error by its status, a 502 here.
+			$this->assertSame(
+				in_array($reason, [ExternalPadException::UNREACHABLE, ExternalPadException::UNRESOLVED, ExternalPadException::HTTP_ERROR], true),
+				$response->getData()['retryable'] ?? false,
+				$reason,
+			);
+		}
+
+		// Too many requests and a server error may pass; any other status stays.
+		foreach ([403 => false, 429 => true, 499 => false, 500 => true, 503 => true] as $status => $retryable) {
+			$e = new ExternalPadHttpErrorException('internal wording', $status);
+			$response = $this->buildMapper(l10n: $l10n)->run(
+				static fn (): array => throw $e,
+				static fn (array $result): DataResponse => new DataResponse($result),
+			);
+			$this->assertSame($retryable, $response->getData()['retryable'] ?? false, (string)$status);
 		}
 	}
 

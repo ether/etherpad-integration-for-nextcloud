@@ -2,6 +2,7 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  * Copyright (c) 2026 Jacob Bühler
  */
+import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushAsyncWork } from './flush.js'
 
@@ -661,6 +662,13 @@ describe('admin settings status areas', () => {
 
 		expect(document.getElementById('etherpad-nextcloud-pending-count').textContent).toBe('')
 	})
+})
+
+// The page tests build their own DOM, and the renderer skips a check
+// without a slot in silence: only this keeps the allowlist warning on the
+// page.
+it('has a slot for the allowlist warning in its template', () => {
+	expect(readFileSync('templates/admin-settings.php', 'utf8')).toContain('data-check-result="external_pad_allowlist"')
 })
 
 describe('protected pads cookie warning', () => {

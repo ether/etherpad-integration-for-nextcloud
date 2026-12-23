@@ -5,19 +5,27 @@ declare(strict_types=1);
 namespace OCA\EtherpadNextcloud\Tests\Unit;
 
 use OCA\EtherpadNextcloud\Exception\ExternalPadException;
+use OCA\EtherpadNextcloud\Exception\ExternalPadHttpErrorException;
 use OCA\EtherpadNextcloud\Exception\BindingException;
 use OCA\EtherpadNextcloud\Exception\BindingMismatchException;
 use OCA\EtherpadNextcloud\Exception\MissingBindingException;
 use OCA\EtherpadNextcloud\Exception\EtherpadClientException;
+use OCA\EtherpadNextcloud\Exception\EtherpadTooLargeException;
 use OCA\EtherpadNextcloud\Service\BindingService;
 use OCA\EtherpadNextcloud\Service\EtherpadClient;
 use OCA\EtherpadNextcloud\Service\ExternalPadExportFetcher;
 use OCA\EtherpadNextcloud\Service\LivePadHtmlFetcher;
+use OCA\EtherpadNextcloud\Service\PadFileService;
 use OCA\EtherpadNextcloud\Service\ParsedPadFile;
 use OCA\EtherpadNextcloud\Service\SnapshotHtmlSanitizer;
+use OCA\EtherpadNextcloud\Tests\Support\FederatedNodes;
+use OCP\Files\File;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 
 class LivePadHtmlFetcherTest extends TestCase {
+	use FederatedNodes;
+
 	public function testOwnPadIsFetchedOverTheApiAndSanitized(): void {
 		$client = $this->createMock(EtherpadClient::class);
 		$client->expects($this->once())
@@ -25,7 +33,7 @@ class LivePadHtmlFetcherTest extends TestCase {
 			->with('g.group$pad')
 			->willReturn('<h1 onclick="x()">Title</h1><p>Body</p><script>steal()</script>');
 
-		$result = $this->buildFetcher($client)->fetchForPadFile($this->pad(), 138);
+		$result = $this->buildFetcher($client)->fetchForPadFile($this->pad(), $this->createMock(File::class), 138);
 
 		$this->assertSame('<h1>Title</h1><p>Body</p>', $result->html());
 		$this->assertFalse($result->isEmpty);
@@ -40,7 +48,7 @@ class LivePadHtmlFetcherTest extends TestCase {
 		$client->expects($this->never())->method('getHTMLForPreview');
 
 		$this->expectExceptionObject($refused);
-		$this->buildFetcher($client, bindingService: $bindings)->fetchForPadFile($this->pad(padId: 'pad-a'), 138);
+		$this->buildFetcher($client, bindingService: $bindings)->fetchForPadFile($this->pad(padId: 'pad-a'), $this->createMock(File::class), 138);
 	}
 
 	/**
@@ -61,7 +69,7 @@ class LivePadHtmlFetcherTest extends TestCase {
 
 		$this->expectException(BindingException::class);
 		$this->buildFetcher($client, bindingService: $bindings)
-			->fetchForPadFile($this->pad(padId: 'g.group$somebody-elses'), 138);
+			->fetchForPadFile($this->pad(padId: 'g.group$somebody-elses'), $this->createMock(File::class), 138);
 	}
 
 	/** Text anyone may write names that server: refused, it is not asked. */
@@ -75,7 +83,7 @@ class LivePadHtmlFetcherTest extends TestCase {
 		$this->expectExceptionObject($refused);
 
 		$this->buildFetcher(externalPadExportFetcher: $external, bindingService: $bindings)
-			->fetchForPadFile($this->externalPad(), 138);
+			->fetchForPadFile($this->externalPad(), $this->createMock(File::class), 138);
 	}
 
 	public function testForeignPadIsFetchedOverItsPublicExport(): void {
@@ -89,7 +97,7 @@ class LivePadHtmlFetcherTest extends TestCase {
 			->willReturn('<p>Remote</p><iframe src="x"></iframe>');
 
 		$result = $this->buildFetcher(externalPadExportFetcher: $external, bindingService: $bindings)
-			->fetchForPadFile($this->externalPad(), 138);
+			->fetchForPadFile($this->externalPad(), $this->createMock(File::class), 138);
 
 		$this->assertSame('<p>Remote</p>', $result->html());
 	}
@@ -102,7 +110,7 @@ class LivePadHtmlFetcherTest extends TestCase {
 		// The link's problem, not Etherpad failing: its reason reaches the user.
 		$this->expectException(ExternalPadException::class);
 		$this->buildFetcher(externalPadExportFetcher: $external)
-			->fetchForPadFile($this->externalPad(padUrl: ''), 138);
+			->fetchForPadFile($this->externalPad(padUrl: ''), $this->createMock(File::class), 138);
 	}
 
 	/**
@@ -117,7 +125,7 @@ class LivePadHtmlFetcherTest extends TestCase {
 		$client = $this->createMock(EtherpadClient::class);
 		$client->method('getHTMLForPreview')->willReturn($html);
 
-		$this->assertTrue($this->buildFetcher($client)->fetchForPadFile($this->pad(), 138)->isEmpty);
+		$this->assertTrue($this->buildFetcher($client)->fetchForPadFile($this->pad(), $this->createMock(File::class), 138)->isEmpty);
 	}
 
 	/** @return array<string,array{0:string}> */
@@ -157,16 +165,173 @@ class LivePadHtmlFetcherTest extends TestCase {
 		);
 	}
 
+	/**
+	 * A pad of the Nextcloud the file is shared from: a public one from its
+	 * server's export, what the file saved where that fails or for a
+	 * protected one - and this instance's API and rows are never asked.
+	 */
+	public function testAPadOfTheSharingNextcloudIsReadLiveOrAsTheFileSavedIt(): void {
+		$untouched = function (): array {
+			$etherpad = $this->createMock(EtherpadClient::class);
+			$etherpad->expects($this->never())->method($this->anything());
+			$binding = $this->createMock(BindingService::class);
+			$binding->expects($this->never())->method($this->anything());
+			$padFiles = $this->createMock(PadFileService::class);
+			$padFiles->method('getSnapshotPartsFromBody')->with('the body')->willReturn(['text' => 'Saved', 'html' => '<p>Saved</p><script>x</script>']);
+			return [$etherpad, $binding, $padFiles];
+		};
+		$sharedPad = static fn (string $accessMode, string $padUrl = 'https://pads.other.example/p/abc'): ParsedPadFile => new ParsedPadFile(
+			frontmatter: [],
+			body: 'the body',
+			padId: 'abc',
+			accessMode: $accessMode,
+			padUrl: $padUrl,
+			isExternal: false,
+			snapshotRev: 3,
+		);
+
+		[$etherpad, $binding, $padFiles] = $untouched();
+		$export = $this->createMock(ExternalPadExportFetcher::class);
+		$export->expects($this->once())->method('fetchExternalPublicPadHtml')->with('https://pads.other.example/p/abc')->willReturn('<p>Now</p>');
+		$live = $this->buildFetcher($etherpad, $export, $binding, $padFiles)->fetchForPadFile($sharedPad(BindingService::ACCESS_PUBLIC), $this->federatedFile(), 138);
+		$this->assertSame('<p>Now</p>', $live->html());
+		$this->assertFalse($live->fromFile);
+
+		// Whether the next read may answer, as the exception says: a
+		// certificate this server does not trust stays, a server error may
+		// pass.
+		foreach ([
+			'not allowed' => [new ExternalPadException('not read', ExternalPadException::NOT_ALLOWED), false],
+			'an untrusted certificate' => [new ExternalPadException('not read', ExternalPadException::UNTRUSTED_CERTIFICATE), false],
+			'no answer' => [new ExternalPadException('not read', ExternalPadException::UNREACHABLE), true],
+			'a server error' => [new ExternalPadHttpErrorException('not read', 503), true],
+		] as $case => [$e, $retryable]) {
+			[$etherpad, $binding, $padFiles] = $untouched();
+			$export = $this->createMock(ExternalPadExportFetcher::class);
+			$export->method('fetchExternalPublicPadHtml')->willThrowException($e);
+			$logger = $this->createMock(LoggerInterface::class);
+			$logger->expects($this->once())->method('info')->with(
+				'Showed a pad of the sharing Nextcloud as saved in its file: its server was not read.',
+				$this->callback(static fn (array $context): bool => $context['app'] === 'etherpad_nextcloud' && $context['fileId'] === 138
+					&& $context['error'] === $e::class && $context['error_message'] === 'not read'),
+			);
+			$saved = $this->buildFetcher($etherpad, $export, $binding, $padFiles, $logger)->fetchForPadFile($sharedPad(BindingService::ACCESS_PUBLIC), $this->federatedFile(), 138);
+			$this->assertSame('<p>Saved</p>', $saved->html(), $case);
+			$this->assertTrue($saved->fromFile, $case);
+			$this->assertSame($retryable, $saved->retryable, $case);
+		}
+
+		// An export past the size limit is refused as anywhere, not covered
+		// with what the file saved.
+		[$etherpad, $binding, $padFiles] = $untouched();
+		$tooLarge = new EtherpadTooLargeException('too large');
+		$export = $this->createMock(ExternalPadExportFetcher::class);
+		$export->method('fetchExternalPublicPadHtml')->willThrowException($tooLarge);
+		try {
+			$this->buildFetcher($etherpad, $export, $binding, $padFiles)->fetchForPadFile($sharedPad(BindingService::ACCESS_PUBLIC), $this->federatedFile(), 138);
+			$this->fail('An export past the size limit was shown as the file saved it.');
+		} catch (EtherpadTooLargeException $e) {
+			$this->assertSame($tooLarge, $e);
+		}
+
+		foreach ([
+			// Not even tried: only that Nextcloud's session reads it.
+			'a protected pad' => [$sharedPad(BindingService::ACCESS_PROTECTED), $this->never()],
+			'a public pad without a link' => [$sharedPad(BindingService::ACCESS_PUBLIC, ''), $this->once()],
+		] as $case => [$pad, $logged]) {
+			[$etherpad, $binding, $padFiles] = $untouched();
+			$export = $this->createMock(ExternalPadExportFetcher::class);
+			$export->expects($this->never())->method('fetchExternalPublicPadHtml');
+			$logger = $this->createMock(LoggerInterface::class);
+			$logger->expects($logged)->method('info');
+			$saved = $this->buildFetcher($etherpad, $export, $binding, $padFiles, $logger)->fetchForPadFile($pad, $this->federatedFile(), 138);
+			$this->assertSame('<p>Saved</p>', $saved->html(), $case);
+			$this->assertTrue($saved->fromFile, $case);
+			$this->assertFalse($saved->retryable, $case);
+		}
+	}
+
+	/**
+	 * A snapshot with no HTML half, a blank one or one past 64 KiB shows its
+	 * text; past the size a pad server's answer is held to, the file is
+	 * refused as such an answer is.
+	 */
+	public function testWhatTheFileSavedShowsItsTextAndKeepsToTheCeiling(): void {
+		$protected = new ParsedPadFile(
+			frontmatter: [],
+			body: 'the body',
+			padId: 'abc',
+			accessMode: BindingService::ACCESS_PROTECTED,
+			padUrl: '',
+			isExternal: false,
+			snapshotRev: 3,
+		);
+		$saved = function (string $text, string $html) use ($protected): \OCA\EtherpadNextcloud\Service\LivePadHtml {
+			$padFiles = $this->createMock(PadFileService::class);
+			$padFiles->method('getSnapshotPartsFromBody')->with('the body')->willReturn(['text' => $text, 'html' => $html]);
+			return $this->buildFetcher(padFileService: $padFiles)->fetchForPadFile($protected, $this->federatedFile(), 138);
+		};
+
+		$text = $saved("Grüße\xFF\nB & <C>", " \n");
+		$this->assertSame("<pre>Grüße\u{FFFD}\nB &amp; &lt;C&gt;</pre>", $text->html());
+		$this->assertFalse($text->isEmpty);
+		$this->assertTrue($text->fromFile);
+
+		$html = '<p>' . str_repeat('a', 65536 - 7) . '</p>';
+		$this->assertSame($html, $saved('Text', $html)->html());
+		$this->assertSame('<pre>Text</pre>', $saved('Text', $html . ' ')->html());
+
+		// The frame counts: 11 bytes of it.
+		$this->assertFalse($saved(str_repeat('a', EtherpadClient::PREVIEW_MAX_BYTES - 11), '')->isEmpty);
+		foreach (['the text in its frame' => [str_repeat('a', EtherpadClient::PREVIEW_MAX_BYTES - 10), ''], 'the text for HTML past 64 KiB' => [str_repeat('a', EtherpadClient::PREVIEW_MAX_BYTES + 1), $html . ' ']] as $case => [$tooLongText, $tooLongHtml]) {
+			try {
+				$saved($tooLongText, $tooLongHtml);
+				$this->fail($case . ': shown');
+			} catch (EtherpadTooLargeException $e) {
+				$this->assertSame('The pad as its file saved it exceeds ' . EtherpadClient::PREVIEW_MAX_BYTES . ' bytes.', $e->getMessage(), $case);
+			}
+		}
+	}
+
+	/**
+	 * A pad on another server belongs to no Nextcloud: on such a share its
+	 * row is checked and a failed read is reported, as anywhere, not
+	 * covered with what the file saved.
+	 */
+	public function testAPadOnAnotherServerOnAFederatedShareIsReadAsAnywhere(): void {
+		$binding = $this->createMock(BindingService::class);
+		$binding->expects($this->once())->method('assertTextMatchesRow')->with(138, 'ext.abc', BindingService::ACCESS_PUBLIC, true);
+		$failure = new ExternalPadException('not read', ExternalPadException::UNREACHABLE);
+		$export = $this->createMock(ExternalPadExportFetcher::class);
+		$export->expects($this->once())->method('fetchExternalPublicPadHtml')->willThrowException($failure);
+		$padFiles = $this->createMock(PadFileService::class);
+		$padFiles->expects($this->never())->method('getSnapshotPartsFromBody');
+
+		$this->expectExceptionObject($failure);
+
+		$this->buildFetcher(externalPadExportFetcher: $export, bindingService: $binding, padFileService: $padFiles)->fetchForPadFile($this->externalPad(), $this->federatedFile(), 138);
+	}
+
+	private function federatedFile(): File {
+		$file = $this->createMock(File::class);
+		$this->putOnAFederatedShare($file);
+		return $file;
+	}
+
 	private function buildFetcher(
 		?EtherpadClient $etherpadClient = null,
 		?ExternalPadExportFetcher $externalPadExportFetcher = null,
 		?BindingService $bindingService = null,
+		?PadFileService $padFileService = null,
+		?LoggerInterface $logger = null,
 	): LivePadHtmlFetcher {
 		return new LivePadHtmlFetcher(
 			$etherpadClient ?? $this->createMock(EtherpadClient::class),
 			$externalPadExportFetcher ?? $this->createMock(ExternalPadExportFetcher::class),
 			new SnapshotHtmlSanitizer(),
 			$bindingService ?? $this->createMock(BindingService::class),
+			$padFileService ?? $this->createMock(PadFileService::class),
+			$logger ?? $this->createMock(LoggerInterface::class),
 		);
 	}
 }

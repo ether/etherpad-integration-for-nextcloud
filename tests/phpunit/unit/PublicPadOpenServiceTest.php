@@ -160,6 +160,47 @@ class PublicPadOpenServiceTest extends TestCase {
 		$this->buildService(padLifecycle: $lifecycle)->open($this->pad('pad-1', BindingService::ACCESS_PUBLIC, false, '', 5), true, 'token');
 	}
 
+	/** A link that may write gets a public pad's link, which only the fetcher's form check decides. */
+	public function testAPadOfTheSharingNextcloudOpensWithoutThisInstancesEtherpad(): void {
+		$pad = new ParsedPadFile(
+			frontmatter: [],
+			body: '',
+			padId: 'abc',
+			accessMode: BindingService::ACCESS_PUBLIC,
+			padUrl: 'https://pads.other.example/p/abc',
+			isExternal: false,
+			snapshotRev: -1,
+		);
+		$etherpad = $this->createMock(EtherpadClient::class);
+		// Asked only where its pads are, for the link.
+		$etherpad->expects($this->never())->method($this->logicalNot($this->equalTo('getConfiguredOrigin')));
+		$etherpad->method('getConfiguredOrigin')->willReturn('https://own.pad.test');
+		$lifecycle = $this->createMock(ManagedPadLifecycle::class);
+		$lifecycle->expects($this->never())->method($this->anything());
+		$sessions = $this->createMock(PadSessionService::class);
+		$sessions->expects($this->never())->method($this->anything());
+
+		$fetcher = $this->createMock(ExternalPadExportFetcher::class);
+		$fetcher->expects($this->once())->method('publicPadLink')->with($pad, 'https://own.pad.test')->willReturn('https://pads.other.example/p/abc');
+		$writer = $this->buildService($etherpad, $sessions, $fetcher, $lifecycle)->openFederated($pad, false);
+		$this->assertFalse($writer->isReadOnlyView);
+		$this->assertSame('https://pads.other.example/p/abc', $writer->url());
+		$this->assertSame('https://pads.other.example/p/abc', $writer->originalPadUrl());
+		$this->assertSame('', $writer->cookieHeader());
+
+		foreach ([
+			'a reader' => [true, ''],
+			'a pad with no public link' => [false, ''],
+		] as $case => [$readOnly, $link]) {
+			$fetcher = $this->createMock(ExternalPadExportFetcher::class);
+			$fetcher->expects($readOnly ? $this->never() : $this->once())->method('publicPadLink')->willReturn($link);
+			$target = $this->buildService($etherpad, $sessions, $fetcher, $lifecycle)->openFederated($pad, $readOnly);
+			$this->assertTrue($target->isReadOnlyView, $case);
+			$this->assertSame('', $target->url(), $case);
+			$this->assertSame('', $target->originalPadUrl(), $case);
+		}
+	}
+
 	private function buildService(
 		?EtherpadClient $etherpadClient = null,
 		?PadSessionService $padSessionService = null,

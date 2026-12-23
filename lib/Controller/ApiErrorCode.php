@@ -19,6 +19,7 @@ use OCA\EtherpadNextcloud\Exception\MissingBindingException;
 use OCA\EtherpadNextcloud\Exception\MissingFrontmatterException;
 use OCA\EtherpadNextcloud\Exception\PadFileChangedException;
 use OCA\EtherpadNextcloud\Exception\PadLostException;
+use OCA\EtherpadNextcloud\Exception\PadOnFederatedShareException;
 use OCA\EtherpadNextcloud\Exception\PadTypeDisabledException;
 use OCP\Lock\LockedException;
 
@@ -39,6 +40,7 @@ enum ApiErrorCode: string {
 	case PadTypeDisabled = 'pad_type_disabled';
 	case LegacyCollisionNoAccess = 'legacy_collision_no_access';
 	case LegacyProtectedImportDisabled = 'legacy_protected_import_disabled';
+	case OnFederatedShare = 'on_federated_share';
 
 	/**
 	 * $payload with the code for $e - on a public share without the codes
@@ -63,15 +65,14 @@ enum ApiErrorCode: string {
 	 * The same request may succeed later: a file locked for a moment, this
 	 * instance's Etherpad not reachable, a file's row another request made
 	 * first - the next open finds the winner's pad -, a pad on another
-	 * server that did not answer. Not one whose certificate this instance
-	 * does not trust, nor any other answer from it: those stay as they are.
-	 * The one place that says so, for both mappers.
+	 * server, as ExternalPadException::mayWorkLater() decides. The one
+	 * place that says so, for both mappers.
 	 */
 	public static function retryable(\Throwable $e): bool {
 		return $e instanceof LockedException
 			|| $e instanceof BindingNotCreatedException
 			|| EtherpadClientException::isEtherpadUnreachable($e)
-			|| ($e instanceof ExternalPadException && $e->reason() === ExternalPadException::UNREACHABLE);
+			|| ($e instanceof ExternalPadException && $e->mayWorkLater());
 	}
 
 	/**
@@ -99,6 +100,7 @@ enum ApiErrorCode: string {
 			self::PadTypeDisabled => PadTypeDisabledException::class,
 			self::LegacyCollisionNoAccess => LegacyPadCollisionException::class,
 			self::LegacyProtectedImportDisabled => LegacyProtectedImportDisabledException::class,
+			self::OnFederatedShare => PadOnFederatedShareException::class,
 		};
 	}
 

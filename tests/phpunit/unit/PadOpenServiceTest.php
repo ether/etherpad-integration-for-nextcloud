@@ -18,6 +18,7 @@ use OCA\EtherpadNextcloud\Service\PadFileService;
 use OCA\EtherpadNextcloud\Service\PadOpenService;
 use OCA\EtherpadNextcloud\Service\PadSessionService;
 use OCA\EtherpadNextcloud\Service\UserNodeResolver;
+use OCA\EtherpadNextcloud\Tests\Support\FederatedNodes;
 use OCA\EtherpadNextcloud\Util\PathNormalizer;
 use OCA\EtherpadNextcloud\Service\ParsedPadFile;
 use OCP\Files\File;
@@ -25,6 +26,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class PadOpenServiceTest extends TestCase {
+	use FederatedNodes;
 
 	public function testOpenByPathRejectsEmptyNormalizedPath(): void {
 		$padPaths = $this->createMock(PathNormalizer::class);
@@ -219,6 +221,67 @@ class PadOpenServiceTest extends TestCase {
 		$this->openWith(BindingService::ACCESS_PUBLIC, updateable: true, padId: 'ext.remote', isExternal: true, padLifecycle: $lifecycle, padUrl: 'https://other.example/p/remote', externalPadExportFetcher: $fetcher);
 	}
 
+	/** The link's address is checked for its form only, never against the external pads' settings. */
+	public function testOpensAPadOfTheSharingNextcloudInTheContentView(): void {
+		$untouched = function (): array {
+			$binding = $this->createMock(BindingService::class);
+			$binding->expects($this->never())->method('assertTextMatchesRow');
+			$lifecycle = $this->createMock(ManagedPadLifecycle::class);
+			$lifecycle->expects($this->never())->method('isKnownLost');
+			$etherpad = $this->createMock(EtherpadClient::class);
+			// Asked only where its pads are, for the link.
+			$etherpad->expects($this->never())->method($this->logicalNot($this->equalTo('getConfiguredOrigin')));
+			$etherpad->method('getConfiguredOrigin')->willReturn('https://own.pad.test');
+			$session = $this->createMock(PadSessionService::class);
+			$session->expects($this->never())->method($this->anything());
+			return ['bindingService' => $binding, 'padLifecycle' => $lifecycle, 'etherpadClient' => $etherpad, 'padSessionService' => $session];
+		};
+		$link = 'https://pads.other.example/p/abc';
+
+		$fetcher = $this->createMock(ExternalPadExportFetcher::class);
+		$fetcher->expects($this->once())->method('publicPadLink')->with($this->isInstanceOf(ParsedPadFile::class), 'https://own.pad.test')->willReturn($link);
+		$fetcher->expects($this->never())->method('normalizeAndValidateExternalPublicPadUrl');
+		$editor = $this->openWith(BindingService::ACCESS_PUBLIC, ...$untouched(), updateable: true, padId: 'abc', padUrl: $link, externalPadExportFetcher: $fetcher, federated: true);
+		$this->assertTrue($editor->isExternal);
+		$this->assertFalse($editor->isReadOnlyView);
+		$this->assertFalse($editor->mayWrite);
+		$this->assertSame(138, $editor->fileId);
+		$this->assertSame($link, $editor->url());
+		$this->assertSame($link, $editor->padUrl());
+		$this->assertSame($link, $editor->originalPadUrl());
+		$this->assertSame('', $editor->cookieHeader());
+		$this->assertSame('abc', $editor->answeredPadId());
+
+		$refused = $this->createMock(ExternalPadExportFetcher::class);
+		$refused->method('publicPadLink')->willReturn('');
+		$unasked = $this->createMock(ExternalPadExportFetcher::class);
+		$unasked->expects($this->never())->method('publicPadLink');
+		foreach ([
+			'a reader' => [BindingService::ACCESS_PUBLIC, false, $unasked, ''],
+			'a pad with no public link' => [BindingService::ACCESS_PROTECTED, true, $refused, 'abc'],
+		] as $case => [$accessMode, $updateable, $padFetcher, $answeredPadId]) {
+			$target = $this->openWith($accessMode, ...$untouched(), updateable: $updateable, padId: 'abc', padUrl: $link, externalPadExportFetcher: $padFetcher, federated: true);
+			$this->assertTrue($target->isReadOnlyView, $case);
+			$this->assertFalse($target->isExternal, $case);
+			$this->assertFalse($target->mayWrite, $case);
+			$this->assertSame('', $target->url(), $case);
+			$this->assertSame('', $target->padUrl(), $case);
+			$this->assertSame($answeredPadId, $target->answeredPadId(), $case);
+		}
+	}
+
+	/** A pad on another server opens the same from a federated share. */
+	public function testAnExternalPadOnAFederatedShareOpensAsAnywhere(): void {
+		$binding = $this->createMock(BindingService::class);
+		$binding->expects($this->once())->method('assertTextMatchesRow');
+		$fetcher = $this->createMock(ExternalPadExportFetcher::class);
+		$fetcher->method('normalizeAndValidateExternalPublicPadUrl')->willReturn(['pad_url' => 'https://other.example/p/remote']);
+
+		$target = $this->openWith(BindingService::ACCESS_PUBLIC, updateable: true, padId: 'ext.remote', bindingService: $binding, isExternal: true, padUrl: 'https://other.example/p/remote', externalPadExportFetcher: $fetcher, federated: true);
+
+		$this->assertTrue($target->mayWrite);
+	}
+
 	private function openWith(
 		string $accessMode,
 		bool $updateable,
@@ -231,11 +294,15 @@ class PadOpenServiceTest extends TestCase {
 		string $padUrl = '',
 		?ExternalPadExportFetcher $externalPadExportFetcher = null,
 		string $displayName = 'Alice',
+		bool $federated = false,
 	): \OCA\EtherpadNextcloud\Service\PadOpenTarget {
 		$file = $this->createMock(File::class);
 		$file->method('getId')->willReturn(138);
 		$file->method('getContent')->willReturn('frontmatter');
 		$file->method('isUpdateable')->willReturn($updateable);
+		if ($federated) {
+			$this->putOnAFederatedShare($file);
+		}
 
 		$userNodeResolver = $this->createMock(UserNodeResolver::class);
 		$userNodeResolver->method('resolveUserFileNodeById')->willReturn($file);

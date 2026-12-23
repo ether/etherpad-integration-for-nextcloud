@@ -76,6 +76,18 @@ class ExternalPadException extends EtherpadClientException {
 		return $this->reason;
 	}
 
+	/**
+	 * The same request may succeed later: where that server did not answer,
+	 * its name did not resolve, or it answered 429 or a server error. Every
+	 * other reason stays as it is.
+	 */
+	public function mayWorkLater(): bool {
+		if ($this instanceof ExternalPadHttpErrorException) {
+			return $this->httpStatus() === 429 || $this->httpStatus() >= 500;
+		}
+		return $this->reason === self::UNREACHABLE || $this->reason === self::UNRESOLVED;
+	}
+
 	/** Not this instance's Etherpad. */
 	public function meansEtherpadUnreachable(): bool {
 		return false;

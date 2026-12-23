@@ -650,28 +650,20 @@ export const createPublicReadShare = async (relativePath: string): Promise<{ tok
 	createPublicShare(relativePath, SHARE_PERMISSION_READ)
 
 /**
- * Create a user-to-user share (`shareType=0`) granting `shareWith` the
- * given permissions on the file at `relativePath` — the shared
- * implementation behind the read and write helpers below. Returns the OCS
- * share id so callers can revoke through `deleteShareById`.
+ * Create a share through the OCS share API, as the E2E account or as `as`,
+ * and return its id; `what` names it in an error.
+ *
+ * A file created moments ago is visible over WebDAV — the spec may have
+ * read its file id already — but the share API can still answer 404 for
+ * the same path. Seen on a Nextcloud 31 CI runner, never on a local stack,
+ * which is what a propagation race looks like. Retry that one status;
+ * anything else is a real answer and is raised as-is.
  */
-export const createUserShare = async (
-	relativePath: string,
-	shareWith: string,
-	permissions: number = SHARE_PERMISSION_READ,
+const createShare = async (
+	body: URLSearchParams,
+	what: string,
 	as: { uid: string, password: string } | null = null,
-): Promise<{ id: string }> => {
-	const body = new URLSearchParams()
-	body.set('path', '/' + relativePath.replace(/^\/+/, ''))
-	body.set('shareType', '0')
-	body.set('shareWith', shareWith)
-	body.set('permissions', String(permissions))
-
-	// A pad created through the UI moments ago is visible over WebDAV — the
-	// spec has already read its file id — but the share API can still answer
-	// 404 for the same path. Seen on a Nextcloud 31 CI runner, never on a
-	// local stack, which is what a propagation race looks like. Retry that
-	// one status; anything else is a real answer and is raised as-is.
+): Promise<string> => {
 	let payload: {
 		ocs?: { meta?: { statuscode?: number, message?: string }, data?: { id?: string | number } }
 	} = {}
@@ -695,13 +687,33 @@ export const createUserShare = async (
 	}
 	const statusCode = Number(payload?.ocs?.meta?.statuscode ?? 0)
 	if (!res.ok || statusCode < 100 || statusCode >= 300) {
-		throw new Error(`OCS user-share create failed with HTTP ${res.status} / OCS ${statusCode}: ${payload?.ocs?.meta?.message || 'unknown error'}`)
+		throw new Error(`OCS ${what} failed with HTTP ${res.status} / OCS ${statusCode}: ${payload?.ocs?.meta?.message || 'unknown error'}`)
 	}
 	const id = String(payload?.ocs?.data?.id ?? '')
 	if (id === '') {
-		throw new Error('OCS user-share create response did not include an id.')
+		throw new Error(`OCS ${what} response did not include an id.`)
 	}
-	return { id }
+	return id
+}
+
+/**
+ * Create a user-to-user share (`shareType=0`) granting `shareWith` the
+ * given permissions on the file at `relativePath` — the shared
+ * implementation behind the read and write helpers below. Returns the OCS
+ * share id so callers can revoke through `deleteShareById`.
+ */
+export const createUserShare = async (
+	relativePath: string,
+	shareWith: string,
+	permissions: number = SHARE_PERMISSION_READ,
+	as: { uid: string, password: string } | null = null,
+): Promise<{ id: string }> => {
+	const body = new URLSearchParams()
+	body.set('path', '/' + relativePath.replace(/^\/+/, ''))
+	body.set('shareType', '0')
+	body.set('shareWith', shareWith)
+	body.set('permissions', String(permissions))
+	return { id: await createShare(body, 'user-share create', as) }
 }
 
 /**
@@ -718,6 +730,64 @@ export const createUserWriteShare = async (
 	shareWith: string,
 	as: { uid: string, password: string } | null = null,
 ): Promise<{ id: string }> => createUserShare(relativePath, shareWith, SHARE_PERMISSION_READ_WRITE, as)
+
+/**
+ * Share a folder with the secondary account as a federated share
+ * (`shareType=6`) addressed to this same Nextcloud, and accept it as that
+ * account. Returns the OCS share id, which `deleteShareById` revokes, the
+ * recipient's mount with it, and the path the share is mounted at in the
+ * recipient's files.
+ */
+export const createFederatedShareWithSecondary = async (relativePath: string): Promise<{ id: string, mountPath: string }> => {
+	const user = E2E.secondaryUser
+	const password = E2E.secondaryAppPassword
+	if (user === null || password === null) {
+		throw new Error('createFederatedShareWithSecondary needs E2E_USER2 and E2E_USER2_APP_PASSWORD.')
+	}
+	const ocs = async <T>(path: string, init: RequestInit, auth: string, what: string): Promise<T> => {
+		const res = await fetch(`${E2E.baseURL}/ocs/v2.php/apps/files_sharing/api/v1/${path}?format=json`, {
+			...init,
+			headers: { Authorization: auth, 'OCS-APIRequest': 'true', Accept: 'application/json', ...(init.headers ?? {}) },
+		})
+		const payload = await parseJsonResponse(res) as { ocs?: { meta?: { statuscode?: number, message?: string }, data?: T } }
+		const statusCode = Number(payload?.ocs?.meta?.statuscode ?? 0)
+		if (!res.ok || statusCode < 100 || statusCode >= 300) {
+			throw new Error(`OCS ${what} failed with HTTP ${res.status} / OCS ${statusCode}: ${payload?.ocs?.meta?.message || 'unknown error'}`)
+		}
+		return payload?.ocs?.data as T
+	}
+	const recipient = `Basic ${Buffer.from(`${user}:${password}`).toString('base64')}`
+
+	const folder = '/' + relativePath.replace(/^\/+|\/+$/g, '')
+	const id = await createShare(new URLSearchParams({
+		path: folder,
+		shareType: '6',
+		shareWith: `${user}@${E2E.baseURL.replace(/^https?:\/\//, '')}`,
+		// Read, update, create, delete: the recipient may write.
+		permissions: '15',
+	}), 'federated share create')
+
+	// Offered under the shared folder's name.
+	const name = '/' + folder.split('/').pop()
+	let pendingId = ''
+	for (let attempt = 0; attempt < 10 && pendingId === ''; attempt++) {
+		const pending = await ocs<{ id?: string | number, name?: string }[]>('remote_shares/pending', {}, recipient, 'pending federated shares')
+		pendingId = String((pending || []).find((offer) => offer.name === name)?.id ?? '')
+		if (pendingId === '') {
+			await sleep(500 + attempt * 500)
+		}
+	}
+	if (pendingId === '') {
+		throw new Error(`No federated share of ${name} reached ${user}.`)
+	}
+	await ocs(`remote_shares/pending/${encodeURIComponent(pendingId)}`, { method: 'POST' }, recipient, 'federated share accept')
+	const accepted = await ocs<{ id?: string | number, mountpoint?: string }[]>('remote_shares', {}, recipient, 'accepted federated shares')
+	const mountPath = String((accepted || []).find((share) => String(share.id) === pendingId)?.mountpoint ?? '')
+	if (mountPath === '') {
+		throw new Error(`The accepted federated share of ${name} has no mount point.`)
+	}
+	return { id, mountPath }
+}
 
 /**
  * Revoke a share by its OCS id. Used by both link-share and user-share

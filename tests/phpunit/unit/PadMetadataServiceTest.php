@@ -17,10 +17,13 @@ use OCA\EtherpadNextcloud\Util\PathNormalizer;
 use OCP\Files\File;
 use OCP\Files\NotFoundException;
 use OCP\Lock\LockedException;
+use OCA\EtherpadNextcloud\Tests\Support\FederatedNodes;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 class PadMetadataServiceTest extends TestCase {
+	use FederatedNodes;
+
 	/** A file the format refuses still answers as a pad, with nothing of a pad it cannot name. */
 	public function testResolveAnswersAFileItCannotReadWithoutItsPad(): void {
 		$file = $this->createConfiguredMock(File::class, [
@@ -378,6 +381,32 @@ class PadMetadataServiceTest extends TestCase {
 		$this->assertSame('g.ROW$pad', $meta->padId);
 	}
 
+	/** Left from before, the row of a file another Nextcloud keeps is not asked, nor this instance's Etherpad. */
+	public function testARowForAFileAnotherNextcloudKeepsIsNotItsPad(): void {
+		$file = $this->buildPadNode(138, 'Named.pad', 'frontmatter');
+		$this->putOnAFederatedShare($file);
+		$bindingService = $this->createMock(BindingService::class);
+		$bindingService->expects($this->never())->method('padOfFile');
+		$etherpadClient = $this->createMock(EtherpadClient::class);
+		$etherpadClient->expects($this->never())->method($this->anything());
+		$lockRetryService = $this->createMock(PadFileLockRetryService::class);
+		$lockRetryService->method('readContentWithOpenLockRetry')->willReturn('frontmatter');
+		$padFileService = $this->createMock(PadFileService::class);
+		$padFileService->method('readPad')->willReturn(new ParsedPadFile(
+			frontmatter: [],
+			body: '',
+			padId: 'abc',
+			accessMode: BindingService::ACCESS_PUBLIC,
+			padUrl: 'https://pads.other.example/p/abc',
+			isExternal: false,
+			snapshotRev: 3,
+		));
+
+		$meta = $this->buildService($padFileService, userNodeResolver: $this->finding($file), lockRetryService: $lockRetryService, etherpadClient: $etherpadClient, bindingService: $bindingService)
+			->metaById('alice', 138);
+		$this->assertSame(['', '', '', ''], [$meta->padId, $meta->accessMode, $meta->padUrl(), $meta->publicOpenUrl()]);
+	}
+
 	private function namingAPublicPad(bool $updateable, EtherpadClient $etherpadClient, BindingService $bindingService, bool $isExternal = false, ?ExternalPadExportFetcher $fetcher = null, ?LoggerInterface $logger = null, string $accessMode = BindingService::ACCESS_PUBLIC): PadMetadataService {
 		$file = $this->buildPadNode(138, 'Named.pad', 'frontmatter', $updateable);
 		$userNodeResolver = $this->createMock(UserNodeResolver::class);
@@ -433,17 +462,21 @@ class PadMetadataServiceTest extends TestCase {
 		$this->assertFalse($result->found);
 	}
 
-	/** @return iterable<string,array{bool,string,bool}> */
+	/** @return iterable<string,array{bool,string,bool,bool}> */
 	public static function boundFiles(): iterable {
-		yield 'a .pad the requester may read' => [true, 'Original.pad', true];
-		yield 'one File Access Control blocks' => [false, 'Original.pad', false];
-		yield 'one renamed away from .pad' => [true, 'Original.txt', false];
+		yield 'a .pad the requester may read' => [true, 'Original.pad', false, true];
+		yield 'one File Access Control blocks' => [false, 'Original.pad', false, false];
+		yield 'one renamed away from .pad' => [true, 'Original.txt', false, false];
+		yield 'one on a share another Nextcloud keeps' => [true, 'Original.pad', true, false];
 	}
 
 	#[\PHPUnit\Framework\Attributes\DataProvider('boundFiles')]
-	public function testFindOriginalForCopyOffersOnlyAReadablePadFile(bool $readable, string $name, bool $found): void {
+	public function testFindOriginalForCopyOffersOnlyAReadablePadFile(bool $readable, string $name, bool $federated, bool $found): void {
 		$orphan = $this->buildPadNode(701, 'Copy.pad', "---\npad_id: original-pad\n---\n");
 		$originalNode = $this->createConfiguredMock(File::class, ['isReadable' => $readable, 'getName' => $name]);
+		if ($federated) {
+			$this->putOnAFederatedShare($originalNode);
+		}
 
 		$userNodeResolver = $this->createMock(UserNodeResolver::class);
 		$userNodeResolver->method('resolveUserFileNodeById')->willReturnMap([

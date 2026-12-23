@@ -124,6 +124,22 @@ class ExternalPadExportFetcher {
 		return $this->fetchPublicExport($this->resolveAndValidateExternalPublicPadUrl($padUrl), 'html', $deadline);
 	}
 
+	/**
+	 * A link to $pad for the user's browser, or '' where its address is not
+	 * a public pad's. Only its form is checked: the external pad settings
+	 * guard what this server fetches. None to a pad on $ownOrigin, this
+	 * instance's Etherpad: the address cannot tell one copied in from here,
+	 * which nobody syncs, from one of a Nextcloud sharing this Etherpad.
+	 */
+	public function publicPadLink(ParsedPadFile $pad, string $ownOrigin): string {
+		try {
+			$parsed = $this->parsePublicPadUrl($pad->externalPadUrl());
+		} catch (ExternalPadException) {
+			return '';
+		}
+		return $parsed['origin'] === $ownOrigin ? '' : $parsed['pad_url'];
+	}
+
 	/** @return array{origin:string,pad_id:string,pad_url:string} */
 	public function normalizeAndValidateExternalPublicPadUrl(string $padUrl): array {
 		$resolved = $this->resolveAndValidateExternalPublicPadUrl($padUrl);
@@ -164,10 +180,6 @@ class ExternalPadExportFetcher {
 	/** @return array{origin:string,pad_id:string,pad_url:string,port:int,resolved_ips:list<string>} */
 	private function resolveAndValidateExternalPublicPadUrl(string $padUrl): array {
 		$parsed = $this->parsePublicPadUrl($padUrl);
-		$padId = $parsed['pad_id'];
-		if (preg_match('/^g\.[^$]+\$.+$/', $padId) === 1) {
-			throw new ExternalPadException('Only public pad URLs can be linked from external servers.', ExternalPadException::NOT_PUBLIC);
-		}
 
 		return [
 			'origin' => $parsed['origin'],
@@ -562,6 +574,9 @@ class ExternalPadExportFetcher {
 		$padId = trim($matches[2]);
 		if ($padId === '') {
 			throw new ExternalPadException('Public pad URL names no pad after /p/.', ExternalPadException::NOT_A_PAD_URL);
+		}
+		if (preg_match('/^g\.[^$]+\$.+$/', $padId) === 1) {
+			throw new ExternalPadException('Only public pad URLs can be linked from external servers.', ExternalPadException::NOT_PUBLIC);
 		}
 
 		$origin = Origin::format($scheme, $host, $port);

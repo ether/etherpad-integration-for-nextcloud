@@ -8,8 +8,10 @@ use OCA\EtherpadNextcloud\Exception\InvalidPadNameException;
 use OCA\EtherpadNextcloud\Exception\PadFileAlreadyExistsException;
 use OCA\EtherpadNextcloud\Exception\PadParentFolderNotFoundException;
 use OCA\EtherpadNextcloud\Exception\PadParentFolderNotWritableException;
+use OCA\EtherpadNextcloud\Exception\PadParentFolderOnFederatedShareException;
 use OCA\EtherpadNextcloud\Service\PadFileCreator;
 use OCA\EtherpadNextcloud\Service\UserNodeResolver;
+use OCA\EtherpadNextcloud\Tests\Support\FederatedNodes;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\IFilenameValidator;
@@ -27,6 +29,8 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 class PadFileCreatorTest extends TestCase {
+	use FederatedNodes;
+
 	/**
 	 * A path names the folder to create in: one that is not there, one the
 	 * user may not look into, or one that is no folder, is a 404 for the path endpoints, as for the one that names
@@ -84,6 +88,62 @@ class PadFileCreatorTest extends TestCase {
 
 		$this->expectException(PadParentFolderNotWritableException::class);
 		$this->buildCreator(locking: $locking, validator: $validator)->createUserFileInFolder($folder, 'Notes.pad');
+	}
+
+	/**
+	 * A folder shared from another Nextcloud takes no file for a pad of
+	 * this instance's, by id or on a path: refused after the 403 and before
+	 * the name is asked, so a refused create leaves no file.
+	 */
+	public function testRefusesAFolderAnotherNextcloudMakesThePadsOfBeforeItsName(): void {
+		foreach (['by id', 'on a path'] as $case) {
+			$folder = $this->creatableFolder();
+			$this->putOnAFederatedShare($folder);
+			$folder->expects($this->never())->method('nodeExists');
+			$folder->expects($this->never())->method('newFile');
+			$validator = $this->createMock(IFilenameValidator::class);
+			$validator->expects($this->never())->method('validateFilename');
+			$locking = $this->createMock(ILockingProvider::class);
+			$locking->expects($this->never())->method('acquireLock');
+			$home = $this->creatableFolder();
+			$home->method('get')->with('Fed')->willReturn($folder);
+			$creator = $this->buildCreator(locking: $locking, validator: $validator, root: $this->rootWithHome($home));
+			try {
+				$case === 'by id'
+					? $creator->createUserFileInFolder($folder, 'Notes.pad')
+					: $creator->createUserFile('alice', '/Fed/Notes.pad');
+				$this->fail($case . ': created');
+			} catch (PadParentFolderOnFederatedShareException) {
+				$this->addToAssertionCount(1);
+			}
+		}
+	}
+
+	/** A pad on another Etherpad server is no Nextcloud's: such a folder takes its file. */
+	public function testMakesTheFileOfAPadOnAnotherServerInAFolderAnotherNextcloudShares(): void {
+		$file = $this->emptyFile();
+		$folder = $this->creatableFolder();
+		$this->putOnAFederatedShare($folder);
+		$folder->method('nodeExists')->with('External.pad')->willReturn(false);
+		$folder->expects($this->once())->method('newFile')->with('External.pad')->willReturn($file);
+		$home = $this->creatableFolder();
+		$home->method('get')->with('Fed')->willReturn($folder);
+
+		$this->assertSame($file, $this->buildCreator(root: $this->rootWithHome($home))->createUserFile('alice', '/Fed/External.pad', forExternalPad: true));
+	}
+
+	/**
+	 * A folder that cannot say where it lives makes no file: newFile()
+	 * would judge the name, not whose pad it is.
+	 */
+	public function testStopsWhenTheFolderCannotSayWhereItLives(): void {
+		$folder = $this->creatableFolder();
+		$folder->method('getStorage')->willThrowException(new StorageNotAvailableException('mount is down'));
+		$folder->expects($this->never())->method('nodeExists');
+		$folder->expects($this->never())->method('newFile');
+
+		$this->expectException(StorageNotAvailableException::class);
+		$this->buildCreator()->createUserFileInFolder($folder, 'Pad.pad');
 	}
 
 	/**

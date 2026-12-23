@@ -16,6 +16,7 @@ use OCA\EtherpadNextcloud\Service\PublicPadContextService;
 use OCA\EtherpadNextcloud\Service\PublicPadOpenService;
 use OCA\EtherpadNextcloud\Service\PublicPadOpenTarget;
 use OCA\EtherpadNextcloud\Service\PublicShareResolver;
+use OCA\EtherpadNextcloud\Tests\Support\FederatedNodes;
 use OCA\EtherpadNextcloud\Util\PathNormalizer;
 use OCP\Constants;
 use OCP\Files\File;
@@ -25,6 +26,8 @@ use OCP\Share\IShare;
 use PHPUnit\Framework\TestCase;
 
 class PublicPadContextServiceTest extends TestCase {
+	use FederatedNodes;
+
 
 	private function buildNoSleepLockRetryService(): PadFileLockRetryService {
 		return new PadFileLockRetryService(static function (int $delay): void {
@@ -131,7 +134,7 @@ class PublicPadContextServiceTest extends TestCase {
 		$fetcher = $this->createMock(LivePadHtmlFetcher::class);
 		$fetcher->expects($this->once())
 			->method('fetchForPadFile')
-			->with($this->anything(), 42)
+			->with($this->anything(), $this->identicalTo($file), 42)
 			->willReturn(new LivePadHtml('<p>Now</p>', false));
 
 		$service = new PublicPadContextService(
@@ -161,24 +164,74 @@ class PublicPadContextServiceTest extends TestCase {
 		$this->contextService($file, $bindings, $openService)->resolve('token', '', $this->shareOf($file));
 	}
 
+	/** As the signed-in open has it, with no row or session of this instance's. */
+	public function testAPadOfTheSharingNextcloudOpensWithoutThisInstancesRow(): void {
+		foreach ([
+			'the content view' => [new PublicPadOpenTarget('', '', '', true), Constants::PERMISSION_READ, true],
+			'the link' => [new PublicPadOpenTarget('https://pads.other.example/p/abc', 'https://pads.other.example/p/abc', '', false), Constants::PERMISSION_READ | Constants::PERMISSION_UPDATE, false],
+		] as $case => [$target, $permissions, $readOnly]) {
+			$file = $this->sharedFile();
+			$this->putOnAFederatedShare($file);
+			$bindings = $this->createMock(BindingService::class);
+			$bindings->expects($this->never())->method($this->anything());
+			$openService = $this->createMock(PublicPadOpenService::class);
+			$openService->expects($this->never())->method('open');
+			// Whether the link may change the file decides whether it gets "Edit pad".
+			$openService->expects($this->once())->method('openFederated')->with($this->isInstanceOf(ParsedPadFile::class), $readOnly)->willReturn($target);
+
+			$context = $this->contextService($file, $bindings, $openService)->resolve('token', '', $this->shareOf($file, $permissions));
+			$this->assertSame($target->isReadOnlyView, $context->isReadOnlyView, $case);
+			$this->assertSame(!$target->isReadOnlyView, $context->isExternal, $case);
+			$this->assertSame('', $context->cookieHeader(), $case);
+		}
+	}
+
+	/** A pad on another server belongs to no Nextcloud: on such a share it opens as anywhere. */
+	public function testAPadOnAnotherServerOnAFederatedShareOpensAsAnywhere(): void {
+		$file = $this->sharedFile();
+		$this->putOnAFederatedShare($file);
+		$bindings = $this->createMock(BindingService::class);
+		$bindings->expects($this->once())->method('assertTextMatchesRow')->with(42, 'ext.abc', BindingService::ACCESS_PUBLIC, true);
+		$openService = $this->createMock(PublicPadOpenService::class);
+		$openService->expects($this->never())->method('openFederated');
+		$openService->expects($this->once())->method('open')->with($this->isInstanceOf(ParsedPadFile::class), true, 'token')
+			->willReturn(new PublicPadOpenTarget('https://pads.other.example/p/abc', 'https://pads.other.example/p/abc', '', false));
+
+		$context = $this->contextService($file, $bindings, $openService, $this->externalPad())->resolve('token', '', $this->shareOf($file));
+		$this->assertTrue($context->isExternal);
+	}
+
+	private function externalPad(): ParsedPadFile {
+		return new ParsedPadFile(
+			frontmatter: ['pad_id' => 'ext.abc', 'access_mode' => BindingService::ACCESS_PUBLIC, 'pad_url' => 'https://pads.other.example/p/abc'],
+			body: '',
+			padId: 'ext.abc',
+			accessMode: BindingService::ACCESS_PUBLIC,
+			padUrl: 'https://pads.other.example/p/abc',
+			isExternal: true,
+			snapshotRev: -1,
+		);
+	}
+
 	private function sharedFile(): File&MockObject {
 		$file = $this->createMock(File::class);
 		$file->method('getName')->willReturn('Shared.pad');
 		$file->method('getId')->willReturn(42);
 		$file->method('getContent')->willReturn('frontmatter');
+		$file->method('isUpdateable')->willReturn(true);
 		return $file;
 	}
 
-	private function shareOf(File $file): IShare {
+	private function shareOf(File $file, int $permissions = Constants::PERMISSION_READ): IShare {
 		$share = $this->createMock(IShare::class);
-		$share->method('getPermissions')->willReturn(Constants::PERMISSION_READ);
+		$share->method('getPermissions')->willReturn($permissions);
 		$share->method('getNode')->willReturn($file);
 		return $share;
 	}
 
-	private function contextService(File $file, BindingService $bindings, PublicPadOpenService $openService): PublicPadContextService {
+	private function contextService(File $file, BindingService $bindings, PublicPadOpenService $openService, ?ParsedPadFile $pad = null): PublicPadContextService {
 		$padFiles = $this->createMock(PadFileService::class);
-		$padFiles->method('readPad')->willReturn(new ParsedPadFile(
+		$padFiles->method('readPad')->willReturn($pad ?? new ParsedPadFile(
 			frontmatter: ['pad_id' => 'g.group$pad', 'access_mode' => BindingService::ACCESS_PROTECTED],
 			body: '',
 			padId: 'g.group$pad',

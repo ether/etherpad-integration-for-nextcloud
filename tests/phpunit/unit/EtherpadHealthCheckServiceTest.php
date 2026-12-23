@@ -102,6 +102,24 @@ class EtherpadHealthCheckServiceTest extends TestCase {
 		$this->assertSame('etherpad_api_host', $byId['api']->field);
 	}
 
+	public function testWarnsAtTheAllowlistWhenExternalPadsMayComeFromAnyHost(): void {
+		$lines = function (ValidatedAdminSettings $settings): array {
+			$byId = [];
+			foreach ($this->buildService($this->createMock(EtherpadClient::class), $this->bindingCounts())->check($settings)->checks as $item) {
+				$byId[$item->id] = $item;
+			}
+			return $byId;
+		};
+
+		$warning = $lines($this->settings(externalPadAllowlist: " \n "))['external_pads'];
+		$this->assertSame(HealthCheckItem::STATUS_WARNING, $warning->status);
+		$this->assertSame('external_pad_allowlist', $warning->field);
+		$this->assertSame('The external Etherpad host allowlist is empty, so all public HTTPS hosts are trusted. Add trusted Etherpad hostnames or HTTPS origins.', $warning->detail);
+
+		$this->assertArrayNotHasKey('external_pads', $lines($this->settings(allowExternalPads: false, externalPadAllowlist: '')));
+		$this->assertArrayNotHasKey('external_pads', $lines($this->settings(externalPadAllowlist: 'pads.example.org')));
+	}
+
 	/**
 	 * With no API URL of its own, the base URL is called, named and in use.
 	 * An empty host would reach the client, which takes the saved API host
@@ -1111,6 +1129,8 @@ class EtherpadHealthCheckServiceTest extends TestCase {
 		string $apiKey = 'ep-api-0123456789abcdef',
 		string $trustedEmbedOrigins = '',
 		bool $cookieDomainConfigured = false,
+		bool $allowExternalPads = true,
+		string $externalPadAllowlist = 'pads.example.org',
 	): ValidatedAdminSettings {
 		return new ValidatedAdminSettings(
 			$etherpadHost,
@@ -1121,8 +1141,8 @@ class EtherpadHealthCheckServiceTest extends TestCase {
 			'1.3.0',
 			120,
 			true,
-			true,
-			'',
+			$allowExternalPads,
+			$externalPadAllowlist,
 			$trustedEmbedOrigins,
 			$enableProtectedPads,
 			cookieDomainConfigured: $cookieDomainConfigured,

@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace OCA\EtherpadNextcloud\Service;
 
+use OCA\EtherpadNextcloud\Util\FederatedShare;
 use OCA\EtherpadNextcloud\Util\PadFileType;
 use OCA\EtherpadNextcloud\Util\PathNormalizer;
 use OCA\EtherpadNextcloud\Util\SafeError;
@@ -39,8 +40,11 @@ class PadMetadataService {
 	 *
 	 * Only an active row whose file is a `.pad` this request may read, in
 	 * the requester's file tree with what is shared with them, answers
-	 * `found: true`. Every other miss answers the same `found: false`, so
-	 * crafted frontmatter cannot probe for rows the requester cannot reach.
+	 * `found: true`; not one on a share another Nextcloud keeps, where a
+	 * row is left from an earlier version of this app or from before the
+	 * file was moved there, and its file may name another pad by now.
+	 * Every other miss answers the same `found: false`, so crafted
+	 * frontmatter cannot probe for rows the requester cannot reach.
 	 *
 	 * File Access Control may judge the later open differently, so this does
 	 * not promise that the open succeeds. readPadMetadata() says why finding
@@ -85,7 +89,7 @@ class PadMetadataService {
 		} catch (NotFoundException) {
 			return new PadOriginalLookup(found: false);
 		}
-		if (!$originalNode->isReadable() || !PadFileType::isPad($originalNode->getName())) {
+		if (!$originalNode->isReadable() || !PadFileType::isPad($originalNode->getName()) || FederatedShare::holds($originalNode)) {
 			return new PadOriginalLookup(found: false);
 		}
 
@@ -205,7 +209,8 @@ class PadMetadataService {
 		if (!$node->isReadable()) {
 			return self::NO_PAD;
 		}
-		$binding = $this->bindingService->padOfFile($fileId);
+		// A file another Nextcloud keeps has no row here that is its pad's.
+		$binding = FederatedShare::holds($node) ? null : $this->bindingService->padOfFile($fileId);
 		return $binding !== null
 			? $this->metadataFromRow($binding, $node)
 			: $this->metadataWithoutRow($node, $fileId, $retryLockedRead);

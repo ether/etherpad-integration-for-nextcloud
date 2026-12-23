@@ -42,6 +42,9 @@ The pad stays as it is, and nothing is written into the file.
 - **A `.pad` file, or a folder with `.pad` files in it:** the file has its
   pad back as it was, with its history and anything written into it
   meanwhile. Opening it makes a new session for a protected pad.
+- **A `.pad` file restored into a folder shared from another Nextcloud:** no
+  new pad is made for it here; the Nextcloud that shares the folder keeps its
+  pads.
 - **A `.pad` file whose pad Etherpad has lost meanwhile:** a new pad is made
   from the snapshot in the file, at once. It holds the content, not the
   pad's history. If Etherpad does not answer during the restore, the file

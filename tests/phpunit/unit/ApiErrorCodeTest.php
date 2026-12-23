@@ -10,8 +10,13 @@ namespace OCA\EtherpadNextcloud\Tests\Unit;
 
 use OCA\EtherpadNextcloud\Controller\ApiErrorCode;
 use OCA\EtherpadNextcloud\Exception\BindingException;
+use OCA\EtherpadNextcloud\Exception\BindingNotCreatedException;
 use OCA\EtherpadNextcloud\Exception\EtherpadClientException;
+use OCA\EtherpadNextcloud\Exception\EtherpadRefusedException;
+use OCA\EtherpadNextcloud\Exception\ExternalPadException;
+use OCA\EtherpadNextcloud\Exception\ExternalPadHttpErrorException;
 use OCA\EtherpadNextcloud\Exception\PadFileFormatException;
+use OCP\Lock\LockedException;
 use PHPUnit\Framework\TestCase;
 
 class ApiErrorCodeTest extends TestCase {
@@ -69,5 +74,28 @@ class ApiErrorCodeTest extends TestCase {
 			);
 		}
 		$this->assertSame($payload, ApiErrorCode::addTo($payload, new \RuntimeException('')));
+	}
+
+	/** The one rule for whether the same request may work later, at its place: both mappers reach it through addTo(). */
+	public function testSaysWhichFailuresMayPass(): void {
+		$mayPass = [
+			'a file locked for a moment' => new LockedException('Pad.pad'),
+			'a row another request made first' => new BindingNotCreatedException('Could not create unique pad binding.'),
+			"this instance's Etherpad not reachable" => new EtherpadClientException('Etherpad API request failed: createPad'),
+			'a pad on another server that did not answer' => new ExternalPadException('m', ExternalPadException::UNREACHABLE),
+			'a pad on another server answering 503' => new ExternalPadHttpErrorException('m', 503),
+		];
+		$stays = [
+			'Etherpad refusing' => new EtherpadRefusedException('Etherpad API error (getHTML): padID does not exist'),
+			'a pad on another server the settings leave out' => new ExternalPadException('m', ExternalPadException::NOT_ALLOWED),
+			'a pad on another server answering 404' => new ExternalPadHttpErrorException('m', 404),
+			'anything else' => new \RuntimeException(''),
+		];
+		foreach ($mayPass as $case => $e) {
+			$this->assertTrue(ApiErrorCode::retryable($e), $case);
+		}
+		foreach ($stays as $case => $e) {
+			$this->assertFalse(ApiErrorCode::retryable($e), $case);
+		}
 	}
 }

@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace OCA\EtherpadNextcloud\Tests\Unit;
 
+use OCA\EtherpadNextcloud\Exception\BindingException;
 use OCA\EtherpadNextcloud\Exception\BindingMismatchException;
 use OCA\EtherpadNextcloud\Exception\EtherpadClientException;
 use OCA\EtherpadNextcloud\Exception\NotAPadFileException;
 use OCA\EtherpadNextcloud\Exception\PadFileNotWritableException;
 use OCA\EtherpadNextcloud\Exception\ExternalPadException;
 use OCA\EtherpadNextcloud\Exception\PadLostException;
+use OCA\EtherpadNextcloud\Exception\PadOnFederatedShareException;
 use OCA\EtherpadNextcloud\Service\AppConfigService;
 use OCA\EtherpadNextcloud\Service\BindingService;
 use OCA\EtherpadNextcloud\Service\EtherpadClient;
@@ -23,6 +25,7 @@ use OCA\EtherpadNextcloud\Service\ParsedPadFile;
 use OCA\EtherpadNextcloud\Service\RecentSyncs;
 use OCA\EtherpadNextcloud\Service\UserNodeResolver;
 use OCA\EtherpadNextcloud\Tests\Support\BuildsMemoryCaches;
+use OCA\EtherpadNextcloud\Tests\Support\FederatedNodes;
 use OCA\EtherpadNextcloud\Tests\Support\FixedClock;
 use OCA\EtherpadNextcloud\Tests\Support\InMemoryCache;
 use OCA\EtherpadNextcloud\Tests\Support\InMemoryLockingProvider;
@@ -38,6 +41,72 @@ use Psr\Log\LoggerInterface;
 
 class PadSyncServiceTest extends TestCase {
 	use BuildsMemoryCaches;
+	use FederatedNodes;
+
+	/** Refused before the row or Etherpad is asked; a pad on another Etherpad server goes on to its row. */
+	public function testAPadOfTheSharingNextcloudIsNotSyncedHere(): void {
+		$file = $this->createMock(File::class);
+		$file->method('isUpdateable')->willReturn(true);
+		$file->method('getName')->willReturn('Shared.pad');
+		$file->method('getContent')->willReturn('frontmatter');
+		$file->expects($this->never())->method('putContent');
+		$this->putOnAFederatedShare($file);
+		$userNodeResolver = $this->createMock(UserNodeResolver::class);
+		$userNodeResolver->method('resolveUserFileNodeById')->willReturn($file);
+		$padFileService = $this->createMock(PadFileService::class);
+		$padFileService->method('readPad')->willReturn(new ParsedPadFile(
+			frontmatter: [],
+			body: '',
+			padId: 'abc',
+			accessMode: BindingService::ACCESS_PUBLIC,
+			padUrl: 'https://pads.other.example/p/abc',
+			isExternal: false,
+			snapshotRev: -1,
+		));
+		$bindingService = $this->createMock(BindingService::class);
+		$bindingService->expects($this->never())->method($this->anything());
+		$etherpadClient = $this->createMock(EtherpadClient::class);
+		$etherpadClient->expects($this->never())->method($this->anything());
+		$service = $this->buildService($padFileService, $userNodeResolver, $bindingService, $etherpadClient);
+
+		foreach ([
+			'sync' => static fn () => $service->syncById('bob', 138, false),
+			'status' => static fn () => $service->syncStatusById('bob', 138),
+		] as $case => $call) {
+			try {
+				$call();
+				$this->fail($case . ': answered.');
+			} catch (PadOnFederatedShareException) {
+				$this->addToAssertionCount(1);
+			}
+		}
+
+		$padFileService = $this->createMock(PadFileService::class);
+		$padFileService->method('readPad')->willReturn(new ParsedPadFile(
+			frontmatter: [],
+			body: '',
+			padId: 'ext.abc',
+			accessMode: BindingService::ACCESS_PUBLIC,
+			padUrl: 'https://pads.other.example/p/abc',
+			isExternal: true,
+			snapshotRev: -1,
+		));
+		$reached = new BindingException('The row was asked.');
+		$bindingService = $this->createMock(BindingService::class);
+		$bindingService->expects($this->exactly(2))->method('assertTextMatchesRow')->willThrowException($reached);
+		$service = $this->buildService($padFileService, $userNodeResolver, $bindingService);
+		foreach ([
+			'external sync' => static fn () => $service->syncById('bob', 138, false),
+			'external status' => static fn () => $service->syncStatusById('bob', 138),
+		] as $case => $call) {
+			try {
+				$call();
+				$this->fail($case . ': answered.');
+			} catch (BindingException $e) {
+				$this->assertSame($reached, $e, $case);
+			}
+		}
+	}
 
 	public function testSyncStatusReturnsUnavailableForExternalPads(): void {
 		$file = $this->createMock(File::class);
@@ -426,6 +495,8 @@ class PadSyncServiceTest extends TestCase {
 		$file->method('isUpdateable')->willReturn(false);
 		$file->method('getName')->willReturn('Notes.pad');
 		$file->expects($this->never())->method('getContent');
+		// On a share from another Nextcloud too: 403 before 409.
+		$this->putOnAFederatedShare($file);
 		$userNodeResolver = $this->createMock(UserNodeResolver::class);
 		$userNodeResolver->method('resolveUserFileNodeById')->willReturn($file);
 		$userNodeResolver->method('toUserAbsolutePath')->willReturn('/Notes.pad');

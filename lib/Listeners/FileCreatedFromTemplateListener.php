@@ -10,6 +10,7 @@ namespace OCA\EtherpadNextcloud\Listeners;
 
 use OCA\EtherpadNextcloud\Exception\EtherpadNotConfiguredException;
 use OCA\EtherpadNextcloud\Exception\PadFileChangedException;
+use OCA\EtherpadNextcloud\Exception\PadOnFederatedShareException;
 use OCA\EtherpadNextcloud\Exception\PadTypeDisabledException;
 use OCA\EtherpadNextcloud\Service\AppAccess;
 use OCA\EtherpadNextcloud\Service\ClaimedFileWriter;
@@ -19,6 +20,7 @@ use OCA\EtherpadNextcloud\Service\ExternalPadSeeder;
 use OCA\EtherpadNextcloud\Service\PadCreationService;
 use OCA\EtherpadNextcloud\Service\PadTemplateStorage;
 use OCA\EtherpadNextcloud\Template\PadTemplateProvider;
+use OCA\EtherpadNextcloud\Util\FederatedShare;
 use OCA\EtherpadNextcloud\Util\PadFileType;
 use OCA\EtherpadNextcloud\Util\SafeError;
 use OCP\EventDispatcher\Event;
@@ -109,6 +111,18 @@ class FileCreatedFromTemplateListener implements IEventListener {
 		$templateAccessMode = $this->templateStorage->accessModeForTemplateFile($template);
 		if ($templateAccessMode !== null) {
 			$this->initializeNewFile($user->getUID(), $target, $templateAccessMode);
+			return;
+		}
+
+		// The copy names the template's pad, which its open here would show
+		// as this file's: emptied while it still holds the template's content.
+		if (FederatedShare::holds($target)) {
+			$claim = $this->padCreationService->claimTemplateTarget($target, $user->getUID(), $template);
+			$this->claimedFileWriter->write($claim, '');
+			$this->logger->info('Pad template create left the file empty: it lives on another Nextcloud, which sets up its pad.', [
+				'app' => 'etherpad_nextcloud',
+				'fileId' => $claim->fileId,
+			]);
 			return;
 		}
 
@@ -203,6 +217,11 @@ class FileCreatedFromTemplateListener implements IEventListener {
 			]);
 			$this->claimedFileWriter->deleteIfUnchanged(new CreatedFileClaim($uid, $fileId));
 			throw $e;
+		} catch (PadOnFederatedShareException) {
+			$this->logger->info('Blank pad create left the file empty: it lives on another Nextcloud, which sets up its pad.', [
+				'app' => 'etherpad_nextcloud',
+				'fileId' => $fileId,
+			]);
 		} catch (\Throwable $e) {
 			// The viewer's first open finds no frontmatter and initialises the
 			// file by its id instead.

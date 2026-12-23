@@ -7,6 +7,7 @@ namespace OCA\EtherpadNextcloud\Tests\Unit;
 use OCA\EtherpadNextcloud\Listeners\FileCreatedFromTemplateListener;
 use OCA\EtherpadNextcloud\Exception\PadFileChangedException;
 use OCA\EtherpadNextcloud\Exception\EtherpadNotConfiguredException;
+use OCA\EtherpadNextcloud\Exception\PadOnFederatedShareException;
 use OCA\EtherpadNextcloud\Exception\PadTypeDisabledException;
 use OCA\EtherpadNextcloud\Service\ClaimedFileWriter;
 use OCA\EtherpadNextcloud\Service\PadBootstrapService;
@@ -17,11 +18,13 @@ use OCA\EtherpadNextcloud\Service\PadTemplateStorage;
 use OCA\EtherpadNextcloud\Service\ExternalPadExportFetcher;
 use OCA\EtherpadNextcloud\Service\PadFileService;
 use OCA\EtherpadNextcloud\Tests\Support\BuildsAppAccess;
+use OCA\EtherpadNextcloud\Tests\Support\FederatedNodes;
 use OCA\EtherpadNextcloud\Tests\Support\FixedClock;
 use OCA\EtherpadNextcloud\Tests\Support\ReadsAsATrace;
 use OCP\IConfig;
 use OCP\EventDispatcher\Event;
 use OCP\Files\File;
+use OCP\Files\NotFoundException;
 use OCP\Files\NotPermittedException;
 use OCP\Files\Template\FileCreatedFromTemplateEvent;
 use OCP\IUser;
@@ -40,6 +43,7 @@ use Psr\Log\LoggerInterface;
 class FileCreatedFromTemplateListenerTest extends TestCase {
 	use ReadsAsATrace;
 	use BuildsAppAccess;
+	use FederatedNodes;
 
 	private const AN_ADDRESS = ['pad_url' => ['content' => 'https://pad.remote.test/p/RemotePad']];
 
@@ -169,6 +173,85 @@ class FileCreatedFromTemplateListenerTest extends TestCase {
 		$this->buildListener($creation, $bootstrap)->handle(new FileCreatedFromTemplateEvent($template, $target, []));
 	}
 
+	/**
+	 * A template's copy on a file of another Nextcloud names the template's
+	 * pad: it is emptied and nothing is made, for that Nextcloud to set the
+	 * file up on its first open.
+	 */
+	public function testATemplatesCopyOnAFederatedShareIsEmptiedAndLeftThere(): void {
+		// Its id is not needed, so it cannot fail the create.
+		$template = $this->createMock(File::class);
+		$template->method('getName')->willReturn('Tpl.pad');
+		$template->method('getId')->willThrowException(new NotFoundException('gone'));
+		$target = $this->untouchedTarget('New.pad');
+		$this->putOnAFederatedShare($target);
+
+		$creation = $this->createMock(PadCreationService::class);
+		$claim = $this->expectCopyClaimFor($creation, $target, $template);
+		$this->writer->expects($this->once())->method('write')->with($claim, '');
+		$this->writer->expects($this->never())->method('deleteIfUnchanged');
+		$creation->expects($this->never())->method('materializeTemplateInto');
+		$bootstrap = $this->createMock(PadBootstrapService::class);
+		$bootstrap->expects($this->never())->method('initializeMissingFrontmatter');
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->never())->method('error');
+		$logger->expects($this->once())->method('info')->with(
+			'Pad template create left the file empty: it lives on another Nextcloud, which sets up its pad.',
+			['app' => 'etherpad_nextcloud', 'fileId' => 4242],
+		);
+
+		$this->buildListener($creation, $bootstrap, logger: $logger)
+			->handle(new FileCreatedFromTemplateEvent($template, $target, []));
+	}
+
+	/** Changed since its copy, as its claim on the template's content tells, the file stays and the create fails. */
+	public function testATemplatesCopyOnAFederatedShareThatIsNotEmptiedFailsTheCreate(): void {
+		$template = $this->file('Tpl.pad');
+		$target = $this->untouchedTarget('New.pad');
+		$this->putOnAFederatedShare($target);
+		$creation = $this->createMock(PadCreationService::class);
+		$claim = $this->expectCopyClaimFor($creation, $target, $template);
+		$changed = new PadFileChangedException('changed');
+		$this->writer->expects($this->once())->method('write')->with($claim, '')->willThrowException($changed);
+		$this->writer->expects($this->never())->method('deleteIfUnchanged');
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->never())->method('info');
+
+		$this->expectExceptionObject($changed);
+		$this->buildListener($creation, $this->createMock(PadBootstrapService::class), logger: $logger)
+			->handle(new FileCreatedFromTemplateEvent($template, $target, []));
+	}
+
+	/** One that cannot be claimed stays too, and its create fails with what went wrong. */
+	public function testATemplatesCopyOnAFederatedShareThatCannotBeClaimedFailsTheCreate(): void {
+		$target = $this->untouchedTarget('New.pad');
+		$this->putOnAFederatedShare($target);
+		$creation = $this->createMock(PadCreationService::class);
+		$creation->method('claimTemplateTarget')->willThrowException(new NotPermittedException('unreadable'));
+		$creation->expects($this->never())->method('materializeTemplateInto');
+		$this->writer->expects($this->never())->method('write');
+
+		$this->expectExceptionObject(new NotPermittedException('unreadable'));
+		$this->buildListener($creation, $this->createMock(PadBootstrapService::class))
+			->handle(new FileCreatedFromTemplateEvent($this->file('Tpl.pad'), $target, []));
+	}
+
+	/** A blank one stays empty, and the create succeeds: the open explains. */
+	public function testABlankFileOnAFederatedShareIsLeftEmpty(): void {
+		$bootstrap = $this->createMock(PadBootstrapService::class);
+		$bootstrap->expects($this->once())->method('initializeMissingFrontmatter')->willThrowException(new PadOnFederatedShareException('elsewhere'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->never())->method('warning');
+		$logger->expects($this->once())->method('info')->with(
+			'Blank pad create left the file empty: it lives on another Nextcloud, which sets up its pad.',
+			['app' => 'etherpad_nextcloud', 'fileId' => 42],
+		);
+		$this->writer->expects($this->never())->method('deleteIfUnchanged');
+
+		$this->buildListener($this->createMock(PadCreationService::class), $bootstrap, logger: $logger)
+			->handle(new FileCreatedFromTemplateEvent(null, $this->untouchedTarget('New pad.pad'), []));
+	}
+
 	public function testFailedSourceTemplateFallsBackToBlankInit(): void {
 		$template = $this->file('Tpl.pad');
 		$target = $this->untouchedTarget('New.pad');
@@ -226,6 +309,8 @@ class FileCreatedFromTemplateListenerTest extends TestCase {
 			->willReturn($this->prepared());
 
 		$target = $this->untouchedTarget('Team pad.pad');
+		// A pad on another server is not the sharing Nextcloud's to keep.
+		$this->putOnAFederatedShare($target);
 		$creation = $this->createMock(PadCreationService::class);
 		$claim = $this->expectClaimFor($creation, $target);
 		$this->writer->expects($this->once())->method('write')->with($claim, 'the document');
@@ -612,6 +697,15 @@ class FileCreatedFromTemplateListenerTest extends TestCase {
 		if ($byId !== null) {
 			$this->writer->method('resolveUnchanged')->with($claim)->willReturn($byId);
 		}
+
+		return $claim;
+	}
+
+	/** The claim on a template's copy on a federated share, which expects the template's content. */
+	private function expectCopyClaimFor(PadCreationService $creation, File $target, File $template): CreatedFileClaim {
+		$claim = new CreatedFileClaim('alice', 4242);
+		$creation->expects($this->once())->method('claimTemplateTarget')
+			->with($this->identicalTo($target), 'alice', $this->identicalTo($template))->willReturn($claim);
 
 		return $claim;
 	}

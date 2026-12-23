@@ -33,6 +33,6 @@ class PadContentService {
 		// moment, and that moment must not surface as an error.
 		$pad = $this->padFileService->readPad($this->lockRetryService->readContentWithOpenLockRetry($node));
 
-		return $this->livePadHtmlFetcher->fetchForPadFile($pad, (int)$node->getId());
+		return $this->livePadHtmlFetcher->fetchForPadFile($pad, $node, (int)$node->getId());
 	}
 }

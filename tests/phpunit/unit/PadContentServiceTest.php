@@ -27,7 +27,7 @@ class PadContentServiceTest extends TestCase {
 		$fetcher = $this->createMock(LivePadHtmlFetcher::class);
 		$fetcher->expects($this->once())
 			->method('fetchForPadFile')
-			->with($pad, 138)
+			->with($pad, $this->isInstanceOf(File::class), 138)
 			->willReturn(new LivePadHtml('<p>Now</p>', false));
 
 		$this->assertSame('<p>Now</p>', $this->buildService($pad, $fetcher)->contentById('alice', 138)->html());

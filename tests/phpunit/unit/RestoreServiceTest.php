@@ -12,6 +12,7 @@ use OCA\EtherpadNextcloud\Exception\EtherpadRefusedException;
 use OCA\EtherpadNextcloud\Exception\EtherpadClientException;
 use OCA\EtherpadNextcloud\Exception\PadAlreadyHasBindingException;
 use OCA\EtherpadNextcloud\Exception\PadFileNotWritableException;
+use OCA\EtherpadNextcloud\Exception\PadOnFederatedShareException;
 use OCA\EtherpadNextcloud\Service\Binding;
 use OCA\EtherpadNextcloud\Service\BindingService;
 use OCA\EtherpadNextcloud\Service\EtherpadClient;
@@ -24,11 +25,13 @@ use OCA\EtherpadNextcloud\Service\ParsedPadFile;
 use OCP\Lock\ILockingProvider;
 use OCP\Lock\LockedException;
 use OCP\Files\File;
+use OCP\Files\Storage\IStorage;
 use OCP\Security\ISecureRandom;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use OCA\EtherpadNextcloud\Service\UserNodeResolver;
+use OCA\EtherpadNextcloud\Tests\Support\FederatedNodes;
 use OCA\EtherpadNextcloud\Tests\Support\FixedClock;
 use OCA\EtherpadNextcloud\Tests\Support\InMemoryLockingProvider;
 use OCA\EtherpadNextcloud\Tests\Support\PadFiles;
@@ -41,6 +44,7 @@ use OCA\EtherpadNextcloud\Tests\Support\WiresTheLifecycle;
  * recovery an open offers.
  */
 class RestoreServiceTest extends TestCase {
+	use FederatedNodes;
 	use PadFiles;
 	use WiresTheLifecycle;
 
@@ -1203,8 +1207,11 @@ class RestoreServiceTest extends TestCase {
 			});
 			// Never read past its lock: behind it another write may be half
 			// done - the old pad named, its content still missing - and
-			// taken for an answer, that would let the new pad go.
-			$file->expects($this->never())->method('getStorage');
+			// taken for an answer, that would let the new pad go. Its storage
+			// is asked once, only what it is.
+			$storage = $this->createMock(IStorage::class);
+			$storage->expects($this->never())->method($this->logicalNot($this->equalTo('instanceOfStorage')));
+			$file->expects($this->once())->method('getStorage')->willReturn($storage);
 			$file->method('putContent')->willThrowException(new LockedException('Lost.pad'));
 
 			try {
@@ -1602,9 +1609,35 @@ class RestoreServiceTest extends TestCase {
 		$file->method('getName')->willReturn('Shared.pad');
 		$file->method('isUpdateable')->willReturn(false);
 		$file->expects($this->never())->method('putContent');
+		// On a share from another Nextcloud too: 403 before 409.
+		$this->putOnAFederatedShare($file);
 
 		$this->expectException(PadFileNotWritableException::class);
 		$this->restoreService(bindings: $bindingService, etherpad: $etherpadClient)->recoverFromSnapshot($file);
+	}
+
+	/**
+	 * A file on another Nextcloud is that one's to recover or restore:
+	 * here a recovery is refused and a restore from the trash skipped,
+	 * before the row is read or Etherpad is asked.
+	 */
+	public function testAFileOnAFederatedShareIsNotRecoveredOrRestoredHere(): void {
+		$bindingService = $this->createMock(BindingService::class);
+		$bindingService->expects($this->never())->method($this->anything());
+		$etherpadClient = $this->createMock(EtherpadClient::class);
+		$etherpadClient->expects($this->never())->method($this->anything());
+		$file = $this->createMock(File::class);
+		$file->method('getId')->willReturn(705);
+		$file->method('getName')->willReturn('Shared.pad');
+		$file->method('isUpdateable')->willReturn(true);
+		$file->expects($this->never())->method('getContent');
+		$file->expects($this->never())->method('putContent');
+		$this->putOnAFederatedShare($file);
+		$service = $this->restoreService(bindings: $bindingService, etherpad: $etherpadClient);
+
+		$this->assertSame(['status' => 'skipped', 'reason' => 'on_federated_share'], $service->restore($file));
+		$this->expectException(PadOnFederatedShareException::class);
+		$service->recoverFromSnapshot($file);
 	}
 
 	public function testRecoverFromSnapshotRejectsNonPadFile(): void {

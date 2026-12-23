@@ -59,6 +59,9 @@ class EmbedControllerTest extends TestCase {
 		$this->assertSame('[de] Could not recover pad from this file.', $params['l10n']['recovery_failed']);
 		$this->assertSame('[de] Embed configuration is incomplete.', $params['l10n']['incomplete_config']);
 		$this->assertSame('[de] Too many requests. Try again later.', $params['l10n']['too_many']);
+		// The link that edits a pad shown read-only.
+		$this->assertSame('[de] Edit pad', $params['l10n']['external_link']);
+		$this->assertSame('[de] This file contains no saved pad content.', $params['l10n']['content_empty_file']);
 		// For an ended session and an outdated token, which Nextcloud refuses in English.
 		$this->assertSame('[de] Your Nextcloud session has ended. Log in to Nextcloud again, then reload this page.', $params['l10n']['logged_out']);
 		$this->assertSame('[de] Reload the page and try again.', $params['l10n']['stale_token']);

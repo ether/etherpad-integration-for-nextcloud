@@ -95,14 +95,16 @@ When both are sent for a folder share, the path is compared in full: `A.pad` at 
     - writable protected share: Etherpad URL plus one `sessionID` `Set-Cookie` header
     - read-only protected share: `is_readonly_view=true`, empty `url`, and a `content_url` the viewer loads the pad from; no Etherpad session cookie
     - public/external pad share: regular public Etherpad URL, plus `content_url` for external pads
+  - A file shared from another Nextcloud opens as `POST /api/v1/pads/open` has it, with no binding, session or Etherpad of this server's: a public pad's address for a link that may write, the read-only view otherwise.
 
 - `GET /api/v1/public/content/{token}`
   - Controller: `PublicViewerController::padContent`
   - Query: `fileId=<int>` or `file=/subfolder/file.pad` - see "Naming the file in a public share" above.
-  - Purpose: the pad's current content for the read-only view of a public share.
+  - Purpose: the pad's content for the read-only view of a public share.
   - Throttled to 60 calls a minute: by address for a visitor who is not signed in, per user for one who is. A refusal is Nextcloud's `429` with no body.
-  - Result: sanitized `html` plus `is_empty`; answered `no-store`.
+  - Result: sanitized `html`, `is_empty` and `from_file`; answered `no-store`.
   - Behavior: resolves the share and re-checks the `.pad` binding on every call, so a retry cannot outlive the access it was granted under.
+  - A file shared from another Nextcloud: as `GET /api/v1/pads/content/{fileId}` answers it, with no binding to check.
   - The `content_url` handed out by the open endpoint carries the id that open resolved to, so a file renamed or moved inside the share between the two requests is still the one answered for.
 
 ### Pad types switched off
@@ -133,6 +135,7 @@ solely by the separate external-pad policy, not by these two settings.
     - `accessMode` (`public|protected`, optional, default `protected`)
   - Result: creates pad, file, and binding.
   - The folder the path names has to be there and take a new file: `404` with "Cannot find the selected parent folder." when it is not there, is no folder or is one the user may not look into, or when the user's files cannot be reached, `403` with "Selected parent folder is not writable." when the user may not create in it (a read-only share, say), both before anything is made. The same for `from-url` and `from-template`, and as `create-by-parent` answers for a folder named by id.
+  - A folder shared from another Nextcloud (a federated share) takes no pad from here: `409` with `code` `on_federated_share`, after the `403` and before the name is checked, so no file is made. The same for `create-by-parent` and `from-template`. `from-url` is not refused: a pad on another Etherpad server lives in no Nextcloud.
   - The app's own UI no longer calls this: a pad type is picked in Nextcloud's
     template picker, which creates the file itself. The endpoint stays for API
     consumers and behaves as before.
@@ -181,7 +184,7 @@ solely by the separate external-pad policy, not by these two settings.
     - `templateFileId` (required) — id of any `.pad` in the user's userspace; doesn't have to live in the *Templates* folder.
   - Purpose: create-from-template path for custom frontends that need filename templating or want to pick the source file outside `/Templates`. Bypasses NC's `TemplateManager`.
   - Behaviour: resolves `{{...}}` in `file` and template body, provisions a fresh Etherpad pad, writes the new `.pad` content + snapshot, creates the binding. Returns `viewer_url` alongside the regular create response shape.
-  - Errors: 400 (non-pad, external or empty template, an invalid target name, or Etherpad refused), 403 (the target's folder takes no new file, or no pad type is enabled: `pad_type_disabled`), 404 (template id not found in userspace, or the target's folder not there), 409 (filename collision, or `pad_file_changed`), 503 with `retryable: true` (Etherpad cannot be reached or is not set up, or the file is locked), 500 (any other unexpected failure).
+  - Errors: 400 (non-pad, external or empty template, an invalid target name, or Etherpad refused), 403 (the target's folder takes no new file, or no pad type is enabled: `pad_type_disabled`), 404 (template id not found in userspace, or the target's folder not there), 409 (filename collision, `pad_file_changed`, or a target in a folder shared from another Nextcloud, as `POST /pads` says), 503 with `retryable: true` (Etherpad cannot be reached or is not set up, or the file is locked), 500 (any other unexpected failure).
 
 - `POST /api/v1/pads/open`
   - Controller: `PadSessionController::open`
@@ -189,6 +192,7 @@ solely by the separate external-pad policy, not by these two settings.
   - Result: secure open URL.
   - Behavior: read-only (no auto-mutation of `.pad` metadata), CSRF-protected.
   - Protected mode: response includes one Etherpad session `Set-Cookie` header.
+  - A file shared from another Nextcloud, alone or in a folder, opens in the content view with no sync address. A user who may write the file gets a public pad's address as for a pad on another server (`is_external`, `pad_url`, `url`, `original_pad_url`) when it has that form (`https`, `/p/{padId}`, no credentials, no group pad) and is not on this server's own Etherpad; the settings for pads on other servers do not decide it. Anyone else gets the read-only view (`is_readonly_view`). A pad on another Etherpad server on such a share opens as anywhere.
 
 - `POST /api/v1/pads/open-by-id`
   - Controller: `PadSessionController::openById`
@@ -196,18 +200,21 @@ solely by the separate external-pad policy, not by these two settings.
   - Result: secure open URL via stable Nextcloud `fileId`.
   - Behavior: read-only (no auto-mutation of `.pad` metadata), CSRF-protected.
   - Protected mode: response includes one Etherpad session `Set-Cookie` header.
+  - A file shared from another Nextcloud: as `open`.
 
 - `GET /api/v1/pads/content/{fileId}`
   - Controller: `PadSessionController::contentById`
-  - Purpose: the pad's current content for this app's read-only view.
-  - Result: sanitized `html` plus `is_empty`; answered `no-store`. Both fields are always present — a reader must be able to tell an empty pad from an answer that carries no content.
+  - Purpose: the pad's content for this app's read-only view.
+  - Result: sanitized `html`, `is_empty` and `from_file`; answered `no-store`. All three are always present — a reader must be able to tell an empty pad from an answer that carries no content.
   - Behavior: re-resolves the file and re-checks the `.pad` binding on every call. Own pads are read over the Etherpad API, pads on other servers over their public HTML export. Either way the read stops at 5 MiB and answers `400` with `code: pad_too_large` past it.
+  - A file shared from another Nextcloud: a public pad is read over its public HTML export where the settings for pads on other servers allow its server and it answers. Otherwise, and for a protected pad, the answer is what the file saved (its text where it saved no HTML or more than 64 KiB of it), with `from_file: true`, a translated `notice` and `retryable`, true where that read may work later, as an error of a pad on another server says with `retryable` ("Important Response Fields"). The 5 MiB limit holds here too. A pad on another Etherpad server on such a share is read as anywhere.
 
 - `POST /api/v1/pads/initialize`
   - Controller: `PadSessionController::initialize`
   - Params: `file=/path/file.pad`
   - Purpose: explicit frontmatter initialization for empty/legacy `.pad` files.
   - Initialising writes the file, whether it is empty or a legacy shortcut: a user who may not change it - a reader of a read-only share - gets `403` with "Only someone who may edit this .pad file can do that.", before a pad, group or binding is made. A file initialised already answers `already_initialized` to anyone who can read it, with `pad_id` and `access_mode` as `meta-by-id` has them.
+  - A file shared from another Nextcloud gets `409` with `code` `on_federated_share`, after the `403` and before anything is made: the Nextcloud that shares the file initialises it on its first open there. One initialised there answers `already_initialized`, as above.
 
 - `POST /api/v1/pads/initialize-by-id/{fileId}`
   - Controller: `PadSessionController::initializeById`
@@ -222,6 +229,7 @@ solely by the separate external-pad policy, not by these two settings.
     - A pad on another server has no row, so its file says, and its address counts only once it passes the checks. A reader gets that address too, which edits the pad: no read-only one is known for it. A file with a row whose text names such a pad reports its row's pad here, and its open and sync answer `400`.
     - A reader of a pad on this server who may not write the file gets a public pad's read-only address and no `pad_id`, which would edit it, and a protected pad's `pad_id` and no address. An open answers a reader's `pad_id` the same. It is no protection: the file a reader may read usually holds the id.
     - A row that cannot be read is an error; an address that cannot be built stays empty.
+    - A file shared from another Nextcloud has no row here that is its pad's: one left from an earlier version of this app, or from before the file was moved there, is not asked, and the file answers as one with no row.
     - An open still reads the text. It answers `400` where the text names another pad than the row, on this server or another, so these answers can name a pad whose open is refused.
     - `resolve` answers the same way. So does an `initialize` that finds the file initialized, which has to read the file first, so a file the user may not read fails there.
   - Result includes:
@@ -259,6 +267,7 @@ solely by the separate external-pad policy, not by these two settings.
     - Sync uses public text export only (`/export/txt`) based on `pad_url`.
     - HTML is not imported for external pads.
     - No DB binding is required; the external target is validated from `.pad` frontmatter. A file that has a row is refused with `400`.
+  - A pad of the Nextcloud a file is shared from is refused with `409` and `code` `on_federated_share`, before Etherpad is asked: that Nextcloud syncs the file while someone has the pad open there. A pad on another Etherpad server on such a share syncs as anywhere.
 
 - `GET /api/v1/pads/sync-status/{fileId}`
   - Controller: `PadLifecycleController::syncStatusById`
@@ -268,6 +277,7 @@ solely by the separate external-pad policy, not by these two settings.
     - `status=out_of_sync` if `snapshot_rev < current_rev`
     - `status=unavailable` for external pads without safe revision lookup
     - External pads return `unavailable` because the app intentionally does not keep revision state for remote servers. A file that has a row is refused with `400`.
+  - Refused as the sync is for a pad of the Nextcloud a file is shared from: `409` with `code` `on_federated_share`.
 
 - `POST /api/v1/pads/recover-from-snapshot/{fileId}`
   - Controller: `PadLifecycleController::recoverByFileId`
@@ -275,6 +285,7 @@ solely by the separate external-pad policy, not by these two settings.
   - Result:
     - `200` with `status=restored`, `old_pad_id`, `new_pad_id` on success. Always provisions a fresh pad — `pad_id` from frontmatter is never reused.
     - `403` with `message` when the user may not change the file, a read-only share say: a recovery writes the file. Refused before Etherpad is asked.
+    - `409` with `code` `on_federated_share` for a file shared from another Nextcloud, after the `403`, before Etherpad is asked: that Nextcloud recovers its pads. Also for one whose text names a pad on another server, which no recovery applies to anywhere.
     - `409` with `status=skipped` + `reason=external_pad` for a file without a row whose frontmatter names an external (`ext.*`) pad; recovery doesn't apply there. A file with a row answers as below.
     - `409` with `status=skipped` + `reason=file_moved` or `reason=file_changed` when the file moved, or was written, after the recovery read it - while it waited for the sync lock, or while the new pad was seeded: the new pad is let go, nothing is written, and a retry starts from what the file holds then. Of two recoveries of one file, the one that waited answers `file_changed` once the other has written the file.
     - `409` with `message` and the `PadAlreadyHasBindingException` mapping if the file has a row and its pad is not lost: Etherpad has it, the row waits, the file names another pad than its row (one on another server, say), or the pad is public and the file holds nothing saved.
@@ -290,7 +301,7 @@ solely by the separate external-pad policy, not by these two settings.
   - Controller: `PadLifecycleController::findOriginalByFileId`
   - Purpose: look up whether the orphan's frontmatter `pad_id` is bound to another `.pad` the requester can read. Used by the recovery UI to offer "Open the original" when a copy is detected.
   - Result:
-    - `200` with `{ found: true, file_id, path, viewer_url, embed_url }` when an active row names another `.pad` in the requester's file tree that this request may read.
+    - `200` with `{ found: true, file_id, path, viewer_url, embed_url }` when an active row names another `.pad` in the requester's file tree that this request may read, and not one on a share from another Nextcloud.
     - `200` with `{ found: false }` when there is no such original, also when the copy itself cannot be read or parsed. Every miss answers alike, so the endpoint does not tell rows the requester cannot reach.
 
 - `POST /api/v1/admin/settings`
@@ -331,7 +342,9 @@ solely by the separate external-pad policy, not by these two settings.
       by, which can differ from the one this run probed
     - `checks` — one entry per verified part, so a failure points at the field
       that caused it: `api`, `api_key`, `base_url`, `session_cookie` and
-      `protected_pads`. Each has
+      `protected_pads`, and `external_pads`, a warning at
+      `external_pad_allowlist` while external pads are allowed with an empty
+      list, which trusts every public HTTPS host. Each has
       `id`, `status` (`ok|warning|skipped`), `label`, `detail` and `field`,
       all already translated for display. A line reads as its `label` when
       `status` is `ok`, and otherwise as its `detail`, or its `label` when
@@ -491,13 +504,13 @@ solely by the separate external-pad policy, not by these two settings.
 
 - `viewer_url`: URL for viewer redirect.
 - `embed_url`: URL for the minimal authenticated embed page (`/embed/by-id/{fileId}`).
-- `pad_id`: Etherpad pad ID. For a pad on this server, `meta-by-id` and an `initialize` that finds the file initialized answer it empty if the file has no row. They and an open answer it empty for a reader of a public pad on this server.
+- `pad_id`: Etherpad pad ID. For a pad on this server, `meta-by-id` and an `initialize` that finds the file initialized answer it empty if the file has no row. They and an open answer it empty for a reader of a public pad on this server. For a file shared from another Nextcloud, `meta-by-id` answers it empty, and an open answers the id the file names, empty for a public pad that gets no address.
 - `pad_url`: preferred target URL for public/external pads.
 - `access_mode`: `public` or `protected`. Empty in `meta-by-id`, `resolve` and an `initialize` that finds the file initialized if the file has no row and names no pad on another server.
 - `status` (sync): `updated`, `unchanged`, `locked` or `deferred`; `POST /api/v1/pads/sync/{fileId}` above says what `updated`, `locked` and `deferred` carry.
 - `status` (sync-status): `synced`, `out_of_sync`, or `unavailable` with `reason: external_no_revision` for a pad on another server. `in_sync` is always there, `null` for `unavailable`.
 - `snapshot_rev` (sync, sync-status): the revision the `.pad` holds – the Etherpad revision for an own pad, the app's own count of written snapshots for a pad on another server. `current_rev` (sync-status, and a sync that answers `unchanged` for an own pad): the pad's revision in Etherpad.
-- `sync_url`, `sync_status_url` (open/open-by-id): the sync and sync-status endpoints, empty for a user who may not change the file and for a file not named `.pad`; `sync_interval_seconds`: how often the Viewer and the embed page sync.
+- `sync_url`, `sync_status_url` (open/open-by-id): the sync and sync-status endpoints, empty for a user who may not change the file, for a file not named `.pad` and for a file shared from another Nextcloud; `sync_interval_seconds`: how often the Viewer and the embed page sync.
 - `code` (errors): stable identifier on selected error responses. Branch on this, never on `message` — messages are written for people and are translated, the reason a pad on another server could not be linked or read included; only the refusal of a malformed request, which the app's own pages never send, stays English. The full set:
   - `missing_binding` (`MissingBindingException`) — the viewer and embed swap the dead-end error for the recovery UI (`POST /api/v1/pads/recover-from-snapshot/{fileId}` + optional `GET /api/v1/pads/find-original/{fileId}` lookup).
   - `pad_missing` (`PadLostException`) — the file's row names a pad Etherpad has lost: it has none under that id (a protected pad, or a public one whose file holds saved content), or one with no revision and other text than the file saved (a public pad Etherpad made anew, with its default text, when someone visited its address). Only an open that may write asks, once per open; a sync answers it too, for a pad made anew, rather than write that pad over the file. The viewer and embed show the recovery UI without the original-file lookup; `POST /api/v1/pads/recover-from-snapshot/{fileId}` makes a new pad from the file's content and moves the row onto it.
@@ -507,10 +520,11 @@ solely by the separate external-pad policy, not by these two settings.
   - `pad_type_disabled` (`PadTypeDisabledException`) — `403`; carries `access_mode` naming the disabled type, absent when neither type is enabled. See `enable_protected_pads`, `enable_public_pads` under "App Config Keys".
   - `legacy_collision_no_access` (`LegacyPadCollisionException`) — see `docs/legacy-ownpad-migration.md`.
   - `legacy_protected_import_disabled` (`LegacyProtectedImportDisabledException`) — `403`; the legacy `.pad` names a group pad and this instance does not import those. The file is left untouched, so the same open succeeds once an admin switches the import back on. See `docs/legacy-ownpad-migration.md`.
+  - `on_federated_share` (`PadOnFederatedShareException`) — `409`; the folder or file is shared from another Nextcloud, which makes and keeps its pads: a create there makes no file, and setting up, recovering or syncing such a file changes nothing. It tells this refusal of a create from a name taken.
 
   The answers of a public share (`/api/v1/public/...`) carry the code that can come up there - `pad_too_large` - but not `missing_binding`, `pad_missing` or `missing_frontmatter`: what a client does on those needs a signed-in user. Their messages are translated, one sentence for each kind of trouble.
 
-  A response without a `code` may still be machine-readable through its HTTP status and other documented fields — a locked `.pad` answers `503` with `retryable: true`, signed in and public alike, for instance (a sync answers `200` with `status=locked` instead), and so does a request this instance's Etherpad could not be reached for, or rejected this Nextcloud's API key for - that lasts until an admin fixes the key - and one made while no Etherpad address or key is saved. Every error this app answers is JSON, it never answers `502` or `504`, and every `503` of its own carries `retryable: true`; what the clients make of a 5xx that is none of these is in `docs/architecture.md` ("Errors of the API"). A file's row that another request made first (`BindingNotCreatedException`, two initialisations at once, say) answers `400` with `retryable: true` too: the next open finds that request's pad. So does a pad on another server that did not answer, whose sentence says to try again later; any other reason a pad on another server could not be read answers `400` without it. The create endpoints answer it with their own sentence and neither field. A request this instance's Etherpad answered with an error answers `400` without it: a pad or parameter Etherpad refuses stays refused, and its own internal error is answered the same. What is never a stable identifier is the `message` text.
+  A response without a `code` may still be machine-readable through its HTTP status and other documented fields — a locked `.pad` answers `503` with `retryable: true`, signed in and public alike, for instance (a sync answers `200` with `status=locked` instead), and so does a request this instance's Etherpad could not be reached for, or rejected this Nextcloud's API key for - that lasts until an admin fixes the key - and one made while no Etherpad address or key is saved. Every error this app answers is JSON, it never answers `502` or `504`, and every `503` of its own carries `retryable: true`; what the clients make of a 5xx that is none of these is in `docs/architecture.md` ("Errors of the API"). A file's row that another request made first (`BindingNotCreatedException`, two initialisations at once, say) answers `400` with `retryable: true` too: the next open finds that request's pad. So does a pad on another server that did not answer, whose name did not resolve, or that answered `429` or a server error; any other reason a pad on another server could not be read answers `400` without it. The create endpoints answer it with their own sentence and neither field. A request this instance's Etherpad answered with an error answers `400` without it: a pad or parameter Etherpad refuses stays refused, and its own internal error is answered the same. What is never a stable identifier is the `message` text.
 
 ## Cookie Behavior (Protected Pads)
 
@@ -518,7 +532,7 @@ solely by the separate external-pad policy, not by these two settings.
 - Rationale: this flow needs explicit cookie attributes for iframe cross-subdomain sessions.
 - Current contract:
   - one custom Etherpad `Set-Cookie` header line is written by this app on protected-open responses that open writable Etherpad iframes
-  - public read-only protected shares set no Etherpad session cookie: the viewer loads the pad as it reads now from `content_url`, which the app reads from Etherpad's API
+  - public read-only protected shares set no Etherpad session cookie: the viewer loads their content from `content_url`
   - no additional custom app cookies are added in the same response
 - The line goes out only once the answer stands, so an open that fails leaves no session in the browser. A further cookie of the app's own would go out the same way, through `CookieHeaders` (see "Cookie Header Model" in `docs/architecture.md`).
 
@@ -605,7 +619,7 @@ Registered in `lib/AppInfo/Application.php`.
 - `sync_interval_seconds` (default `120`, clamp `5..3600`) — how often each visible viewer and embed page sends a timed sync; what that costs, measured: `docs/architecture.md` ("Open viewers")
 - `allow_external_pads` (`yes|no`, default `no`)
 - `allow_legacy_protected_import` (`yes|no`, default `no`) — whether a legacy Ownpad `.pad` naming a group pad may bring that pad in. Turn on only where this Nextcloud is the only thing creating group pads on the Etherpad server; see the legacy migration doc.
-- `external_pad_allowlist` (newline-separated host list, optional) — the hosts the app fetches a pad on another server from. It opens no `frame-src`: that names only the origin of `etherpad_host`, as a pad on another server is shown in the app's own view.
+- `external_pad_allowlist` (newline-separated host list, optional) — the hosts the app fetches a pad on another server from, and a public pad of a file shared from another Nextcloud. It opens no `frame-src`: that names only the origin of `etherpad_host`, as a pad on another server is shown in the app's own view.
 - `trusted_embed_origins` (newline-separated absolute `https://origin` list, optional)
   - used for the route-specific `frame-ancestors` policy on:
     - `/embed/by-id/{fileId}`
