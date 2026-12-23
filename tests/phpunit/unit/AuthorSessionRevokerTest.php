@@ -18,6 +18,7 @@ use OCA\EtherpadNextcloud\Service\EtherpadClient;
 use OCA\EtherpadNextcloud\Service\ManagedPadLifecycle;
 use OCA\EtherpadNextcloud\Service\PadSessionService;
 use OCA\EtherpadNextcloud\Service\SessionDeletes;
+use OCA\EtherpadNextcloud\Service\SnapshotHtmlSanitizer;
 use OCA\EtherpadNextcloud\Tests\Support\BuildsErrorMappers;
 use OCA\EtherpadNextcloud\Tests\Support\FixedClock;
 use OCP\BackgroundJob\IJobList;
@@ -340,7 +341,7 @@ class AuthorSessionRevokerTest extends TestCase {
 		$logger ??= $this->createMock(LoggerInterface::class);
 		return new AuthorSessionRevoker(
 			$client,
-			new SessionDeletes($client, new ManagedPadLifecycle($client, $logger), $logger),
+			new SessionDeletes($client, new ManagedPadLifecycle($client, $logger, new SnapshotHtmlSanitizer()), $logger),
 			$jobList ?? $this->createMock(IJobList::class),
 			$logger,
 			$clock ?? new FixedClock(),

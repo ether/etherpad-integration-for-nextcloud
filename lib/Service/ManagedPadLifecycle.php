@@ -34,6 +34,7 @@ class ManagedPadLifecycle {
 	public function __construct(
 		private EtherpadClient $etherpadClient,
 		private LoggerInterface $logger,
+		private SnapshotHtmlSanitizer $htmlSanitizer,
 	) {
 	}
 
@@ -146,23 +147,27 @@ class ManagedPadLifecycle {
 	 * text it saved; at 0 only its text would. -1 when Etherpad does not
 	 * say: the file is left to its first sync, as a new one is.
 	 *
-	 * setHTML first so formatting survives, and setText only where there is
-	 * no HTML or Etherpad refuses it. Never both: `setText` replaces the
-	 * content rather than appending, so it would wipe the HTML just
-	 * imported. The price is that `getText` afterwards returns what Etherpad
-	 * derived from that HTML rather than the string the snapshot held.
+	 * The HTML goes first, as SnapshotHtmlSanitizer::forImport() leaves it,
+	 * so formatting survives. The text goes where that leaves none or setHTML
+	 * throws, but not once setHTML has succeeded: setText replaces the
+	 * content and would erase the formatting. `getText` then returns what
+	 * Etherpad derived from the HTML, not the text the snapshot held.
+	 *
+	 * HTML that forImport() turns down is logged, unless it or the text is
+	 * blank: an empty pad has no formatting to lose.
 	 *
 	 * @param array<string,mixed> $context extra keys for the fallback's log
-	 *   line; `app` and SafeError's `error`, `error_message` and
+	 *   lines; `app` and SafeError's `error`, `error_message` and
 	 *   `error_origin` are set here and win a collision. No pad id: with
 	 *   the configured host it is a working link into a public pad, where a
 	 *   fileId leads to the pad only through its row
 	 * @return int the pad's revisions once seeded, -1 when not known
 	 */
 	private function seed(string $padId, string $text, string $html, array $context = []): int {
-		if (trim($html) !== '') {
+		$importable = $this->htmlSanitizer->forImport($html);
+		if ($importable !== null) {
 			try {
-				$this->etherpadClient->setHTML($padId, $html);
+				$this->etherpadClient->setHTML($padId, $importable);
 				return $this->revisionsOfSeeded($padId);
 			} catch (\Throwable $htmlError) {
 				$this->logger->warning('Could not import the HTML snapshot; falling back to plain text.', [
@@ -170,6 +175,10 @@ class ManagedPadLifecycle {
 					...SafeError::context($htmlError),
 				] + $context);
 			}
+		} elseif (trim($html) !== '' && trim($text) !== '') {
+			$this->logger->warning('The HTML snapshot is too long, cannot be read to its end or shows nothing; falling back to plain text.', [
+				'app' => 'etherpad_nextcloud',
+			] + $context);
 		}
 
 		$this->etherpadClient->setText($padId, $text);

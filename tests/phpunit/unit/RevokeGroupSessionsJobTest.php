@@ -14,6 +14,7 @@ use OCA\EtherpadNextcloud\Service\EtherpadClient;
 use OCA\EtherpadNextcloud\Service\GroupSessionRevoker;
 use OCA\EtherpadNextcloud\Service\ManagedPadLifecycle;
 use OCA\EtherpadNextcloud\Service\SessionDeletes;
+use OCA\EtherpadNextcloud\Service\SnapshotHtmlSanitizer;
 use OCA\EtherpadNextcloud\Tests\Support\FixedClock;
 use OCP\BackgroundJob\IJobList;
 use OCA\EtherpadNextcloud\Tests\Support\BuildsErrorMappers;
@@ -94,7 +95,7 @@ class RevokeGroupSessionsJobTest extends TestCase {
 		$bindings->method('anyInFiles')->willReturn(false);
 		$clock = new FixedClock(1_000_000);
 		$logger = $this->createMock(LoggerInterface::class);
-		$revoker = new GroupSessionRevoker($client, $bindings, new SessionDeletes($client, new ManagedPadLifecycle($client, $logger), $logger), $this->createMock(IJobList::class), $logger, $clock, $this->apiErrorLog());
+		$revoker = new GroupSessionRevoker($client, $bindings, new SessionDeletes($client, new ManagedPadLifecycle($client, $logger, new SnapshotHtmlSanitizer()), $logger), $this->createMock(IJobList::class), $logger, $clock, $this->apiErrorLog());
 		$queued = [];
 		$jobList = $this->createMock(IJobList::class);
 		$jobList->method('scheduleAfter')->willReturnCallback(static function (string $job, int $at, array $argument) use (&$queued): void {

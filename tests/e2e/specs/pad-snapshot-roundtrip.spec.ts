@@ -13,34 +13,17 @@ import {
 import { uniqueName } from '../fixtures/nextcloud'
 
 /**
- * Content round-trip through the snapshot -> new-pad push that both the
- * restore and the "create new pad from this file" recovery flows rely on
- * (`ManagedPadLifecycle::seed` -> `EtherpadClient::setText/setHTML`).
+ * A file's snapshot pushed into a new pad and read back. A restore and
+ * "Create new pad from this file" both rely on that push.
  *
- * This is the deterministic, credential-free way to prove "the .pad
- * content is correctly copied into the freshly provisioned pad" that a
- * delete/restore raises: we don't need the Etherpad API key or to type
- * into the editor iframe, because the plugin itself owns both the push
- * (recover endpoint) and the read-back (sync endpoint).
- *
- *   1. PUT an orphan .pad carrying a KNOWN marker snapshot (we control
- *      the bytes; the pad_id is fresh + unbound, so this is the
- *      "no matching pad" recovery branch).
- *   2. POST recover-from-snapshot -> the plugin provisions a new pad and
- *      pushes the marker into it via setText/setHTML.
- *   3. POST sync -> the plugin pulls the *new pad's actual content* back
- *      into the .pad file. If the push in step 2 had failed, the new pad
- *      would be empty and sync would wipe the marker.
- *   4. GET the .pad -> the marker is still there, proving the content
- *      really landed in the new pad.
- *
- * API calls use the app password over BasicAuth; no browser page is
- * needed.
+ * Recovery records the new pad's revisions as synced, so only `force=1`
+ * reads back a pad nobody has changed.
  */
+
 // The frontmatter file_id must be a valid positive int that matches the
 // node's real id. We only learn that id after the file exists, so we PUT
 // a placeholder, read the id, then rewrite the frontmatter with it.
-const buildOrphanPad = (fileId: number, padId: string, marker: string): string => [
+const buildOrphanPad = (fileId: number, padId: string, marker: string, formatted: string): string => [
 	'---',
 	'format: "etherpad-nextcloud/1"',
 	`file_id: ${fileId}`,
@@ -57,17 +40,20 @@ const buildOrphanPad = (fileId: number, padId: string, marker: string): string =
 	marker,
 	'',
 	'[HTML-BEGIN]',
-	`<!DOCTYPE HTML><html><body>${marker}<br></body></html>`,
+	`<!DOCTYPE HTML><html><body>${marker}<br>${formatted}</body></html>`,
 	'[HTML-END]',
 	'',
 ].join('\n')
 
-/** An orphan .pad with the marker, put in place and given its file id: what a recovery starts from. */
-const putOrphanPad = async (padName: string, padId: string, marker: string): Promise<number> => {
-	await putFileViaDav(padName, buildOrphanPad(1, padId, marker))
+/**
+ * An orphan .pad with the marker, and $formatted after it in its HTML, put
+ * in place and given its file id: what a recovery starts from.
+ */
+const putOrphanPad = async (padName: string, padId: string, marker: string, formatted = ''): Promise<number> => {
+	await putFileViaDav(padName, buildOrphanPad(1, padId, marker, formatted))
 	const fileId = await propfindFileId(padName)
 	expect(fileId).toBeGreaterThan(0)
-	await putFileViaDav(padName, buildOrphanPad(fileId, padId, marker))
+	await putFileViaDav(padName, buildOrphanPad(fileId, padId, marker, formatted))
 	return fileId
 }
 
@@ -80,8 +66,16 @@ test.describe('snapshot -> pad content round-trip (recover + sync)', () => {
 		await deleteViaDav(padName).catch(() => {})
 	})
 
-	test('recovery pushes the .pad snapshot into a new pad and sync reads it back', async () => {
-		const fileId = await putOrphanPad(padName, freshPadId, marker)
+	test('recovery pushes the .pad snapshot into a new pad and a forced sync reads it back', async () => {
+		// Formatting Etherpad's export writes differently, if only in its
+		// quotes and entities: what the sync brings back can only have come
+		// from the pad.
+		const fileId = await putOrphanPad(
+			padName,
+			freshPadId,
+			marker,
+			'<b>bold</b><br>two&#160; spaces<br>&#160;&#160;&#160; indented by four<ul><li>one<ul><li>nested</li></ul></li></ul><p>between</p><ol><li>first</li></ol><ul class=\'indent\'><li>indented</li></ul>',
+		)
 
 		// Recover: provision a new pad and push the stored snapshot into it.
 		const recover = await padApiPost(`pads/recover-from-snapshot/${fileId}`)
@@ -93,14 +87,21 @@ test.describe('snapshot -> pad content round-trip (recover + sync)', () => {
 		expect(recovered.new_pad_id).not.toBe(freshPadId)
 
 		// Sync: pull the new pad's actual content back into the .pad file.
-		const sync = await padApiPost(`pads/sync/${fileId}`)
+		const sync = await padApiPost(`pads/sync/${fileId}?force=1`)
 		expect(sync.status, `sync HTTP ${sync.status}`).toBeGreaterThanOrEqual(200)
 		expect(sync.status).toBeLessThan(300)
+		expect((sync.body as { status?: string }).status).toBe('updated')
 
-		// The marker survived the full snapshot -> new pad -> sync chain, so
-		// the content genuinely reached the freshly provisioned pad.
+		// Etherpad's export leaves the last item of a list open unless a list
+		// was nested in it.
 		const after = await getFileViaDav(padName)
 		expect(after).toContain(marker)
+		expect(after).toContain('<strong>bold</strong>')
+		expect(after).toContain('two&nbsp; spaces')
+		expect(after).toContain('&nbsp;&nbsp;&nbsp; indented by four')
+		expect(after).toMatch(/<ul class="bullet"><li>one<ul class="bullet"><li>nested(?:<\/li>)?<\/ul>/)
+		expect(after).toMatch(/<ol (?:start="1" )?class="number"><li>first(?:<\/li>)?<\/ol>/)
+		expect(after).toMatch(/<ul class="indent"[^>]*><li>indented(?:<\/li>)?<\/ul>/)
 		// And the file now points at the new pad, not the crafted orphan id.
 		expect(after).toContain(recovered.new_pad_id as string)
 		expect(after).not.toContain(`pad_id: "${freshPadId}"`)

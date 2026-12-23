@@ -110,8 +110,8 @@ final class SensitiveMethods {
 		\OCA\EtherpadNextcloud\Service\PadPlaceholderResolver::class => ['applyForContent', 'applyInternal'],
 		\OCA\EtherpadNextcloud\Service\PadTemplateAdminService::class => ['add'],
 		\OCA\EtherpadNextcloud\Service\PadTemplateStorage::class => ['addGlobalTemplate'],
-		\OCA\EtherpadNextcloud\Service\SnapshotHtmlSanitizer::class => ['sanitize'],
-		\OCA\EtherpadNextcloud\Service\LivePadHtmlFetcher::class => ['toPayload'],
+		\OCA\EtherpadNextcloud\Service\SnapshotHtmlSanitizer::class => ['sanitize', 'forImport', 'showsText', 'parse', 'scan', 'readAttributes', 'afterEndTag', 'escape', 'importClass', 'importStyle'],
+		\OCA\EtherpadNextcloud\Service\LivePadHtmlFetcher::class => ['toPayload', 'assertWithinPreviewLimit'],
 		// And where it is a string for the last time: the constructors of
 		// the objects that carry it from there, and what a claim compares
 		// with the file's content.

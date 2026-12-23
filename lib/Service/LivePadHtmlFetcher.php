@@ -28,9 +28,6 @@ use Psr\Log\LoggerInterface;
  * settled here.
  */
 class LivePadHtmlFetcher {
-	/** Saved HTML past this shows as its text: a file's HTML is whatever was written into it. */
-	private const SAVED_HTML_MAX_BYTES = 65536;
-
 	public function __construct(
 		private EtherpadClient $etherpadClient,
 		private ExternalPadExportFetcher $externalPadExportFetcher,
@@ -89,21 +86,22 @@ class LivePadHtmlFetcher {
 
 	/**
 	 * What the file saved, held to the preview size limit; a snapshot
-	 * without HTML, or with more than SAVED_HTML_MAX_BYTES of it, shows
-	 * its text, escaped.
+	 * without HTML, or with more of it than that limit, shows its text,
+	 * escaped.
 	 *
 	 * @throws EtherpadTooLargeException
 	 */
 	private function savedHtml(ParsedPadFile $pad): string {
 		['text' => $text, 'html' => $html] = $this->padFileService->getSnapshotPartsFromBody($pad->body());
-		if (trim($html) === '' || strlen($html) > self::SAVED_HTML_MAX_BYTES) {
-			// Measured before escaping too, which can make it several times
-			// longer.
-			self::assertWithinPreviewLimit($text);
-			$html = '<pre>' . htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</pre>';
+		if (trim($html) !== '' && strlen($html) <= EtherpadClient::PREVIEW_MAX_BYTES) {
+			return $html;
 		}
-		self::assertWithinPreviewLimit($html);
-		return $html;
+		// Measured before escaping too, which can make it several times
+		// longer.
+		self::assertWithinPreviewLimit($text);
+		$escaped = '<pre>' . htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</pre>';
+		self::assertWithinPreviewLimit($escaped);
+		return $escaped;
 	}
 
 	/** @throws EtherpadTooLargeException */
@@ -115,12 +113,6 @@ class LivePadHtmlFetcher {
 
 	private function toPayload(string $html, bool $fromFile = false, bool $retryable = false): LivePadHtml {
 		$sanitized = $this->htmlSanitizer->sanitize($html);
-		// Etherpad pads out empty lines with `&nbsp;`, so a plain trim
-		// would call a blank pad non-empty. Whitespace is whitespace here,
-		// whichever way it is written.
-		$textOnly = html_entity_decode(strip_tags($sanitized), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-		$textOnly = (string)preg_replace('/[\s\x{00A0}\x{200B}\x{FEFF}]+/u', '', $textOnly);
-
-		return new LivePadHtml($sanitized, $textOnly === '', $fromFile, $retryable);
+		return new LivePadHtml($sanitized, !SnapshotHtmlSanitizer::showsText($sanitized), $fromFile, $retryable);
 	}
 }
