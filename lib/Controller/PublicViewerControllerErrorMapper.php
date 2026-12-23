@@ -100,8 +100,8 @@ class PublicViewerControllerErrorMapper {
 			$e instanceof BindingException => [Http::STATUS_BAD_REQUEST, $this->l10n->t('Pad binding is inconsistent. Please contact the share owner.')],
 			// Passes by itself, as on the signed-in side.
 			$e instanceof LockedException => [Http::STATUS_SERVICE_UNAVAILABLE, $this->l10n->t('Pad file is temporarily locked. Please retry.')],
-			// Not an outage: the pad answered, and this preview will not
-			// read that much of it.
+			// Not an outage: the pad is fine, and only this view does not
+			// show it.
 			$e instanceof EtherpadTooLargeException => [Http::STATUS_BAD_REQUEST, $this->l10n->t('This pad is too large to show here. Open it in Etherpad instead.')],
 			$e instanceof EtherpadRefusedException => [Http::STATUS_BAD_REQUEST, $this->l10n->t('Etherpad refused to open this shared pad. Please contact the share owner.')],
 			// The owner is whom a visitor can ask to have the key fixed.

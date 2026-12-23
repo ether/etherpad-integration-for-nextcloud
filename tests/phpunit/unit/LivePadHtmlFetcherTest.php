@@ -26,6 +26,9 @@ use Psr\Log\LoggerInterface;
 class LivePadHtmlFetcherTest extends TestCase {
 	use FederatedNodes;
 
+	/** What the log says of HTML the sanitizer turns down. */
+	private const TURNED_DOWN = 'The pad has too many tags and attributes, or exceeds ' . EtherpadClient::PREVIEW_MAX_BYTES . ' bytes as it is or once sanitized.';
+
 	public function testOwnPadIsFetchedOverTheApiAndSanitized(): void {
 		$client = $this->createMock(EtherpadClient::class);
 		$client->expects($this->once())
@@ -252,43 +255,71 @@ class LivePadHtmlFetcherTest extends TestCase {
 	}
 
 	/**
-	 * A snapshot with no HTML half, a blank one or one past the size a pad
-	 * server's answer is held to shows its text; text past that size is
-	 * refused as such an answer is.
+	 * A snapshot with no HTML half, a blank one or one the sanitizer turns
+	 * down shows its text; text past the size a pad server's answer is held
+	 * to, or HTML turned down without a text, is refused as such an answer
+	 * is.
 	 */
 	public function testWhatTheFileSavedShowsItsTextAndKeepsToTheCeiling(): void {
-		$protected = new ParsedPadFile(
-			frontmatter: [],
-			body: 'the body',
-			padId: 'abc',
-			accessMode: BindingService::ACCESS_PROTECTED,
-			padUrl: '',
-			isExternal: false,
-			snapshotRev: 3,
-		);
-		$saved = function (string $text, string $html) use ($protected): \OCA\EtherpadNextcloud\Service\LivePadHtml {
+		$export = $this->createMock(ExternalPadExportFetcher::class);
+		$export->method('fetchExternalPublicPadHtml')->willThrowException(new ExternalPadException('not read', ExternalPadException::UNREACHABLE));
+		$saved = function (string $text, string $html) use ($export): \OCA\EtherpadNextcloud\Service\LivePadHtml {
 			$padFiles = $this->createMock(PadFileService::class);
 			$padFiles->method('getSnapshotPartsFromBody')->with('the body')->willReturn(['text' => $text, 'html' => $html]);
-			return $this->buildFetcher(padFileService: $padFiles)->fetchForPadFile($protected, $this->federatedFile(), 138);
+			return $this->buildFetcher(externalPadExportFetcher: $export, padFileService: $padFiles)->fetchForPadFile($this->sharedPad(), $this->federatedFile(), 138);
 		};
 
 		$text = $saved("Grüße\xFF\nB & <C>", " \n");
 		$this->assertSame("<pre>Grüße\u{FFFD}\nB &amp; &lt;C&gt;</pre>", $text->html());
 		$this->assertFalse($text->isEmpty);
 		$this->assertTrue($text->fromFile);
+		$this->assertTrue($text->retryable);
 
 		$html = '<p>' . str_repeat('a', EtherpadClient::PREVIEW_MAX_BYTES - 7) . '</p>';
 		$this->assertSame($html, $saved('Text', $html)->html());
 		$this->assertSame('<pre>Text</pre>', $saved('Text', $html . ' ')->html());
+		$tooManyTags = 'a' . str_repeat('<br>', 250_001);
+		$textForHtml = $saved('Text', $tooManyTags);
+		$this->assertSame('<pre>Text</pre>', $textForHtml->html());
+		$this->assertTrue($textForHtml->fromFile);
+		$this->assertTrue($textForHtml->retryable);
 
 		// The frame counts: 11 bytes of it.
 		$this->assertFalse($saved(str_repeat('a', EtherpadClient::PREVIEW_MAX_BYTES - 11), '')->isEmpty);
-		foreach (['the text in its frame' => [str_repeat('a', EtherpadClient::PREVIEW_MAX_BYTES - 10), ''], 'the text for HTML past it' => [str_repeat('a', EtherpadClient::PREVIEW_MAX_BYTES + 1), $html . ' ']] as $case => [$tooLongText, $tooLongHtml]) {
+		foreach ([
+			'the text in its frame' => [str_repeat('a', EtherpadClient::PREVIEW_MAX_BYTES - 10), '', self::TURNED_DOWN],
+			'the text at the limit' => [str_repeat('a', EtherpadClient::PREVIEW_MAX_BYTES), '', self::TURNED_DOWN],
+			'the text for HTML past it' => [str_repeat('a', EtherpadClient::PREVIEW_MAX_BYTES + 1), $html . ' ', 'The text the file saved exceeds ' . EtherpadClient::PREVIEW_MAX_BYTES . ' bytes.'],
+			'HTML past it without a text' => [" \n", $html . ' ', self::TURNED_DOWN],
+			'too many tags and a text that shows nothing' => ["\u{00A0}", $tooManyTags, self::TURNED_DOWN],
+		] as $case => [$tooLongText, $tooLongHtml, $message]) {
 			try {
 				$saved($tooLongText, $tooLongHtml);
 				$this->fail($case . ': shown');
 			} catch (EtherpadTooLargeException $e) {
-				$this->assertSame('The pad as its file saved it exceeds ' . EtherpadClient::PREVIEW_MAX_BYTES . ' bytes.', $e->getMessage(), $case);
+				$this->assertSame($message, $e->getMessage(), $case);
+			}
+		}
+	}
+
+	/** Never shown in part, nor covered with what the file saved. */
+	public function testHtmlTheSanitizerTurnsDownIsRefusedWhenReadLive(): void {
+		$html = 'a' . str_repeat('<br>', 250_001);
+		$client = $this->createMock(EtherpadClient::class);
+		$client->method('getHTMLForPreview')->willReturn($html);
+		$export = $this->createMock(ExternalPadExportFetcher::class);
+		$export->method('fetchExternalPublicPadHtml')->willReturn($html);
+		$fetcher = $this->buildFetcher($client, $export);
+		foreach ([
+			'an own pad' => [$this->pad(), $this->createMock(File::class)],
+			'a pad on another server' => [$this->externalPad(), $this->createMock(File::class)],
+			'a pad of the sharing Nextcloud' => [$this->sharedPad(), $this->federatedFile()],
+		] as $case => [$pad, $file]) {
+			try {
+				$fetcher->fetchForPadFile($pad, $file, 138);
+				$this->fail($case . ': shown');
+			} catch (EtherpadTooLargeException $e) {
+				$this->assertSame(self::TURNED_DOWN, $e->getMessage(), $case);
 			}
 		}
 	}
@@ -310,6 +341,19 @@ class LivePadHtmlFetcherTest extends TestCase {
 		$this->expectExceptionObject($failure);
 
 		$this->buildFetcher(externalPadExportFetcher: $export, bindingService: $binding, padFileService: $padFiles)->fetchForPadFile($this->externalPad(), $this->federatedFile(), 138);
+	}
+
+	/** A public pad of the Nextcloud the file is shared from. */
+	private function sharedPad(): ParsedPadFile {
+		return new ParsedPadFile(
+			frontmatter: [],
+			body: 'the body',
+			padId: 'abc',
+			accessMode: BindingService::ACCESS_PUBLIC,
+			padUrl: 'https://pads.other.example/p/abc',
+			isExternal: false,
+			snapshotRev: 3,
+		);
 	}
 
 	private function federatedFile(): File {

@@ -176,7 +176,7 @@ class ManagedPadLifecycle {
 				] + $context);
 			}
 		} elseif (trim($html) !== '' && trim($text) !== '') {
-			$this->logger->warning('The HTML snapshot is too long, cannot be read to its end or shows nothing; falling back to plain text.', [
+			$this->logger->warning('The HTML snapshot is too large, cannot be read to its end or shows nothing; falling back to plain text.', [
 				'app' => 'etherpad_nextcloud',
 			] + $context);
 		}

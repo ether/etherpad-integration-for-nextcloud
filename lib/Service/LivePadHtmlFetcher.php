@@ -21,7 +21,7 @@ use Psr\Log\LoggerInterface;
  *
  * Own pads come over the configured API, foreign ones over their public
  * export, and a pad another Nextcloud keeps may come from what its file
- * saved. All go through the same sanitizer under the same size ceiling,
+ * saved. All go through the same sanitizer under the same limits,
  * so the paths cannot drift apart.
  *
  * Callers settle *who may read the file*; what the file may point at is
@@ -63,8 +63,8 @@ class LivePadHtmlFetcher {
 	 * A pad of the Nextcloud the file is shared from (FederatedShare), never
 	 * read with this instance's API key: a public one over its export,
 	 * falling back to what the file saved on an ExternalPadException; a
-	 * protected one from what the file saved. An export over the size limit
-	 * fails.
+	 * protected one from what the file saved. An export over one of the
+	 * limits fails.
 	 */
 	private function fetchForFederatedPad(ParsedPadFile $pad, int $fileId): LivePadHtml {
 		if ($pad->accessMode === BindingService::ACCESS_PUBLIC) {
@@ -78,41 +78,46 @@ class LivePadHtmlFetcher {
 					'fileId' => $fileId,
 					...SafeError::context($e),
 				]);
-				return $this->toPayload($this->savedHtml($pad), fromFile: true, retryable: $e->mayWorkLater());
+				return $this->saved($pad, retryable: $e->mayWorkLater());
 			}
 		}
-		return $this->toPayload($this->savedHtml($pad), fromFile: true);
+		return $this->saved($pad);
 	}
 
 	/**
-	 * What the file saved, held to the preview size limit; a snapshot
-	 * without HTML, or with more of it than that limit, shows its text,
-	 * escaped.
+	 * What the file saved, held to the same limits as a pad read live: its
+	 * HTML or, without any or with HTML over a limit, its text, escaped.
 	 *
-	 * @throws EtherpadTooLargeException
+	 * @throws EtherpadTooLargeException where that text is over a limit, or blank beside HTML that is
 	 */
-	private function savedHtml(ParsedPadFile $pad): string {
+	private function saved(ParsedPadFile $pad, bool $retryable = false): LivePadHtml {
 		['text' => $text, 'html' => $html] = $this->padFileService->getSnapshotPartsFromBody($pad->body());
-		if (trim($html) !== '' && strlen($html) <= EtherpadClient::PREVIEW_MAX_BYTES) {
-			return $html;
+		$tooLarge = null;
+		if (trim($html) !== '') {
+			try {
+				return $this->toPayload($html, fromFile: true, retryable: $retryable);
+			} catch (EtherpadTooLargeException $tooLarge) {
+				// The text may fit where the HTML is too large.
+			}
 		}
 		// Measured before escaping too, which can make it several times
 		// longer.
-		self::assertWithinPreviewLimit($text);
+		if (strlen($text) > EtherpadClient::PREVIEW_MAX_BYTES) {
+			throw new EtherpadTooLargeException('The text the file saved exceeds ' . EtherpadClient::PREVIEW_MAX_BYTES . ' bytes.');
+		}
 		$escaped = '<pre>' . htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</pre>';
-		self::assertWithinPreviewLimit($escaped);
-		return $escaped;
+		$payload = $this->toPayload($escaped, fromFile: true, retryable: $retryable);
+		// Without a text to show, the file would pass for an empty pad.
+		if ($tooLarge !== null && $payload->isEmpty) {
+			throw $tooLarge;
+		}
+		return $payload;
 	}
 
 	/** @throws EtherpadTooLargeException */
-	private static function assertWithinPreviewLimit(string $saved): void {
-		if (strlen($saved) > EtherpadClient::PREVIEW_MAX_BYTES) {
-			throw new EtherpadTooLargeException('The pad as its file saved it exceeds ' . EtherpadClient::PREVIEW_MAX_BYTES . ' bytes.');
-		}
-	}
-
 	private function toPayload(string $html, bool $fromFile = false, bool $retryable = false): LivePadHtml {
-		$sanitized = $this->htmlSanitizer->sanitize($html);
+		$sanitized = $this->htmlSanitizer->sanitize($html)
+			?? throw new EtherpadTooLargeException('The pad has too many tags and attributes, or exceeds ' . EtherpadClient::PREVIEW_MAX_BYTES . ' bytes as it is or once sanitized.');
 		return new LivePadHtml($sanitized, !SnapshotHtmlSanitizer::showsText($sanitized), $fromFile, $retryable);
 	}
 }

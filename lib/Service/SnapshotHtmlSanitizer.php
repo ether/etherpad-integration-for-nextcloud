@@ -107,14 +107,38 @@ class SnapshotHtmlSanitizer {
 	/** What the HTML tokenizer counts as space between attributes. */
 	private const SPACE = " \t\n\r\f";
 
-	/** A tag up to the end of its name. libxml reads the same name, but takes what stands before a `:` for a prefix. */
+	/** A tag up to the end of its name. libxml reads the same name up to MAX_NAME_LENGTH, but takes what stands before a `:` for a prefix. */
 	private const TAG_START = '~\G<(/?)([A-Za-z][A-Za-z0-9:_.-]*)~';
+
+	/**
+	 * The longest tag name scan() keeps, in characters. libxml can read only
+	 * that many and make attributes of the rest, which would not count
+	 * towards MAX_TAGS_AND_ATTRIBUTES.
+	 */
+	private const MAX_NAME_LENGTH = 100;
+
+	/**
+	 * The most start tags and attributes scan() keeps, counted together.
+	 * libxml takes over a hundred bytes of memory for each tag, and more for
+	 * each attribute, however short it is in the HTML. End tags, which libxml
+	 * has to read as well, have the same limit, counted on their own: HTML
+	 * that closes each of its tags has no more of them than start tags.
+	 */
+	private const MAX_TAGS_AND_ATTRIBUTES = 250_000;
 
 	/** Stands behind HTML that scan() read to its end. No tag of a file can pass for it, as scan() keeps no id. */
 	private const END = '<x-end id="end"></x-end>';
 
-	public function sanitize(string $html): string {
-		return trim(self::rebuildChildren(self::parse(trim($html), ['a' => ['href']]), false));
+	/**
+	 * Null where the HTML is too large to show: past the preview size
+	 * limit, as it is or once filtered, or past MAX_TAGS_AND_ATTRIBUTES.
+	 */
+	public function sanitize(string $html): ?string {
+		if (self::nullIfTooLarge($html) === null) {
+			return null;
+		}
+		$document = self::parse(trim($html), ['a' => ['href']]);
+		return $document === null ? null : self::nullIfTooLarge(trim(self::rebuildChildren($document, false)));
 	}
 
 	/**
@@ -122,22 +146,30 @@ class SnapshotHtmlSanitizer {
 	 * markup only the formatting that Etherpad and its common plugins export
 	 * and import.
 	 *
-	 * Null where the text is to be seeded instead: HTML past the preview
-	 * size limit, HTML whose rest would be lost (losesItsEnd()), and HTML
+	 * Null where the text is to be seeded instead: HTML past a limit of
+	 * sanitize(), HTML whose rest would be lost (losesItsEnd()), and HTML
 	 * that shows nothing once filtered, which would seed an empty pad.
 	 */
 	public function forImport(string $html): ?string {
-		if (strlen($html) > EtherpadClient::PREVIEW_MAX_BYTES) {
+		if (self::nullIfTooLarge($html) === null) {
 			return null;
 		}
 		$document = self::parse($html, array_fill_keys(self::IMPORT_TAGS, ['class', 'style']));
-		if (self::losesItsEnd($document)) {
+		if ($document === null || self::losesItsEnd($document)) {
 			return null;
 		}
-		$output = trim(self::rebuildChildren($document, true));
+		$output = self::nullIfTooLarge(trim(self::rebuildChildren($document, true)));
+		if ($output === null || !self::showsText($output)) {
+			return null;
+		}
 		// As the entity: some versions of Etherpad read the bare character as
 		// a space, and more than one space in a row as one.
-		return self::showsText($output) ? str_replace("\u{00A0}", '&nbsp;', $output) : null;
+		return self::nullIfTooLarge(str_replace("\u{00A0}", '&nbsp;', $output));
+	}
+
+	/** Null past the preview size limit, else $html. Filtering can take it there, for example by escaping text. */
+	private static function nullIfTooLarge(string $html): ?string {
+		return strlen($html) <= EtherpadClient::PREVIEW_MAX_BYTES ? $html : null;
 	}
 
 	/**
@@ -153,23 +185,27 @@ class SnapshotHtmlSanitizer {
 	/**
 	 * What libxml makes of $html once scan() has been over it, in a body
 	 * given to it: where libxml adds the body itself, it can put loose text
-	 * into a paragraph the file does not have.
+	 * into a paragraph the file does not have. Null where scan() gives none.
 	 *
 	 * Where a caller collects libxml's errors, that is off meanwhile: it
 	 * would take memory for each stray tag, and nothing reads them.
 	 *
 	 * @param array<string,list<string>> $keep as for scan()
 	 */
-	private static function parse(string $html, array $keep): \DOMDocument {
+	private static function parse(string $html, array $keep): ?\DOMDocument {
+		$html = self::scan($html, $keep);
+		if ($html === null) {
+			return null;
+		}
+		// A byte that is not UTF-8 can have libxml read all that follows as
+		// Latin-1. Not before the scan: the `?` such a byte becomes would
+		// make a processing instruction of a `<` in front of it.
+		$html = mb_scrub($html, 'UTF-8');
+		// Overwritten, so that the scan's result is not kept while libxml reads.
+		$html = '<?xml encoding="UTF-8"><body>' . $html;
 		$previous = libxml_use_internal_errors(false);
 		$document = new \DOMDocument();
-		$document->loadHTML(
-			// A byte that is not UTF-8 can have libxml read all that follows as
-			// Latin-1. Not before the scan: the `?` such a byte becomes would
-			// make a processing instruction of a `<` in front of it.
-			'<?xml encoding="UTF-8"><body>' . mb_scrub(self::scan($html, $keep), 'UTF-8'),
-			LIBXML_HTML_NODEFDTD | LIBXML_NOERROR | LIBXML_NOWARNING
-		);
+		$document->loadHTML($html, LIBXML_HTML_NODEFDTD | LIBXML_NOERROR | LIBXML_NOWARNING);
 		// The last error outlives the parse that raised it.
 		libxml_clear_errors();
 		libxml_use_internal_errors($previous);
@@ -197,22 +233,26 @@ class SnapshotHtmlSanitizer {
 	 * names for it, and without comments, declarations, processing
 	 * instructions, and script or style with their content. END follows,
 	 * but not where the input never closes a construct: what comes after
-	 * that is dropped with it.
+	 * that is dropped with it. Null where that would leave more than
+	 * MAX_TAGS_AND_ATTRIBUTES, or more end tags than that.
 	 *
 	 * Also left out is what libxml reads otherwise than a browser:
 	 * LEFT_OUT_TAGS; tags with a `:` in their name, which it takes for the
-	 * tag after the prefix; a NUL, which can stop it; and an svg or math
-	 * that closes itself but is open to it.
+	 * tag after the prefix; tags with a name past MAX_NAME_LENGTH; a NUL,
+	 * which can stop it; and an svg or math that closes itself but is open
+	 * to it.
 	 *
 	 * One forward pass over offsets.
 	 *
 	 * @param array<string,list<string>> $keep attribute names by tag name, all lower case
 	 */
-	private static function scan(string $html, array $keep): string {
+	private static function scan(string $html, array $keep): ?string {
 		$html = str_replace("\0", '', $html);
 		$out = '';
 		$length = strlen($html);
 		$pos = 0;
+		$kept = 0;
+		$endTags = 0;
 		while (($lt = strpos($html, '<', $pos)) !== false) {
 			$out .= substr($html, $pos, $lt - $pos);
 			if (substr_compare($html, '<!--', $lt, 4) === 0) {
@@ -248,10 +288,13 @@ class SnapshotHtmlSanitizer {
 				return $out;
 			}
 			$pos = $end + 1;
-			if (in_array($name, self::LEFT_OUT_TAGS, true) || str_contains($name, ':')) {
+			if (strlen($name) > self::MAX_NAME_LENGTH || in_array($name, self::LEFT_OUT_TAGS, true) || str_contains($name, ':')) {
 				continue;
 			}
 			if ($closing) {
+				if (++$endTags > self::MAX_TAGS_AND_ATTRIBUTES) {
+					return null;
+				}
 				$out .= '</' . $name . '>';
 				continue;
 			}
@@ -266,6 +309,10 @@ class SnapshotHtmlSanitizer {
 			// The slash of `<p/>` means nothing; only svg and math heed theirs.
 			if ($closesItself && ($name === 'svg' || $name === 'math')) {
 				continue;
+			}
+			$kept += 1 + count($values);
+			if ($kept > self::MAX_TAGS_AND_ATTRIBUTES) {
+				return null;
 			}
 
 			$out .= '<' . $name;

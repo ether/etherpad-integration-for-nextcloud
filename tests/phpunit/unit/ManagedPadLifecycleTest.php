@@ -605,9 +605,9 @@ class ManagedPadLifecycleTest extends TestCase {
 
 	/** The line names the file and nothing of its content. An empty pad, or a file without HTML, loses no formatting. */
 	public function testLogsWhereTheHtmlIsLeftBehind(): void {
-		$context = ['app' => 'etherpad_nextcloud', 'fileId' => 7];
+		$line = ['The HTML snapshot is too large, cannot be read to its end or shows nothing; falling back to plain text.', ['app' => 'etherpad_nextcloud', 'fileId' => 7]];
 		foreach ([
-			'HTML that breaks off' => ['text', '<p>text</p><!-- open', [$context]],
+			'HTML that breaks off' => ['text', '<p>text</p><!-- open', [$line]],
 			'an empty pad' => ["\n", '<br>', []],
 			'no HTML' => ['text', "\n", []],
 		] as $case => [$text, $html, $expected]) {
@@ -617,7 +617,7 @@ class ManagedPadLifecycleTest extends TestCase {
 			$logged = [];
 			$logger = $this->createMock(LoggerInterface::class);
 			$logger->method('warning')->willReturnCallback(static function (string $message, array $context) use (&$logged): void {
-				$logged[] = $context;
+				$logged[] = [$message, $context];
 			});
 
 			(new ManagedPadLifecycle($client, $logger, new SnapshotHtmlSanitizer()))->provisionSeeded(BindingService::ACCESS_PUBLIC, static fn (): string => 'nc-pad', static fn (): string => 'p-unused', $text, $html, ['fileId' => 7, 'app' => 'other']);
