@@ -330,7 +330,7 @@ class SnapshotHtmlSanitizerTest extends TestCase {
 		$this->assertSame('<p>text</p>', $this->sanitize($tag . '>text</p>'));
 	}
 
-	private function sanitize(string $html): string {
+	private function sanitize(string $html): ?string {
 		return (new SnapshotHtmlSanitizer())->sanitize($html);
 	}
 
@@ -544,12 +544,67 @@ class SnapshotHtmlSanitizerTest extends TestCase {
 		));
 	}
 
-	public function testImportSeedsTheTextPastThePreviewSizeLimit(): void {
-		$atTheLimit = str_repeat('a', EtherpadClient::PREVIEW_MAX_BYTES);
+	/**
+	 * Before filtering, however little of it is left, and after it: escaping
+	 * makes text longer, and so does the entity an import gets for a
+	 * no-break space.
+	 */
+	public function testTurnsDownHtmlPastThePreviewSizeLimit(): void {
+		$max = EtherpadClient::PREVIEW_MAX_BYTES;
+		$mostlyComment = str_pad('a<!--', $max - 3) . '-->';
+		foreach ([
+			'view' => [$this->sanitize(...), '"', '&quot;'],
+			'import' => [$this->import(...), "\u{00A0}", '&nbsp;'],
+		] as $profile => [$filter, $character, $entity]) {
+			$this->assertSame('a', $filter($mostlyComment), $profile);
+			$this->assertNull($filter($mostlyComment . 'a'), $profile . ': a byte more');
 
-		// Not assertSame(), whose diff of 5 MiB would take all of the memory.
-		$this->assertTrue($this->import($atTheLimit) === $atTheLimit);
-		$this->assertTrue($this->import($atTheLimit . 'a') === null);
+			$filtered = str_pad(str_repeat($entity, intdiv($max, strlen($entity))), $max, 'a');
+			$html = str_replace($entity, $character, $filtered);
+			// Not assertSame(), whose diff of 5 MiB would take all of the memory.
+			$this->assertTrue($filter($html) === $filtered, $profile . ': filtered');
+			$this->assertTrue($filter($html . 'a') === null, $profile . ': filtered, a byte more');
+		}
+	}
+
+	/**
+	 * What counts is what the scan leaves: a start tag, and each attribute
+	 * the profile reads. A tag with a name of more than 100 characters does
+	 * not. Neither profile shows or seeds the part before the limit: that
+	 * would pass for the whole pad.
+	 */
+	public function testTurnsDownHtmlWithMoreTagsAndAttributesThanTheLimit(): void {
+		foreach ([
+			'view' => [$this->sanitize(...), '<br class="x" id="y">', 2, '<a href="https://e.org">b</a>', '<a href="https://e.org" target="_blank" rel="noopener noreferrer">b</a>'],
+			'import' => [$this->import(...), '<br href="x" id="y">', 3, '<span class="color:red" style="font-family:Arial">b</span>', '<span class="color:red" style="font-family:Arial">b</span>'],
+		] as $profile => [$filter, $countsOne, $counts, $tagWithAttributes, $filtered]) {
+			$breaks = str_repeat('<br>', 250_000 - 1 - $counts);
+			$atTheLimit = 'a' . $countsOne . $breaks . $tagWithAttributes;
+			$longName = str_repeat('a', 100);
+
+			$this->assertTrue($filter($atTheLimit . '</b><textarea><svg/><script></script><!-- --><' . $longName . 'a>') === 'a<br>' . $breaks . $filtered, $profile);
+			$this->assertTrue($filter($atTheLimit . '<' . $longName . '>') === null, $profile . ': a tag more');
+			$this->assertTrue($filter('a<br>' . $breaks . '<br>' . $tagWithAttributes) === null, $profile . ': the attributes one more');
+		}
+	}
+
+	/** libxml can read the rest of a longer name as attributes. */
+	public function testKeepsTheContentOfATagWithALongName(): void {
+		foreach ([100, 101, 5000] as $length) {
+			$name = str_repeat('a', $length);
+			$html = '<p>a<' . $name . ' class="x">b<b>c</b></' . $name . '>d</p>';
+
+			$this->assertSame('<p>ab<b>c</b>d</p>', $this->sanitize($html), (string)$length);
+			$this->assertSame('<p>ab<b>c</b>d</p>', $this->import($html), (string)$length);
+		}
+	}
+
+	/** At the size limit, with several formats in each line. */
+	public function testImportKeepsALargePadFullOfFormatting(): void {
+		$line = '<p style="text-align:center">Eine Zeile mit <span class="color:red">Farbe</span>, <strong>fett</strong> und <em>kursiv</em> darin.</p>';
+		$html = str_repeat($line, intdiv(EtherpadClient::PREVIEW_MAX_BYTES, strlen($line)));
+
+		$this->assertTrue($this->import($html) === $html);
 	}
 
 	/** The rest of the input would be lost, and the text holds it. */

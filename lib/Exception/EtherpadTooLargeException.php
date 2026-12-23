@@ -10,12 +10,12 @@ declare(strict_types=1);
 namespace OCA\EtherpadNextcloud\Exception;
 
 /**
- * A pad whose export is past the size this app will read. Its own type so
- * the view can say "too large to show here" rather than "request failed" —
- * the pad is fine, and stays editable.
+ * A pad larger than this app reads or shows. Its own type so the view
+ * can say "too large to show here" rather than "request failed" — the pad
+ * is fine, and stays editable.
  */
 class EtherpadTooLargeException extends EtherpadClientException {
-	/** The pad answered, and is fine. */
+	/** Not an outage: the pad is fine, only too large. */
 	public function meansEtherpadUnreachable(): bool {
 		return false;
 	}

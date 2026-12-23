@@ -169,8 +169,8 @@ class PadControllerErrorMapper {
 				'message' => $this->l10n->t('This pad is already linked to another file you do not have access to.'),
 			], Http::STATUS_CONFLICT);
 		} catch (EtherpadTooLargeException $e) {
-			// The pad is fine and still editable; only this preview refuses
-			// to read that much of it.
+			// Not an outage: the pad is fine, and only this view does not
+			// show it.
 			return $this->answer($options, $e, [
 				'message' => $this->l10n->t('This pad is too large to show here. Open it in Etherpad instead.'),
 			], Http::STATUS_BAD_REQUEST);

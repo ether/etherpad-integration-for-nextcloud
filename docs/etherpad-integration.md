@@ -228,10 +228,12 @@ same way and reach the same two answers.
     so catching up on changes costs one checked read. The text on screen
     stays while it runs; a refresh that fails is reported beside the button
     and leaves the last content in place.
-  - Both fetch paths stop at 5 MiB. A pad past that is reported as too
+  - Both fetch paths stop at 5 MiB. A pad past that, or past another limit
+    of the read-only view (`docs/api-reference.md`), is reported as too
     large to preview (`pad_too_large`) and stays editable as usual; the
-    limit exists because the view is read per reader on demand, and the
-    body is held twice, once as text and once as the DOM parsed from it.
+    limits exist because the view is read per reader on demand, and the
+    body is held twice, once as text and once as the DOM parsed from it,
+    whose size goes by the number of tags and attributes too.
   - Etherpad's own read-only view is deliberately **not** used here.
     `SecurityManager` resolves a read-only id back to the real pad before
     any check, so the view needs the same group session as the editable
