@@ -588,6 +588,16 @@ class SnapshotHtmlSanitizerTest extends TestCase {
 		}
 	}
 
+	/** HTML that closes each of its tags has no more end tags than start tags, so they have a count of their own. */
+	public function testTurnsDownHtmlWithMoreEndTagsThanTheLimit(): void {
+		foreach (['view' => $this->sanitize(...), 'import' => $this->import(...)] as $profile => $filter) {
+			$atTheLimit = 'a' . str_repeat('</b>', 250_000);
+
+			$this->assertTrue($filter($atTheLimit . '<br></textarea></x:y>') === 'a<br>', $profile);
+			$this->assertTrue($filter($atTheLimit . '</b>') === null, $profile . ': an end tag more');
+		}
+	}
+
 	/** libxml can read the rest of a longer name as attributes. */
 	public function testKeepsTheContentOfATagWithALongName(): void {
 		foreach ([100, 101, 5000] as $length) {

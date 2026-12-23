@@ -120,7 +120,9 @@ class SnapshotHtmlSanitizer {
 	/**
 	 * The most start tags and attributes scan() keeps, counted together.
 	 * libxml takes over a hundred bytes of memory for each tag, and more for
-	 * each attribute, however short it is in the HTML.
+	 * each attribute, however short it is in the HTML. End tags have the same
+	 * limit, counted on their own: HTML that closes each of its tags has no
+	 * more of them than start tags.
 	 */
 	private const MAX_TAGS_AND_ATTRIBUTES = 250_000;
 
@@ -232,7 +234,7 @@ class SnapshotHtmlSanitizer {
 	 * instructions, and script or style with their content. END follows,
 	 * but not where the input never closes a construct: what comes after
 	 * that is dropped with it. Null where that would leave more than
-	 * MAX_TAGS_AND_ATTRIBUTES.
+	 * MAX_TAGS_AND_ATTRIBUTES, or more end tags than that.
 	 *
 	 * Also left out is what libxml reads otherwise than a browser:
 	 * LEFT_OUT_TAGS; tags with a `:` in their name, which it takes for the
@@ -250,6 +252,7 @@ class SnapshotHtmlSanitizer {
 		$length = strlen($html);
 		$pos = 0;
 		$kept = 0;
+		$endTags = 0;
 		while (($lt = strpos($html, '<', $pos)) !== false) {
 			$out .= substr($html, $pos, $lt - $pos);
 			if (substr_compare($html, '<!--', $lt, 4) === 0) {
@@ -289,6 +292,9 @@ class SnapshotHtmlSanitizer {
 				continue;
 			}
 			if ($closing) {
+				if (++$endTags > self::MAX_TAGS_AND_ATTRIBUTES) {
+					return null;
+				}
 				$out .= '</' . $name . '>';
 				continue;
 			}
