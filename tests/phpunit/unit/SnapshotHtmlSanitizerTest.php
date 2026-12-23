@@ -178,6 +178,7 @@ class SnapshotHtmlSanitizerTest extends TestCase {
 			'a quote inside an unquoted value' => ['<p a=b"c>t</p>', '<p>t</p>'],
 			'the first of two hrefs' => ['<a href="https://e.org" href="javascript:alert(1)">k</a>', $link('https://e.org', 'k')],
 			'an unquoted href' => ['<a href=https://e.org/x>k</a>', $link('https://e.org/x', 'k')],
+			'an unquoted href before another attribute' => ['<a href=https://e.org/x title=y>k</a>', $link('https://e.org/x', 'k')],
 			'an href in capitals' => ['<A HREF="https://e.org">k</A>', $link('https://e.org', 'k')],
 			'a slash between the name and an attribute' => ['<a/href="https://e.org">k</a>', $link('https://e.org', 'k')],
 			'a < that opens no tag' => ['<p>1 < 2 and 3 > 2 < 4</p>', '<p>1 &lt; 2 and 3 &gt; 2 &lt; 4</p>'],
@@ -190,7 +191,7 @@ class SnapshotHtmlSanitizerTest extends TestCase {
 			'an empty end tag' => ['<p>a</>b</p>', '<p>ab</p>'],
 			'a declaration and a processing instruction' => ['<!DOCTYPE html><?xml x?><p>a</p>', '<p>a</p>'],
 			'an empty declaration' => ['<p>a<!>b</p>', '<p>ab</p>'],
-			'a declaration that starts like a comment' => ['<p>a<!-x>b</p>', '<p>ab</p>'],
+			'a declaration that starts like a comment' => ['<p>a<!-xy>b</p>', '<p>ab</p>'],
 			'tags inside a comment' => ['<p>a<!-- <b>c</b> -->b</p>', '<p>ab</p>'],
 			'an empty comment' => ['<p>a<!---->b</p>', '<p>ab</p>'],
 			'a comment that ends where it starts' => ['<p>a<!-->b<!--->c</p>', '<p>abc</p>'],
@@ -237,19 +238,25 @@ class SnapshotHtmlSanitizerTest extends TestCase {
 		];
 	}
 
-	/** The scan reads on after each construct, so a lone `<` behind it stays text. */
+	/**
+	 * The scan reads on after each construct: a lone `<` behind it stays
+	 * text, and an `id` of the file does not pass for the end mark.
+	 */
 	#[\PHPUnit\Framework\Attributes\DataProvider('constructsBeforeALoneLessThan')]
-	public function testReadsOnAfterEachConstruct(string $construct): void {
-		$this->assertSame('<p>1 &lt; 2</p>', $this->sanitize($construct . '<p>1 < 2</p>'));
+	public function testReadsOnAfterEachConstruct(string $construct, string $shown = ''): void {
+		$this->assertSame($shown . '<p>1 &lt; 2</p>', $this->sanitize($construct . '<p>1 < 2</p>'));
+		$this->assertSame($shown . '<p>a</p>', $this->import($construct . '<svg><b id="end"></b></svg><p>a</p>'));
 	}
 
-	/** @return array<string,array{0:string}> */
+	/** @return array<string,array{0:string,1?:string}> */
 	public static function constructsBeforeALoneLessThan(): array {
 		return [
 			'a comment' => ['<!-- c -->'],
 			'a declaration' => ['<!DOCTYPE html>'],
 			'an end tag' => ['</div>'],
 			'a script' => ['<script>x</script>'],
+			'an svg that closes itself' => ['<svg/>'],
+			'a lone <' => ['1 < 2', '1 &lt; 2'],
 		];
 	}
 
@@ -275,6 +282,7 @@ class SnapshotHtmlSanitizerTest extends TestCase {
 			'content after a late </head>' => ['<head><td><body>a</head><p>b</p>', 'a<p>b</p>'],
 			'text after a tag that has no content' => ['<p>a<embed src="x">b<source src="x">c</p>', '<p>abc</p>'],
 			'text after an svg or math that closes itself' => ['<p>a<svg/>b<math x="y" />c</p>', '<p>abc</p>'],
+			'a NUL within a tag' => ["<\0p>a</p>", '<p>a</p>'],
 			'a NUL first' => ["\0<p>a</p>", '<p>a</p>'],
 			'a NUL between tags' => ["<p>a</p>\0<p>b</p>", '<p>a</p><p>b</p>'],
 			'a NUL in text' => ["<p>a\0b</p>", '<p>ab</p>'],
