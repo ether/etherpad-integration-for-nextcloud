@@ -120,9 +120,9 @@ class SnapshotHtmlSanitizer {
 	/**
 	 * The most start tags and attributes scan() keeps, counted together.
 	 * libxml takes over a hundred bytes of memory for each tag, and more for
-	 * each attribute, however short it is in the HTML. End tags have the same
-	 * limit, counted on their own: HTML that closes each of its tags has no
-	 * more of them than start tags.
+	 * each attribute, however short it is in the HTML. End tags, which libxml
+	 * has to read as well, have the same limit, counted on their own: HTML
+	 * that closes each of its tags has no more of them than start tags.
 	 */
 	private const MAX_TAGS_AND_ATTRIBUTES = 250_000;
 
