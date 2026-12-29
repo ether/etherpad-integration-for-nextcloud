@@ -12,6 +12,12 @@
 	bottom: 0 !important;
 }
 
+/* Nextcloud's modal draws this focus outline white, for a dark backdrop.
+   Can go once NcModal follows the theme here. */
+#viewer[data-handler="etherpad_nextcloud"] .header-actions button:focus-visible {
+	outline-color: var(--color-main-text) !important;
+}
+
 .epnc-native-shell {
 	position: relative;
 	width: 100%;
@@ -50,7 +56,7 @@
 	max-width: 840px;
 	padding: 14px 16px;
 	border-radius: 10px;
-	border: 1px solid var(--color-error, #d1242f);
+	border: 1px solid var(--color-border-error, #d1242f);
 	background: var(--color-main-background, #fff);
 	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 }
@@ -84,6 +90,6 @@
 	--epnc-doc-text: var(--color-main-text, #111827);
 	--epnc-doc-muted: var(--color-text-maxcontrast, #6b7280);
 	--epnc-doc-accent: var(--color-primary-element, #0082c9);
-	--epnc-doc-error: var(--color-error, #b32d2e);
+	--epnc-doc-error: var(--color-text-error, #b32d2e);
 	--epnc-doc-font: var(--font-face, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
 }

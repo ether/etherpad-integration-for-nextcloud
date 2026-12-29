@@ -26,6 +26,7 @@ describe('viewer init', () => {
 		expect(handler).toMatchObject({
 			id: 'etherpad_nextcloud',
 			mimes: ['application/x-etherpad-nextcloud'],
+			theme: 'default',
 		})
 	})
 
