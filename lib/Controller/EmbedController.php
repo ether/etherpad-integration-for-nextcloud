@@ -9,7 +9,6 @@ declare(strict_types=1);
 namespace OCA\EtherpadNextcloud\Controller;
 
 use OCA\EtherpadNextcloud\Exception\NotAPadFileException;
-use OCA\EtherpadNextcloud\Exception\PadParentFolderNotWritableException;
 use OCA\EtherpadNextcloud\Exception\UnauthorizedRequestException;
 use OCA\EtherpadNextcloud\Service\EmbedResponseBuilder;
 use OCA\EtherpadNextcloud\Service\UserNodeResolver;
@@ -114,16 +113,17 @@ class EmbedController extends Controller {
 		);
 	}
 
+	/**
+	 * Whether the folder takes a new pad is the create request's to answer:
+	 * its refusal reaches the embedding page, this page's own would not.
+	 */
 	#[\OCP\AppFramework\Http\Attribute\NoAdminRequired]
 	#[\OCP\AppFramework\Http\Attribute\NoCSRFRequired]
 	public function createByParent(mixed $parentFolderId): TemplateResponse {
 		return $this->errors->runForTemplate(
 			function () use ($parentFolderId): array {
-				$user = $this->requireUser();
-				$id = $this->requirePositiveInt($parentFolderId, $this->l10n->t('Invalid parent folder ID.'));
-				$parentFolder = $this->userNodeResolver->resolveUserFolderNodeById($user->getUID(), $id);
-				PadParentFolderNotWritableException::unlessCreatable($parentFolder);
-				return ['parent_folder_id' => $id];
+				$this->requireUser();
+				return ['parent_folder_id' => $this->requirePositiveInt($parentFolderId, $this->l10n->t('Invalid parent folder ID.'))];
 			},
 			fn(array $resolved): TemplateResponse => $this->responseBuilder->build('embed-create', [
 				'parent_folder_id' => $resolved['parent_folder_id'],
@@ -144,7 +144,6 @@ class EmbedController extends Controller {
 				],
 			]),
 			errorTitle: $this->l10n->t('Could not create pad'),
-			notFoundMessage: $this->l10n->t('Cannot find the selected parent folder.'),
 		);
 	}
 

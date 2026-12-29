@@ -76,11 +76,8 @@ class EmbedControllerTest extends TestCase {
 	public function testEachPageGetsTheSentencesItsTemplateReads(): void {
 		$file = $this->createMock(File::class);
 		$file->method('getName')->willReturn('Example.pad');
-		$folder = $this->createMock(\OCP\Files\Folder::class);
-		$folder->method('isCreatable')->willReturn(true);
 		$resolver = $this->createMock(UserNodeResolver::class);
 		$resolver->method('resolveUserFileNodeById')->willReturn($file);
-		$resolver->method('resolveUserFolderNodeById')->willReturn($folder);
 		$controller = $this->buildController($resolver);
 
 		foreach (['embed' => $controller->showById(42), 'embed-create' => $controller->createByParent(99)] as $template => $response) {
@@ -133,15 +130,15 @@ class EmbedControllerTest extends TestCase {
 		$this->assertSame('Could not open pad', $params['title']);
 	}
 
-	public function testShowByIdReturnsNoviewerWhenNotLoggedIn(): void {
-		$userNodeResolver = $this->createMock(UserNodeResolver::class);
-		$controller = $this->buildController($userNodeResolver, anonymous: true);
+	#[\PHPUnit\Framework\Attributes\TestWith(['showById'])]
+	#[\PHPUnit\Framework\Attributes\TestWith(['createByParent'])]
+	public function testAPageReturnsNoviewerWhenNotLoggedIn(string $page): void {
+		$controller = $this->buildController($this->createMock(UserNodeResolver::class), anonymous: true);
 
-		$response = $controller->showById(42);
-		$params = $response->getParams();
+		$response = $controller->{$page}(42);
 
 		$this->assertSame('noviewer', $response->getTemplateName());
-		$this->assertSame('Authentication required.', $params['error']);
+		$this->assertSame('Authentication required.', $response->getParams()['error']);
 	}
 
 	/**
@@ -152,7 +149,6 @@ class EmbedControllerTest extends TestCase {
 	public function testIdsThatAreNoWholeNumberAreRefused(string $id): void {
 		$resolver = $this->createMock(UserNodeResolver::class);
 		$resolver->expects($this->never())->method('resolveUserFileNodeById');
-		$resolver->expects($this->never())->method('resolveUserFolderNodeById');
 		$controller = $this->buildController($resolver, l10n: $this->translatingL10n());
 
 		// Shown on a page the embedding site's visitors read, so translated.
@@ -181,46 +177,10 @@ class EmbedControllerTest extends TestCase {
 		$this->assertSame('Could not create pad', $params['title']);
 	}
 
-	public function testCreateByParentReturnsNoviewerForNonWritableParent(): void {
-		$folder = $this->createMock(\OCP\Files\Folder::class);
-		$folder->method('isCreatable')->willReturn(false);
-
-		$resolver = $this->createMock(UserNodeResolver::class);
-		$resolver->method('resolveUserFolderNodeById')->willReturn($folder);
-
-		$controller = $this->buildController($resolver);
-
-		$response = $controller->createByParent(99);
-		$params = $response->getParams();
-
-		$this->assertSame('noviewer', $response->getTemplateName());
-		$this->assertSame('Selected parent folder is not writable.', $params['error']);
-		$this->assertSame('Could not create pad', $params['title']);
-	}
-
-	public function testCreateByParentReturnsParentFolderErrorWhenResolverThrowsNotFound(): void {
-		// Regression: createByParent must surface "Cannot find the selected parent folder."
-		// rather than the open-pad default when the parent folder cannot be resolved.
-		$resolver = $this->createMock(UserNodeResolver::class);
-		$resolver->method('resolveUserFolderNodeById')
-			->willThrowException(new NotFoundException());
-
-		$controller = $this->buildController($resolver);
-
-		$response = $controller->createByParent(99);
-		$params = $response->getParams();
-
-		$this->assertSame('noviewer', $response->getTemplateName());
-		$this->assertSame('Cannot find the selected parent folder.', $params['error']);
-		$this->assertSame('Could not create pad', $params['title']);
-	}
-
 	public function testCreateByParentBuildsEmbedCreateTemplate(): void {
-		$folder = $this->createMock(\OCP\Files\Folder::class);
-		$folder->method('isCreatable')->willReturn(true);
-
+		// Refused here, a folder would leave the embedding page waiting.
 		$resolver = $this->createMock(UserNodeResolver::class);
-		$resolver->method('resolveUserFolderNodeById')->with('alice', 99)->willReturn($folder);
+		$resolver->expects($this->never())->method('resolveUserFolderNodeById');
 
 		$controller = $this->buildController($resolver, l10n: $this->translatingL10n());
 

@@ -28,6 +28,6 @@
 	</div>
 	<div class="epnc-embed__error" data-epnc-embed-create-error hidden>
 		<h2 class="epnc-embed__error-title"><?php p((string)$_['l10n']['error_title']); ?></h2>
-		<p class="epnc-embed__error-message" data-epnc-embed-create-error-message></p>
+		<p class="epnc-embed__error-message" data-epnc-embed-create-error-message role="alert"></p>
 	</div>
 </div>

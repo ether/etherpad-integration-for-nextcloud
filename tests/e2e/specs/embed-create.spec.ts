@@ -3,10 +3,24 @@
  * Copyright (c) 2026 Jacob Bühler
  */
 
+import type { Page } from '@playwright/test'
 import { test, expect } from '../fixtures/browser-noise'
 import { E2E } from '../fixtures/env'
 import { gotoFiles, uniqueName, uniquePadName } from '../fixtures/nextcloud'
 import { deleteViaDav, existsViaDav, mkcolViaDav, propfindFileId } from '../fixtures/dav'
+
+/** What the launcher tells the page that frames it. */
+const toldTheHost = (page: Page, src: string): Promise<Record<string, unknown>> => page.evaluate((url) => new Promise((resolve) => {
+	window.addEventListener('message', (event) => {
+		if (String(event.data?.type).startsWith('epnc:create-')) {
+			resolve(event.data)
+		}
+	})
+	setTimeout(() => resolve({ type: 'no answer' }), 30_000)
+	const frame = document.createElement('iframe')
+	frame.src = url
+	document.body.append(frame)
+}), src)
 
 test.describe('embed create', () => {
 	const folder = uniqueName('embed-create')
@@ -43,20 +57,23 @@ test.describe('embed create', () => {
 		const padName = uniquePadName('embed-create-framed')
 		await gotoFiles(page)
 
-		const told = await page.evaluate((src) => new Promise<string>((resolve) => {
-			window.addEventListener('message', (event) => {
-				const type = String(event.data?.type)
-				if (type.startsWith('epnc:create-')) {
-					resolve(type)
-				}
-			})
-			setTimeout(() => resolve('no answer'), 30_000)
-			const frame = document.createElement('iframe')
-			frame.src = src
-			document.body.append(frame)
-		}), `${launcher}?name=${encodeURIComponent(padName)}&accessMode=protected`)
+		const told = await toldTheHost(page, `${launcher}?name=${encodeURIComponent(padName)}&accessMode=protected`)
 
-		expect(told).toBe('epnc:create-succeeded')
+		expect(told.type).toBe('epnc:create-succeeded')
 		expect(await existsViaDav(`${folder}/${padName}`)).toBe(true)
+	})
+
+	test('tells the page around it that the folder is gone', async ({ page }) => {
+		const gone = uniqueName('embed-create-gone')
+		await mkcolViaDav(gone)
+		const goneId = await propfindFileId(gone)
+		await deleteViaDav(gone)
+		await gotoFiles(page)
+
+		const told = await toldTheHost(page, `${E2E.baseURL}/apps/etherpad_nextcloud/embed/create-by-parent/${goneId}?name=Notes&accessMode=protected`)
+
+		expect(told).toMatchObject({ type: 'epnc:create-failed', status: 404 })
+		// Shown in the frame too, as an alert: getByRole() finds nothing hidden.
+		await expect(page.frameLocator('iframe[src*="create-by-parent"]').getByRole('alert')).toHaveText(String(told.message))
 	})
 })
