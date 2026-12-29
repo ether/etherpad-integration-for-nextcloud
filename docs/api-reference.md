@@ -370,8 +370,7 @@ solely by the separate external-pad policy, not by these two settings.
       followed and the body is not buffered, since neither is needed for a
       status code. The protection is Nextcloud's, so
       `allow_local_remote_servers=true` disables it instance-wide. Whatever
-      the GET finds, the line warns while Etherpad has Nextcloud's own origin,
-      where a script in Etherpad could act as the logged-in user.
+      the GET finds, the line warns while Etherpad has Nextcloud's own origin.
 
       `session_cookie` reaches out as well: it reads Etherpad's `/health` for
       the release the cookie decision depends on. It does not when the line

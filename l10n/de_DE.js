@@ -283,6 +283,6 @@ OC.L10N.register(
     "Your Nextcloud session has ended. Log in to Nextcloud again, then reload this page." : "Ihre Nextcloud-Sitzung ist abgelaufen. Melden Sie sich wieder bei Nextcloud an und laden Sie dann diese Seite neu.",
     "Reload the page and try again." : "Laden Sie die Seite neu und versuchen Sie es erneut.",
     "Reload page" : "Seite neu laden",
-    "Nextcloud and Etherpad both run on {origin}, so a malicious script in Etherpad could act as the logged-in Nextcloud user. Give Etherpad its own hostname under a shared parent domain." : "Nextcloud und Etherpad laufen beide auf {origin}. Ein schädliches Skript in Etherpad könnte deshalb mit den Rechten der in Nextcloud angemeldeten Person handeln. Geben Sie Etherpad einen eigenen Hostnamen unter einer gemeinsamen übergeordneten Domain."
+    "The Etherpad base URL has the same host and port as Nextcloud, so a malicious script in Etherpad could act as the logged-in Nextcloud user. Give Etherpad its own hostname under a shared parent domain." : "Die Etherpad-Basis-URL hat denselben Host und Port wie Nextcloud. Ein schädliches Skript in Etherpad könnte deshalb mit den Rechten der in Nextcloud angemeldeten Person handeln. Geben Sie Etherpad einen eigenen Hostnamen unter einer gemeinsamen übergeordneten Domain."
 },
 "nplurals=2; plural=(n != 1);");

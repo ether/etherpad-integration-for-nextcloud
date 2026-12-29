@@ -127,7 +127,7 @@ class EtherpadHealthCheckServiceTest extends TestCase {
 			null,
 			'id',
 		)['base_url'];
-		$note = 'Nextcloud and Etherpad both run on https://cloud.example.test, so a malicious script in Etherpad could act as the logged-in Nextcloud user. Give Etherpad its own hostname under a shared parent domain.';
+		$note = 'The Etherpad base URL has the same host and port as Nextcloud, so a malicious script in Etherpad could act as the logged-in Nextcloud user. Give Etherpad its own hostname under a shared parent domain.';
 
 		$reachable = $line('https://cloud.example.test/etherpad');
 		$this->assertSame(HealthCheckItem::STATUS_WARNING, $reachable->status);
@@ -849,9 +849,13 @@ class EtherpadHealthCheckServiceTest extends TestCase {
 	 */
 	private function baseUrlCheck(string $warning = ''): BaseUrlReachabilityCheck {
 		$check = $this->createMock(BaseUrlReachabilityCheck::class);
-		$check->method('check')->willReturnCallback(static fn (string $baseUrl): HealthCheckItem => $warning === ''
-			? new HealthCheckItem('base_url', HealthCheckItem::STATUS_OK, 'Etherpad base URL reachable', $baseUrl, 'etherpad_host')
-			: new HealthCheckItem('base_url', HealthCheckItem::STATUS_WARNING, 'Etherpad base URL reachable', $warning, 'etherpad_host'));
+		$check->method('check')->willReturn(new HealthCheckItem(
+			'base_url',
+			$warning === '' ? HealthCheckItem::STATUS_OK : HealthCheckItem::STATUS_WARNING,
+			'Etherpad base URL reachable',
+			$warning === '' ? 'https://pad.example.test' : $warning,
+			'etherpad_host',
+		));
 		return $check;
 	}
 

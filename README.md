@@ -152,9 +152,9 @@ therefore never set a cookie that reaches `pad.otherdomain.example`, and
 cookie is sent cross-site, not which domain may be set.
 
 - Same host for both: nothing to configure, a host-only cookie covers it. If
-  the port is the same too, a malicious script in Etherpad could act as the
-  logged-in Nextcloud user, and `Test Etherpad connection` warns about it. A
-  hostname of its own for Etherpad, as in the next point, avoids that.
+  the port is the same too, `Test Etherpad connection` warns: a malicious
+  script in Etherpad could act as the logged-in Nextcloud user. Separate hosts
+  under a shared parent domain avoid that.
 - Shared parent domain: the settings page derives the cookie domain and
   stores it with the first save, after which it no longer follows a change
   of either host. Etherpad's default `SameSite: Lax` usually works.
