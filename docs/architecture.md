@@ -132,6 +132,7 @@ Primary flow (native viewer):
    - An older version of the file still names the lost pad, and opening it after the recovery is refused as a mismatch.
    - Logged once a minute for each file (`ApiErrorLog`), as a refusal is.
 7. The viewer and the embed page wait 60 s for an open, so that the server's answer normally comes first even when Etherpad hangs; `OPEN_TIMEOUT_MS` in `src/lib/pad-open-flow.js` says which calls that covers and which case it does not.
+8. The viewer shows the pad inside a small page of its own (`src/lib/pad-frame-srcdoc.js`), whose `frame-src` names the pad's origin alone, on top of the policy of Nextcloud's page. An Etherpad that redirects to another host therefore does not load in the viewer, even where Nextcloud allows that host.
 
 ### 2b) Open (trusted embed integration)
 
@@ -191,7 +192,7 @@ Primary flow (minimal blank create launcher page):
 
      `code` and `retryable` are the server's (`docs/api-reference.md`), `null` and `false` without them: `retryable` says the same create may work later, a locked folder say. A `429` works later too, without `retryable`: its `status` says so.
    The create has no client-side time limit, as it writes: a slow create is not a failed one, and the page reports nothing until the server or a proxy answers. A host that stops waiting on its own must assume the pad may still be created.
-   The inline error rendering inside the iframe is unchanged — `postMessage` is purely additive for hosts that want to act on the outcome. Target-origin is `*` because the page doesn't know the host's origin up-front; the route's `frame-ancestors` already constrains who can be the parent.
+   The inline error rendering inside the iframe is unchanged — `postMessage` is purely additive for hosts that want to act on the outcome. It reaches only Nextcloud's own origin and the trusted embed origins.
 7. On success the launcher redirects itself to the returned `embed_url`, after which the normal embed-open flow takes over.
 
 ### 3) Open (public share)

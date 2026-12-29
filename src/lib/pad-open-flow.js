@@ -102,8 +102,8 @@ export const opensAgainAfterRecovery = (error) => isUnanswered(error)
 		|| (error.status === 400 && error.retryable === true)))
 
 /**
- * A read-only view carries no pad URL by design; anything else without one
- * would reach an iframe as `undefined`.
+ * A read-only view carries no pad URL by design; anything else has to name
+ * one that padUrlFrom() takes.
  *
  * @param {any} data
  * @param {string} noUrlMessage the caller's sentence, in the reader's
@@ -118,10 +118,20 @@ export const assertOpenPayload = (data, noUrlMessage) => {
 }
 
 /**
+ * The pad's address as the browser reads it, or '' without one that may go
+ * into a frame or a link: http or https, and no credentials in it.
+ *
  * @param {any} data
  * @return {string}
  */
-export const padUrlFrom = (data) => ((data && typeof data.url === 'string') ? data.url.trim() : '')
+export const padUrlFrom = (data) => {
+	try {
+		const { href, protocol, username, password } = new URL(data.url)
+		return ['http:', 'https:'].includes(protocol) && username === '' && password === '' ? href : ''
+	} catch {
+		return ''
+	}
+}
 
 /**
  * Open a pad, bootstrapping the file first if it has none yet.
