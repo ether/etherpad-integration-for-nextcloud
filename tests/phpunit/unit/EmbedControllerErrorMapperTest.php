@@ -9,7 +9,6 @@ use OC\Security\CSRF\CsrfTokenManager;
 use OCA\EtherpadNextcloud\Controller\EmbedControllerErrorMapper;
 use OCA\EtherpadNextcloud\Exception\ControllerBadRequestException;
 use OCA\EtherpadNextcloud\Exception\NotAPadFileException;
-use OCA\EtherpadNextcloud\Exception\PadParentFolderNotWritableException;
 use OCA\EtherpadNextcloud\Exception\UnauthorizedRequestException;
 use OCA\EtherpadNextcloud\Service\AppConfigService;
 use OCA\EtherpadNextcloud\Service\EmbedResponseBuilder;
@@ -65,18 +64,6 @@ class EmbedControllerErrorMapperTest extends TestCase {
 		$this->assertSame('Cannot open selected .pad file.', $response->getParams()['error']);
 	}
 
-	public function testRunUsesEndpointSpecificNotFoundMessageWhenProvided(): void {
-		$response = $this->buildMapper()->runForTemplate(
-			static function (): never { throw new NotFoundException(); },
-			static fn ($value) => $this->fail('unreachable'),
-			errorTitle: 'Could not create pad',
-			notFoundMessage: 'Cannot find the selected parent folder.',
-		);
-
-		$this->assertSame('Cannot find the selected parent folder.', $response->getParams()['error']);
-		$this->assertSame('Could not create pad', $response->getParams()['title']);
-	}
-
 	public function testRunMapsNotAPadFile(): void {
 		$response = $this->buildMapper()->runForTemplate(
 			static function (): never { throw new NotAPadFileException('Selected file is not a .pad file.'); },
@@ -85,17 +72,6 @@ class EmbedControllerErrorMapperTest extends TestCase {
 		);
 
 		$this->assertSame('Selected file is not a .pad file.', $response->getParams()['error']);
-	}
-
-	public function testRunMapsParentFolderNotWritable(): void {
-		$response = $this->buildMapper()->runForTemplate(
-			static function (): never { throw new PadParentFolderNotWritableException(); },
-			static fn ($value) => $this->fail('unreachable'),
-			errorTitle: 'Could not create pad',
-		);
-
-		$this->assertSame('Selected parent folder is not writable.', $response->getParams()['error']);
-		$this->assertSame('Could not create pad', $response->getParams()['title']);
 	}
 
 	public function testRunLogsUnhandledExceptionAndReturnsGenericMessage(): void {

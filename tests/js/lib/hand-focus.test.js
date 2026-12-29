@@ -46,6 +46,31 @@ describe('handFocusTo', () => {
 		expect(focus.mock.calls).toEqual([[{ preventScroll: false }], [{ preventScroll: true }]])
 	})
 
+	it.each([
+		['input', '<input>'],
+		['textarea', '<textarea></textarea>'],
+		['select', '<select></select>'],
+		['editor', '<div contenteditable="true" tabindex="0"></div>'],
+	])('takes the focus from no %s', (_, html) => {
+		const field = card(html).firstElementChild
+		field.focus()
+		const scope = card('<button>Try again</button>')
+
+		handFocusTo(scope, null)
+
+		expect(document.activeElement).toBe(field)
+	})
+
+	it('takes the focus from a button elsewhere', () => {
+		const elsewhere = card('<button>Close</button>').firstElementChild
+		elsewhere.focus()
+		const scope = card('<button>Try again</button>')
+
+		handFocusTo(scope, null)
+
+		expect(document.activeElement).toBe(scope.querySelector('button'))
+	})
+
 	it('leaves the focus alone with nothing to give it to', () => {
 		handFocusTo(null, null)
 

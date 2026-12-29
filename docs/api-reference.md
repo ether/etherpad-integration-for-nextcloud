@@ -43,6 +43,7 @@ A file or folder id a route takes - `{fileId}`, `fileId`, `parentFolderId`, `tem
       - host sends `epnc:host-before-close`
       - waits briefly for `epnc:sync-flush-finished` or `epnc:sync-flush-failed`
       - only then unmounts the iframe
+      - with no pad open to write, after a failed `open-by-id` say, `epnc:sync-flush-finished` comes at once, its `result` `status: disabled`; the error page shown instead of the embed page, for a file that is gone say, carries no script and answers nothing
       - while another sync of the file runs, the reply can come up to about three seconds later; `epnc:sync-flush-finished` carries the sync's answer in `result`, which can be `status: locked` (see `POST /api/v1/pads/sync/{fileId}`)
 
 - `GET /embed/create-by-parent/{parentFolderId}`
@@ -53,7 +54,7 @@ A file or folder id a route takes - `{fileId}`, `fileId`, `parentFolderId`, `tem
   - Purpose: minimal authenticated create launcher page for trusted same-site / trusted-origin integrations.
   - Behavior:
     - requires a logged-in Nextcloud user
-    - validates that `parentFolderId` resolves to an accessible writable folder in the user's file tree
+    - does not check the folder: the create the launcher calls does (`docs/architecture.md`, the create flow)
     - renders a launcher that, embedded, calls `POST /api/v1/pads/create-by-parent` same-origin with CSRF token. Opened as a top-level page, it shows an error and creates nothing
     - injects CSRF token manually into the blank template because this layout does not receive the normal `OC.requestToken` bootstrap
     - on success redirects itself to the returned `embed_url`

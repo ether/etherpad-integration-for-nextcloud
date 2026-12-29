@@ -11,7 +11,6 @@ namespace OCA\EtherpadNextcloud\Controller;
 use OCA\EtherpadNextcloud\AppInfo\Application;
 use OCA\EtherpadNextcloud\Exception\ControllerBadRequestException;
 use OCA\EtherpadNextcloud\Exception\NotAPadFileException;
-use OCA\EtherpadNextcloud\Exception\PadParentFolderNotWritableException;
 use OCA\EtherpadNextcloud\Exception\UnauthorizedRequestException;
 use OCA\EtherpadNextcloud\Service\EmbedResponseBuilder;
 use OCA\EtherpadNextcloud\Util\SafeError;
@@ -42,13 +41,11 @@ class EmbedControllerErrorMapper {
 	 * @param callable(): mixed $action
 	 * @param callable(mixed): TemplateResponse $success
 	 * @param string $errorTitle title rendered in the noviewer template on failure
-	 * @param string|null $notFoundMessage context-specific message for `NotFoundException`; defaults to the open-pad wording
 	 */
 	public function runForTemplate(
 		callable $action,
 		callable $success,
 		string $errorTitle,
-		?string $notFoundMessage = null,
 	): TemplateResponse {
 		try {
 			return $success($action());
@@ -60,18 +57,10 @@ class EmbedControllerErrorMapper {
 				$errorTitle,
 			);
 		} catch (NotFoundException) {
-			return $this->errorTemplate(
-				$notFoundMessage ?? $this->l10n->t('Cannot open selected .pad file.'),
-				$errorTitle,
-			);
+			return $this->errorTemplate($this->l10n->t('Cannot open selected .pad file.'), $errorTitle);
 		} catch (NotAPadFileException $e) {
 			return $this->errorTemplate(
 				$e->getMessage() !== '' ? $e->getMessage() : $this->l10n->t('Selected file is not a .pad file.'),
-				$errorTitle,
-			);
-		} catch (PadParentFolderNotWritableException) {
-			return $this->errorTemplate(
-				$this->l10n->t('Selected parent folder is not writable.'),
 				$errorTitle,
 			);
 		} catch (\Throwable $e) {

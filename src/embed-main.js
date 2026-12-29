@@ -62,7 +62,6 @@ import { OPEN_TIMEOUT_MS, assertOpenPayload, contentUrlFrom, contentViewFrom, is
 	const loggedOutText = String(root.getAttribute('data-l10n-logged-out') || 'Your Nextcloud session has ended. Log in to Nextcloud again, then reload this page.').trim()
 	const staleTokenText = String(root.getAttribute('data-l10n-stale-token') || 'Reload the page and try again.').trim()
 	const reloadText = String(root.getAttribute('data-l10n-reload') || 'Reload page').trim()
-	let messageHandler = null
 
 	const requestToken = () => ocRequestToken(templateRequestToken)
 	const padSync = createPadSync({ requestToken })
@@ -81,8 +80,13 @@ import { OPEN_TIMEOUT_MS, assertOpenPayload, contentUrlFrom, contentViewFrom, is
 		}
 		return requestErrorMessage(error, unansweredText, requestFailedText)
 	}
-	// The page sits in another one, which must not scroll to it.
-	const handFocusToCard = (actionsNode, messageNode) => handFocusTo(actionsNode, messageNode, { preventScroll: true })
+	// The page sits in another one, which must not scroll to it, nor lose the
+	// focus to it once someone works there.
+	const handFocusToCard = (actionsNode, messageNode) => {
+		if (document.hasFocus()) {
+			handFocusTo(actionsNode, messageNode, { preventScroll: true })
+		}
+	}
 
 	const buildButton = (label, onClick, className = BUTTON_CLASS) => {
 		const button = document.createElement('button')
@@ -337,56 +341,50 @@ import { OPEN_TIMEOUT_MS, assertOpenPayload, contentUrlFrom, contentViewFrom, is
 		return trustedOrigins.includes(origin)
 	}
 
-	const installHostMessageHandler = () => {
-		if (messageHandler) {
+	const onHostMessage = (event) => {
+		const origin = String(event.origin || '')
+		if (!isAllowedMessageOrigin(origin)) {
 			return
 		}
-		messageHandler = (event) => {
-			const origin = String(event.origin || '')
-			if (!isAllowedMessageOrigin(origin)) {
-				return
-			}
-			const payload = event.data
-			const type = typeof payload === 'string'
-				? payload
-				: (payload && typeof payload === 'object' && typeof payload.type === 'string' ? payload.type : '')
-			if (!type) {
-				return
-			}
-			if (type === 'epnc:host-visible') {
-				padSync.start()
-				return
-			}
-			if (type === 'epnc:host-hidden') {
-				padSync.fireAndForget(true, true)
-				padSync.stop()
-				return
-			}
-			if (type === 'epnc:host-before-close' || type === 'epnc:host-sync-now') {
-				const keepalive = type !== 'epnc:host-sync-now'
-				const reason = type === 'epnc:host-before-close' ? 'before-close' : 'sync-now'
-				postHostMessage(event.source, origin, 'epnc:sync-flush-started', {
-					reason,
+		const payload = event.data
+		const type = typeof payload === 'string'
+			? payload
+			: (payload && typeof payload === 'object' && typeof payload.type === 'string' ? payload.type : '')
+		if (!type) {
+			return
+		}
+		if (type === 'epnc:host-visible') {
+			padSync.start()
+			return
+		}
+		if (type === 'epnc:host-hidden') {
+			padSync.fireAndForget(true, true)
+			padSync.stop()
+			return
+		}
+		if (type === 'epnc:host-before-close' || type === 'epnc:host-sync-now') {
+			const keepalive = type !== 'epnc:host-sync-now'
+			const reason = type === 'epnc:host-before-close' ? 'before-close' : 'sync-now'
+			postHostMessage(event.source, origin, 'epnc:sync-flush-started', {
+				reason,
+			})
+			void padSync.sync(true, keepalive)
+				.then((result) => {
+					postHostMessage(event.source, origin, 'epnc:sync-flush-finished', {
+						reason,
+						result: result && typeof result === 'object' ? result : {},
+					})
 				})
-				void padSync.sync(true, keepalive)
-					.then((result) => {
-						postHostMessage(event.source, origin, 'epnc:sync-flush-finished', {
-							reason,
-							result: result && typeof result === 'object' ? result : {},
-						})
+				.catch((error) => {
+					postHostMessage(event.source, origin, 'epnc:sync-flush-failed', {
+						reason,
+						message: error instanceof Error ? error.message : 'Sync failed.',
 					})
-					.catch((error) => {
-						postHostMessage(event.source, origin, 'epnc:sync-flush-failed', {
-							reason,
-							message: error instanceof Error ? error.message : 'Sync failed.',
-						})
-					})
-				if (keepalive) {
-					padSync.stop()
-				}
+				})
+			if (keepalive) {
+				padSync.stop()
 			}
 		}
-		window.addEventListener('message', messageHandler)
 	}
 
 	const openPad = async () => {
@@ -576,7 +574,6 @@ import { OPEN_TIMEOUT_MS, assertOpenPayload, contentUrlFrom, contentViewFrom, is
 			const { syncUrl, intervalMs } = syncSettingsFrom(data)
 			padSync.configure({ syncUrl, intervalMs })
 			padSync.installLifecycleHandlers()
-			installHostMessageHandler()
 			// A read-only open comes without a sync URL: a sync writes the
 			// pad back into the .pad file.
 			if (syncUrl !== '') {
@@ -613,5 +610,7 @@ import { OPEN_TIMEOUT_MS, assertOpenPayload, contentUrlFrom, contentViewFrom, is
 		}
 	}
 
+	// From the start: a host that closes waits for the answer, pad or no pad.
+	window.addEventListener('message', onHostMessage)
 	void run()
 })()

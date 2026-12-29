@@ -22,13 +22,14 @@ const STALE_TOKEN = 'Seite neu laden.'
 const RELOAD = 'Neu laden'
 
 // A successful open starts an interval and registers document and window
-// listeners that nothing here can stop again. No test asserts on syncing.
+// listeners that nothing here can stop again. `sync` answers as the real one
+// does with no pad to write.
 vi.mock('../../src/lib/pad-sync.js', () => ({
 	createPadSync: () => ({
 		configure: vi.fn(),
 		start: vi.fn(),
 		stop: vi.fn(),
-		sync: vi.fn(async () => ({ status: 'ok' })),
+		sync: vi.fn(async () => ({ status: 'disabled' })),
 		fireAndForget: vi.fn(),
 		installLifecycleHandlers: vi.fn(),
 		removeLifecycleHandlers: vi.fn(),
@@ -747,6 +748,22 @@ describe('embed-main', () => {
 		}
 	})
 
+	it('leaves the focus with the page around it once someone works there', async () => {
+		fetch.mockResolvedValue(errorResponse(LOCKED, 503))
+		await importEmbed()
+		await flushAsyncWork()
+		const hasFocus = vi.spyOn(document, 'hasFocus').mockReturnValue(false)
+		try {
+			errorActions().querySelector('button').click()
+			await flushAsyncWork()
+
+			expect(errorMessage()).toBe(LOCKED.message)
+			expect(document.activeElement).toBe(document.body)
+		} finally {
+			hasFocus.mockRestore()
+		}
+	})
+
 	it('hands the focus on when the open after a recovery fails', async () => {
 		fetch
 			.mockResolvedValueOnce(errorResponse(MISSING_BINDING))
@@ -1026,5 +1043,38 @@ describe('embed-main', () => {
 
 		expect(fetch).toHaveBeenCalledTimes(2)
 		expect(errorMessage()).toBe(INCOMPLETE_CONFIG)
+	})
+
+	describe('a host that is about to close the page', () => {
+		const HOST = 'https://host.example'
+
+		/** Sends it to this page alone: the pages of earlier tests still listen. */
+		const hostCloses = async (origin) => {
+			const listen = vi.spyOn(window, 'addEventListener')
+			await importEmbed()
+			await flushAsyncWork()
+			const [, onMessage] = listen.mock.calls.find(([type]) => type === 'message')
+			listen.mockRestore()
+			const source = { postMessage: vi.fn() }
+			onMessage({ origin, source, data: { type: 'epnc:host-before-close' } })
+			await flushAsyncWork()
+			return source.postMessage.mock.calls
+		}
+
+		it.each([
+			['a failed open', () => Promise.resolve(errorResponse(LOCKED, 503))],
+			['an open still running', () => new Promise(() => {})],
+		])('is answered with %s', async (_, open) => {
+			fetch.mockImplementationOnce(open)
+
+			expect(await hostCloses(HOST)).toEqual([
+				[{ type: 'epnc:sync-flush-started', fileId: 42, reason: 'before-close' }, HOST],
+				[{ type: 'epnc:sync-flush-finished', fileId: 42, reason: 'before-close', result: { status: 'disabled' } }, HOST],
+			])
+		})
+
+		it('gets no answer from an origin that is not trusted', async () => {
+			expect(await hostCloses('https://other.example')).toEqual([])
+		})
 	})
 })
