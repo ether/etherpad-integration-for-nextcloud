@@ -102,17 +102,18 @@ const TRANSIENT_FAILURES = new Set([
 ])
 
 /**
- * How long a request of this app's ran before the client gave up on it:
- * src/lib/fetch-helpers.js aborts after ten seconds, which Chrome reports
- * like any page that leaves, `net::ERR_ABORTED`. Some slack below that.
+ * From how long on an aborted request of this app's is reported: a hang
+ * this long is worth a report, whoever ended it. Chrome says
+ * `net::ERR_ABORTED` whether the page left or the client gave up. Just
+ * below the ten seconds src/lib/fetch-helpers.js waits by default.
  */
-export const CLIENT_TIMEOUT_MS = 9_500
+export const REPORT_ABORT_AFTER_MS = 9_500
 
 /**
  * A request that failed outright is this app's when it went to one of its
  * routes and failed for another reason than a dropped connection, or was
- * aborted after hanging for as long as the client waits. An abort sooner
- * is a page leaving, and that is nobody's error.
+ * aborted after hanging for `REPORT_ABORT_AFTER_MS`. An abort sooner is a
+ * page leaving, and that is nobody's error.
  *
  * @param {string} failure Chrome's error text
  * @param {string} url
@@ -122,7 +123,7 @@ export const requestFailureIsOurs = (failure, url, elapsedMs) => {
 	if (!OURS.test(url) || TRANSIENT_FAILURES.has(failure)) {
 		return false
 	}
-	return failure !== 'net::ERR_ABORTED' || elapsedMs >= CLIENT_TIMEOUT_MS
+	return failure !== 'net::ERR_ABORTED' || elapsedMs >= REPORT_ABORT_AFTER_MS
 }
 
 /**

@@ -16,6 +16,22 @@ const MAX_TIMER_MS = 2147483647
 const DEFAULT_INTERVAL_MS = 120000
 
 /**
+ * How long a client waits for an open, so that the server's answer
+ * normally comes first even when Etherpad hangs. The Etherpad calls of a
+ * protected open take longest, up to 54 s together: two questions of 3 s
+ * whether the pad is lost (`ManagedPadLifecycle::PROBE_TIMEOUT_SECONDS`),
+ * three calls of 15 s for the author, their sessions and a new session
+ * (`EtherpadClient::REQUEST_TIMEOUT_SECONDS`), and 3 s for `/health`. Not
+ * covered: an author Etherpad no longer knows, for whom the three calls
+ * are made again.
+ *
+ * A limit, though an open writes a session: a connection that is gone has
+ * to end in "Try again", and opening again is safe, though it may leave a
+ * spare session.
+ */
+export const OPEN_TIMEOUT_MS = 60000
+
+/**
  * The code, not the message: the wording is translated and reworded.
  *
  * @param {unknown} error

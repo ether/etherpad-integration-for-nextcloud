@@ -7,7 +7,7 @@ import { createPadSync } from './lib/pad-sync.js'
 import { fetchJsonWithTimeout as fetchJson, isLoggedOut, isPreconditionFailed, isThrottled, needsNewPage, requestErrorMessage } from './lib/fetch-helpers.js'
 import { handFocusTo } from './lib/hand-focus.js'
 import { loadPadContent } from './lib/pad-content.js'
-import { assertOpenPayload, contentUrlFrom, contentViewFrom, isMissingBindingError, isPadMissingError, isRetryableOpenError, openWithFrontmatterRecovery, opensAgainAfterRecovery, padUrlFrom, syncSettingsFrom } from './lib/pad-open-flow.js'
+import { OPEN_TIMEOUT_MS, assertOpenPayload, contentUrlFrom, contentViewFrom, isMissingBindingError, isPadMissingError, isRetryableOpenError, openWithFrontmatterRecovery, opensAgainAfterRecovery, padUrlFrom, syncSettingsFrom } from './lib/pad-open-flow.js'
 
 (function () {
 	const IFRAME_REVEAL_DELAY_MS = 100
@@ -399,7 +399,7 @@ import { assertOpenPayload, contentUrlFrom, contentViewFrom, isMissingBindingErr
 				requesttoken: requestToken(),
 			},
 			body: body.toString(),
-		}, { fallbackMessage: requestFailedText })
+		}, { timeoutMs: OPEN_TIMEOUT_MS, fallbackMessage: requestFailedText })
 		return assertOpenPayload(data, contentNoUrlText)
 	}
 

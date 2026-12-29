@@ -12,7 +12,7 @@ import { handFocusTo } from './lib/hand-focus.js'
 import { ocGenerateUrl, ocRequestToken, t } from './lib/oc-compat.js'
 import { createPadSync } from './lib/pad-sync.js'
 import { loadPadContent } from './lib/pad-content.js'
-import { assertOpenPayload, contentUrlFrom, contentViewFrom, isMissingBindingError, isPadMissingError, isRetryableOpenError, openWithFrontmatterRecovery, opensAgainAfterRecovery, padUrlFrom, syncSettingsFrom } from './lib/pad-open-flow.js'
+import { OPEN_TIMEOUT_MS, assertOpenPayload, contentUrlFrom, contentViewFrom, isMissingBindingError, isPadMissingError, isRetryableOpenError, openWithFrontmatterRecovery, opensAgainAfterRecovery, padUrlFrom, syncSettingsFrom } from './lib/pad-open-flow.js'
 import { buildPadFrameSrcdoc } from './lib/pad-frame-srcdoc.js'
 import { isPadName, parsePadPathFromDavHref, parsePublicShareTokenFromLocation } from './lib/urls.js'
 
@@ -137,7 +137,7 @@ const component = {
 	},
 	methods: {
 		async fetchOpenPayload(url, init = {}) {
-			const data = await fetchJsonWithTimeout(url, Object.assign({ method: 'GET' }, init), { fallbackMessage: requestFailedText() })
+			const data = await fetchJsonWithTimeout(url, Object.assign({ method: 'GET' }, init), { timeoutMs: OPEN_TIMEOUT_MS, fallbackMessage: requestFailedText() })
 			return assertOpenPayload(data, t(APP_ID, 'The server did not say where to load this pad from.'))
 		},
 		async initializeMissingFrontmatter() {

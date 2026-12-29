@@ -117,8 +117,9 @@ export const test = base.extend<{ browserNoise: BrowserNoise }>({
 				const failure = request.failure()?.errorText ?? 'failed'
 				const elapsedMs = Date.now() - (started.get(request) ?? Date.now())
 				const ours = requestFailureIsOurs(failure, request.url(), elapsedMs)
-				// Leaving a page cancels what it still had in flight; only an
-				// abort of this app's after the client's timeout is worth a word.
+				// Leaving a page cancels what it still had in flight; only a
+				// request of this app's that hung for REPORT_ABORT_AFTER_MS
+				// before it was aborted is worth a word.
 				if (failure !== 'net::ERR_ABORTED' || ours) {
 					seen.push({ kind: 'requestfailed', text: `${failure} after ${Math.round(elapsedMs / 100) / 10} s: ${request.method()} ${request.url()}`, where: '', ours })
 				}
