@@ -708,7 +708,7 @@ describe('viewer component — resolveOpenUrl', () => {
 		expect(captured.aborted).toBe(true)
 	})
 
-	it('gives up on an open that never answers', async () => {
+	it('gives up on an open that never answers, later than the server may take', async () => {
 		vi.useFakeTimers()
 		try {
 			stubFetch((url, init) => new Promise((resolve, reject) => {
@@ -717,7 +717,9 @@ describe('viewer component — resolveOpenUrl', () => {
 			const vm = makeInstance({ fileid: 42, fileInfo: { path: '/x.pad' } })
 
 			const pending = vm.resolveOpenUrl()
-			await vi.advanceTimersByTimeAsync(11_000)
+			await vi.advanceTimersByTimeAsync(55_000)
+			expect(vm.isLoading).toBe(true)
+			await vi.advanceTimersByTimeAsync(6_000)
 			await pending
 
 			// In its own words rather than the client's English, and worth

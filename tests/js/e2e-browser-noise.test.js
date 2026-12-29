@@ -7,8 +7,8 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, it, expect } from 'vitest'
 import {
-	CLIENT_TIMEOUT_MS,
 	KNOWN_ELSEWHERE,
+	REPORT_ABORT_AFTER_MS,
 	consoleIsOurs,
 	errorIsOurs,
 	matching,
@@ -188,9 +188,9 @@ describe('what is this app\'s', () => {
 		expect(requestFailureIsOurs('net::ERR_NETWORK_CHANGED', route, 50)).toBe(false)
 		expect(requestFailureIsOurs('net::ERR_CONNECTION_RESET', route, 50)).toBe(false)
 		expect(requestFailureIsOurs('net::ERR_EMPTY_RESPONSE', 'https://nc.pad.test/public.php/dav/files/x/', 50)).toBe(false)
-		// Aborted as a page left, or because the client stopped waiting.
+		// Aborted as a page left, or after hanging too long.
 		expect(requestFailureIsOurs('net::ERR_ABORTED', route, 300)).toBe(false)
-		expect(requestFailureIsOurs('net::ERR_ABORTED', route, CLIENT_TIMEOUT_MS + 100)).toBe(true)
+		expect(requestFailureIsOurs('net::ERR_ABORTED', route, REPORT_ABORT_AFTER_MS + 100)).toBe(true)
 	})
 })
 

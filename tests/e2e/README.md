@@ -144,8 +144,9 @@ leave one of these behind.
   that logged it or the stack it logs, an exception by its stack, not by
   the words in them. Not the app's error: a request that met a dropped
   connection, a `502`/`503`/`504` that says `retryable` or is not the
-  app's JSON (the client is built for both), a request aborted before the
-  client's ten seconds were up.
+  app's JSON (the client is built for both), a request aborted within 9.5
+  seconds. One that hung longer is reported, even if the client would have
+  waited on.
 - Everything else fails nothing. Nextcloud and its other apps log errors
   of their own on most pages; they are not this app's to fix, and would
   turn runs red with every release.

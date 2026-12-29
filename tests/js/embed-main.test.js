@@ -87,7 +87,7 @@ const iframe = () => document.querySelector('[data-epnc-embed-iframe]')
 
 const PAD = { url: 'https://pad.example.test/p/abc' }
 
-/** A write that answers only when told to, and fails on an abort as fetch does. */
+/** A request that answers only when told to, and fails on an abort as fetch does. */
 const slowWrite = (answer) => {
 	const write = { settle: null }
 	write.fetch = (url, init) => new Promise((resolve, reject) => {
@@ -580,11 +580,31 @@ describe('embed-main', () => {
 			await importEmbed()
 			await flushAsyncWork()
 			await start()
+			const sent = fetch.mock.calls.length
 			await vi.advanceTimersByTimeAsync(60_000)
+			// Cut short, a recovery is answered by opening again.
+			expect(fetch).toHaveBeenCalledTimes(sent)
 			write.settle()
 			await flushAsyncWork()
 
 			expect(iframe().src).toContain(PAD.url)
+		} finally {
+			vi.useRealTimers()
+		}
+	})
+
+	it('gives up on an open that never answers, later than the server may take', async () => {
+		vi.useFakeTimers()
+		try {
+			fetch.mockImplementationOnce(slowWrite(PAD).fetch)
+
+			await importEmbed()
+			await vi.advanceTimersByTimeAsync(55_000)
+			expect(isHidden('[data-epnc-embed-error]')).toBe(true)
+			await vi.advanceTimersByTimeAsync(6_000)
+
+			expect(errorMessage()).toBe(UNANSWERED_TEXT)
+			expect(errorActions().querySelectorAll('button')).toHaveLength(1)
 		} finally {
 			vi.useRealTimers()
 		}
