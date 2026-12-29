@@ -141,7 +141,7 @@ class EtherpadHealthCheckService {
 				$this->l10n->t('API key accepted'),
 				field: 'etherpad_api_key',
 			),
-			$this->baseUrlCheck->check($settings->etherpadHost),
+			$this->withSameOriginNote($this->baseUrlCheck->check($settings->etherpadHost), $settings->etherpadHost, $nextcloudUrl),
 			$this->sessionCookieCheck($settings, $cookieDomain, $nextcloudUrl, $savedRelease),
 			...$this->externalPadsCheck($settings),
 		];
@@ -156,6 +156,33 @@ class EtherpadHealthCheckService {
 			$savedRelease,
 			$cookieDomain,
 			$checks,
+		);
+	}
+
+	/**
+	 * Warns when Etherpad has Nextcloud's own origin, where a script in
+	 * Etherpad has the access of the user logged in to Nextcloud. Added to
+	 * the base URL's line, as the settings page shows one line per field.
+	 */
+	private function withSameOriginNote(HealthCheckItem $item, string $etherpadUrl, string $nextcloudUrl): HealthCheckItem {
+		$origin = $this->etherpadClient->normalizeOrigin($etherpadUrl);
+		if ($origin !== $this->etherpadClient->normalizeOrigin($nextcloudUrl)) {
+			return $item;
+		}
+		$note = $this->fill(
+			// TRANSLATORS: {origin} is the address both share, such as
+			// https://cloud.example.org. A shared parent domain is, for
+			// example, example.org for cloud.example.org and
+			// pad.example.org.
+			$this->l10n->t('Nextcloud and Etherpad both run on {origin}, so a malicious script in Etherpad could act as the logged-in Nextcloud user. Give Etherpad its own hostname under a shared parent domain.'),
+			['origin' => $origin],
+		);
+		return new HealthCheckItem(
+			$item->id,
+			HealthCheckItem::STATUS_WARNING,
+			$item->label,
+			($item->status === HealthCheckItem::STATUS_OK ? $item->label . '.' : $item->detail) . ' ' . $note,
+			$item->field,
 		);
 	}
 

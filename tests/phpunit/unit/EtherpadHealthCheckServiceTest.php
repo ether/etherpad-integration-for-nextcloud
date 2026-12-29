@@ -120,6 +120,24 @@ class EtherpadHealthCheckServiceTest extends TestCase {
 		$this->assertArrayNotHasKey('external_pads', $lines($this->settings(externalPadAllowlist: 'pads.example.org')));
 	}
 
+	public function testTheBaseUrlLineWarnsWhenEtherpadHasNextcloudsOrigin(): void {
+		$line = fn (string $etherpadHost, string $baseUrlWarning = ''): HealthCheckItem => array_column(
+			$this->buildService($this->createMock(EtherpadClient::class), $this->bindingCounts(), 'https://cloud.example.test/nextcloud', baseUrlWarning: $baseUrlWarning)
+				->check($this->settings($etherpadHost))->checks,
+			null,
+			'id',
+		)['base_url'];
+		$note = 'Nextcloud and Etherpad both run on https://cloud.example.test, so a malicious script in Etherpad could act as the logged-in Nextcloud user. Give Etherpad its own hostname under a shared parent domain.';
+
+		$reachable = $line('https://cloud.example.test/etherpad');
+		$this->assertSame(HealthCheckItem::STATUS_WARNING, $reachable->status);
+		$this->assertSame('etherpad_host', $reachable->field);
+		$this->assertSame('Etherpad base URL reachable. ' . $note, $reachable->detail);
+		$this->assertSame('It answered with HTTP 404. ' . $note, $line('https://cloud.example.test/etherpad', 'It answered with HTTP 404.')->detail);
+
+		$this->assertSame(HealthCheckItem::STATUS_OK, $line('https://cloud.example.test:8443/etherpad')->status);
+	}
+
 	/**
 	 * With no API URL of its own, the base URL is called, named and in use.
 	 * An empty host would reach the client, which takes the saved API host
@@ -156,6 +174,7 @@ class EtherpadHealthCheckServiceTest extends TestCase {
 		string $sameSiteSetting = 'lax',
 		string $unrecognisedSameSite = '',
 		string $nextcloudSameSite = '',
+		string $baseUrlWarning = '',
 	): EtherpadHealthCheckService {
 		$urlGenerator = $this->createMock(IURLGenerator::class);
 		$urlGenerator->method('getBaseUrl')->willReturn($nextcloudUrl);
@@ -163,6 +182,9 @@ class EtherpadHealthCheckServiceTest extends TestCase {
 		// submitted one, because a form being typed says nothing about what
 		// pads are doing right now. '' before the first save.
 		$etherpad->method('configuredApiHost')->willReturn($configuredApiHost);
+		$etherpad->method('normalizeOrigin')->willReturnCallback(
+			static fn (string $url): string => preg_replace('~^(https?://[^/]+).*$~', '$1', $url) ?? '',
+		);
 		// What the open path is doing, which is the thing this line reports.
 		// It answers from a cache, so it can disagree with the server.
 		$releasePolicy = $this->createMock(\OCA\EtherpadNextcloud\Service\EtherpadReleasePolicy::class);
@@ -193,7 +215,7 @@ class EtherpadHealthCheckServiceTest extends TestCase {
 			$bindings,
 			$this->buildL10n(),
 			new CookieDomainPolicy(),
-			$this->baseUrlCheck(),
+			$this->baseUrlCheck($baseUrlWarning),
 			$urlGenerator,
 			$releasePolicy,
 			$padSessions,
@@ -825,9 +847,11 @@ class EtherpadHealthCheckServiceTest extends TestCase {
 	 * The base URL row does real I/O, so every case here stubs it. Its own
 	 * behaviour is covered in BaseUrlReachabilityCheckTest.
 	 */
-	private function baseUrlCheck(string $status = HealthCheckItem::STATUS_OK): BaseUrlReachabilityCheck {
+	private function baseUrlCheck(string $warning = ''): BaseUrlReachabilityCheck {
 		$check = $this->createMock(BaseUrlReachabilityCheck::class);
-		$check->method('check')->willReturn(new HealthCheckItem('base_url', $status, 'Etherpad base URL reachable'));
+		$check->method('check')->willReturnCallback(static fn (string $baseUrl): HealthCheckItem => $warning === ''
+			? new HealthCheckItem('base_url', HealthCheckItem::STATUS_OK, 'Etherpad base URL reachable', $baseUrl, 'etherpad_host')
+			: new HealthCheckItem('base_url', HealthCheckItem::STATUS_WARNING, 'Etherpad base URL reachable', $warning, 'etherpad_host'));
 		return $check;
 	}
 
