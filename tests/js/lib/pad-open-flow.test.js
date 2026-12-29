@@ -205,8 +205,24 @@ describe('syncSettingsFrom', () => {
 describe('padUrlFrom', () => {
 	it('hands back the value it validated, not the one it was sent', () => {
 		expect(padUrlFrom({ url: '  https://pad.example/p/x  ' })).toBe('https://pad.example/p/x')
+		// As it stands, a frame on an https page would take this for a path.
+		expect(padUrlFrom({ url: 'https:/pad.example/p/x' })).toBe('https://pad.example/p/x')
 		expect(padUrlFrom({})).toBe('')
 		expect(padUrlFrom(null)).toBe('')
+	})
+
+	it('takes http too, for an Etherpad set up through occ', () => {
+		expect(padUrlFrom({ url: 'http://localhost:9001/p/x' })).toBe('http://localhost:9001/p/x')
+	})
+
+	it.each([
+		['a script', 'javascript:alert(1)'],
+		['a page of its own', 'data:text/html,<script>alert(1)</script>'],
+		['a path alone', '/p/x'],
+		['a user name', 'https://user@pad.example/p/x'],
+		['a password', 'https://:pass@pad.example/p/x'],
+	])('takes no address with %s', (_, url) => {
+		expect(padUrlFrom({ url })).toBe('')
 	})
 })
 

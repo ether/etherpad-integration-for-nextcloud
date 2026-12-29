@@ -128,8 +128,9 @@ afterEach(() => {
 
 describe('embed-main', () => {
 	it('renders the iframe with the returned pad URL on a clean open', async () => {
+		// One slash: the frame gets the address as checked, not as sent.
 		fetch.mockResolvedValueOnce(jsonResponse({
-			url: 'https://pad.example.test/p/abc',
+			url: 'https:/pad.example.test/p/abc',
 			sync_url: '/api/sync/42',
 			sync_interval_seconds: 60,
 		}))
@@ -139,7 +140,8 @@ describe('embed-main', () => {
 
 		expect(fetch).toHaveBeenCalledOnce()
 		expect(fetch.mock.calls[0][0]).toBe('/api/open-by-id')
-		expect(iframe().src).toContain('https://pad.example.test/p/abc')
+		// Not `src`, which hands back a corrected address either way.
+		expect(iframe().getAttribute('src')).toBe('https://pad.example.test/p/abc')
 		// Error and recovery panels stay hidden.
 		expect(isHidden('[data-epnc-embed-error]')).toBe(true)
 		expect(isHidden('[data-epnc-embed-recovery]')).toBe(true)
@@ -856,13 +858,17 @@ describe('embed-main', () => {
 		expect(errorMessage()).toBe(INCOMPLETE_CONFIG)
 	})
 
-	it('says the server named no place for the pad when the open answers without one', async () => {
-		fetch.mockResolvedValueOnce(jsonResponse({ sync_url: '' }))
+	it.each([
+		['without one', {}],
+		['with one that is no web address', { url: 'javascript:alert(1)' }],
+	])('says the server named no place for the pad when the open answers %s', async (_, place) => {
+		fetch.mockResolvedValueOnce(jsonResponse({ sync_url: '', ...place }))
 
 		await importEmbed()
 		await flushAsyncWork()
 
 		expect(errorMessage()).toBe(NO_URL)
+		expect(iframe().getAttribute('src')).toBeNull()
 	})
 
 	/** A proxy's page: no sentence of this app's. */

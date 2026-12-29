@@ -155,10 +155,21 @@ describe('embed-create-main', () => {
 			pad_id: 'g.abc$mypad',
 			access_mode: 'protected',
 		})
-		expect(targetOrigin).toBe('*')
+		expect(targetOrigin).toBe('http://localhost')
 
 		// And the iframe redirects to the embed open URL.
 		expect(locationReplaceSpy).toHaveBeenCalledWith('http://localhost/embed/by-id/777')
+	})
+
+	it('addresses its own origin and each trusted one, once, and skips an entry the browser cannot read', async () => {
+		document.getElementById('etherpad-nextcloud-embed-create')
+			.setAttribute('data-trusted-origins', 'https://192.168.1.999 http://localhost https://[0:0:0:0:0:0:0:1] https://[::1]')
+
+		await importEmbedCreate('')
+		await flushAsyncWork()
+
+		expect(parentPostSpy.mock.calls.map(([, target]) => target))
+			.toEqual(['http://localhost', 'https://[::1]'])
 	})
 
 	/** The other mode reaches the server too, not only the default one. */

@@ -141,7 +141,7 @@ class EtherpadHealthCheckService {
 				$this->l10n->t('API key accepted'),
 				field: 'etherpad_api_key',
 			),
-			$this->baseUrlCheck->check($settings->etherpadHost),
+			$this->withSameOriginNote($this->baseUrlCheck->check($settings->etherpadHost), $settings->etherpadHost, $nextcloudUrl),
 			$this->sessionCookieCheck($settings, $cookieDomain, $nextcloudUrl, $savedRelease),
 			...$this->externalPadsCheck($settings),
 		];
@@ -156,6 +156,25 @@ class EtherpadHealthCheckService {
 			$savedRelease,
 			$cookieDomain,
 			$checks,
+		);
+	}
+
+	/**
+	 * Adds the same-origin warning to the base URL's line, as the settings
+	 * page shows one line per field. A passing line's detail is only the
+	 * URL, so its label goes in front instead.
+	 */
+	private function withSameOriginNote(HealthCheckItem $item, string $etherpadUrl, string $nextcloudUrl): HealthCheckItem {
+		if ($this->etherpadClient->normalizeOrigin($etherpadUrl) !== $this->etherpadClient->normalizeOrigin($nextcloudUrl)) {
+			return $item;
+		}
+		return new HealthCheckItem(
+			$item->id,
+			HealthCheckItem::STATUS_WARNING,
+			$item->label,
+			($item->status === HealthCheckItem::STATUS_OK ? $item->label . '.' : $item->detail) . ' '
+				. $this->l10n->t('The Etherpad base URL has the same host and port as Nextcloud, so a malicious script in Etherpad could act as the logged-in Nextcloud user. Give Etherpad its own hostname under a shared parent domain.'),
+			$item->field,
 		);
 	}
 
@@ -175,9 +194,9 @@ class EtherpadHealthCheckService {
 			'external_pads',
 			HealthCheckItem::STATUS_WARNING,
 			$this->l10n->t('All public HTTPS hosts trusted for external pads'),
-			// TRANSLATORS: A line of the connection test, at the allowlist of
-			// external pads, worded as the field and its hint are. External
-			// pads are pads on Etherpad servers other than this Nextcloud's own.
+			// TRANSLATORS: A line of the connection test, worded as the
+			// allowlist's field and its hint are. External pads are pads on
+			// Etherpad servers other than this Nextcloud's own.
 			$this->l10n->t('The external Etherpad host allowlist is empty, so all public HTTPS hosts are trusted. Add trusted Etherpad hostnames or HTTPS origins.'),
 			field: 'external_pad_allowlist',
 		)];

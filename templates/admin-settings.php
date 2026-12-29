@@ -125,6 +125,9 @@
 		</div>
 		<p class="settings-hint ep-field-hint"><?php p((string)$_['l10n']['section_connection_hint']); ?></p>
 		<p id="etherpad-nextcloud-connection-status" class="ep-status" aria-live="polite"></p>
+		<?php // Here, not at its field: the allowlist is further down the page,
+		// where a warning is easily missed after a click on this button. ?>
+		<p class="ep-check-result" data-check-result="external_pad_allowlist" role="status"></p>
 
 		<h3 class="ep-section-heading"><?php p((string)$_['l10n']['section_pad_types']); ?></h3>
 
@@ -222,7 +225,6 @@
 				rows="5"
 				placeholder="pad.example.org&#10;etherpad.example.net"><?php p((string)$_['external_pad_allowlist']); ?></textarea>
 			<span class="ep-field-error" data-field-error="external_pad_allowlist" aria-live="polite"></span>
-			<span class="ep-check-result" data-check-result="external_pad_allowlist" role="status"></span>
 		</p>
 		<p id="external-pad-allowlist-hint" class="settings-hint ep-field-hint"><?php p((string)$_['l10n']['external_allowlist_hint']); ?></p>
 

@@ -676,7 +676,8 @@ describe('viewer component — resolveOpenUrl', () => {
 
 		expect(signals[0].aborted).toBe(true)
 		expect(signals[1].aborted).toBe(false)
-		expect(vm.iframeSrc).toBe('https://current')
+		// With the slash: the address as it was checked, not as it was sent.
+		expect(vm.iframeSrc).toBe('https://current/')
 		expect(vm.loadError).toBe('')
 		expect(vm.isLoading).toBe(false)
 	})

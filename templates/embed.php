@@ -57,5 +57,5 @@
 		<p class="epnc-embed__recovery-body" data-epnc-embed-recovery-body></p>
 		<div class="epnc-embed__recovery-actions" data-epnc-embed-recovery-actions></div>
 	</div>
-	<iframe class="epnc-embed__iframe" data-epnc-embed-iframe title="Etherpad" hidden></iframe>
+	<iframe class="epnc-embed__iframe" data-epnc-embed-iframe title="Etherpad" referrerpolicy="no-referrer" hidden></iframe>
 </div>

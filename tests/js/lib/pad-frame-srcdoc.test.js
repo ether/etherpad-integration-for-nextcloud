@@ -10,13 +10,7 @@ describe('pad frame srcdoc builder', () => {
 	it('embeds a normal Etherpad URL', () => {
 		const srcdoc = buildPadFrameSrcdoc('https://pad.example.test/p/demo')
 
-		expect(srcdoc).toContain('<iframe src="https://pad.example.test/p/demo" title="Etherpad"></iframe>')
-	})
-
-	it('allows http URLs for local or explicitly configured non-TLS pads', () => {
-		const srcdoc = buildPadFrameSrcdoc('http://localhost:9001/p/demo')
-
-		expect(srcdoc).toContain('src="http://localhost:9001/p/demo"')
+		expect(srcdoc).toContain('<iframe src="https://pad.example.test/p/demo" title="Etherpad" referrerpolicy="no-referrer"></iframe>')
 	})
 
 	it('escapes ampersands in query strings', () => {
@@ -38,25 +32,16 @@ describe('pad frame srcdoc builder', () => {
 		expect(srcdoc).not.toContain('<script>alert(1)</script>')
 	})
 
-	it('handles empty and nullish URLs as an empty iframe src', () => {
-		expect(buildPadFrameSrcdoc('')).toContain('src=""')
-		expect(buildPadFrameSrcdoc(null)).toContain('src=""')
-		expect(buildPadFrameSrcdoc(undefined)).toContain('src=""')
-	})
-
-	it('drops unsafe iframe URL schemes', () => {
-		expect(buildPadFrameSrcdoc('javascript:alert(1)')).toContain('src=""')
-		expect(buildPadFrameSrcdoc('data:text/html,<script>alert(1)</script>')).toContain('src=""')
-	})
-
-	it('drops URLs with embedded credentials', () => {
-		expect(buildPadFrameSrcdoc('https://user:pass@pad.example.test/p/demo')).toContain('src=""')
-	})
-
-	it('adds a restrictive CSP for the wrapper document', () => {
-		const srcdoc = buildPadFrameSrcdoc('https://pad.example.test/p/demo')
+	it('lets the wrapper frame the pad\'s origin alone', () => {
+		const srcdoc = buildPadFrameSrcdoc('https://pad.example.test:9001/sub/p/demo?foo=1')
 
 		expect(srcdoc).toContain('http-equiv="Content-Security-Policy"')
-		expect(srcdoc).toContain("default-src 'none'; frame-src http: https:; style-src 'unsafe-inline'")
+		expect(srcdoc).toContain("default-src 'none'; frame-src https://pad.example.test:9001; style-src 'unsafe-inline'")
+	})
+
+	it('adds \'self\' for a pad on Nextcloud\'s own origin', () => {
+		const { origin } = window.location
+
+		expect(buildPadFrameSrcdoc(`${origin}/etherpad/p/demo`)).toContain(`frame-src ${origin} 'self';`)
 	})
 })

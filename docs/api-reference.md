@@ -369,7 +369,8 @@ solely by the separate external-pad policy, not by these two settings.
       admin-supplied address probe the server's own network. Redirects are not
       followed and the body is not buffered, since neither is needed for a
       status code. The protection is Nextcloud's, so
-      `allow_local_remote_servers=true` disables it instance-wide.
+      `allow_local_remote_servers=true` disables it instance-wide. Whatever
+      the GET finds, the line warns while Etherpad has Nextcloud's own origin.
 
       `session_cookie` reaches out as well: it reads Etherpad's `/health` for
       the release the cookie decision depends on. It does not when the line
@@ -558,7 +559,7 @@ solely by the separate external-pad policy, not by these two settings.
   - if open fails with missing frontmatter, calls `POST /api/v1/pads/initialize-by-id/{fileId}` and retries once.
   - if open fails with `code=missing_binding` or `pad_missing`, renders the same recovery flow as the inline viewer.
   - offers "Try again" on its error panel where the open may work later, as the viewer does.
-  - sets the returned `response.url` directly on the internal iframe.
+  - loads the returned `url` in the internal iframe, once `padUrlFrom()` has taken it.
   - uses the returned `sync_url` / `sync_interval_seconds` to trigger the same snapshot sync contract as the native viewer.
   - listens for trusted parent-frame `postMessage` events:
     - `epnc:host-visible`
@@ -602,7 +603,7 @@ Registered in `lib/AppInfo/Application.php`.
 
 ## App Config Keys
 
-- `etherpad_host`
+- `etherpad_host` — where browsers reach Etherpad. Not an IPv6 address: Chromium and Firefox ignore one in `frame-src`, so pads do not load, except in the viewer in Chromium where Nextcloud has the same origin.
 - `etherpad_api_host` (optional) — where the server calls Etherpad's API, an internal address say; empty, `etherpad_host` is used.
   - A save of the settings form stores an address that normalizes to `etherpad_host` empty, so the API follows a later change of `etherpad_host`. A server that cannot reach Etherpad at the base URL needs its own address here; the connection test tries it before a save.
   - Older versions stored an empty field as a copy of `etherpad_host`. While the two match, the form shows the field empty and the next save clears it. A copy of a base URL that has moved since, through `occ` or the form, reads as an address of its own and is kept: check the field after an upgrade.
@@ -626,4 +627,4 @@ Registered in `lib/AppInfo/Application.php`.
     - `/embed/by-id/{fileId}`
     - `/embed/create-by-parent/{parentFolderId}`
   - when empty, no external embedding origin is added beyond `'self'`
-  - saving takes an origin only with a host name, an IPv4 address, or an IPv6 address in brackets; no wildcard, no dot at the end, a port only as a plain number, and a host that ends in a number only as a whole IPv4 address, not `192.168.1`. Chromium ignores an IPv6 address in `frame-ancestors`, whose syntax has no place for one. A stored entry that is none of these, such as one set through `occ`, stays in `frame-ancestors` while its host holds only visible ASCII characters and no colon outside brackets, and the form's next save or connection test refuses it by name
+  - saving takes an origin only with a host name, an IPv4 address, or an IPv6 address in brackets; no wildcard, no dot at the end, a port only as a plain number, and a host that ends in a number only as a whole IPv4 address, not `192.168.1`. Chromium ignores an IPv6 address in `frame-ancestors`, whose syntax has no place for one. A stored entry that is none of these, such as one set through `occ`, stays in `frame-ancestors` while its host holds only visible ASCII characters and no colon outside brackets, and the form's next save or connection test refuses it by name. A wildcard stored that way lets a site embed the pages, but no message reaches it and none from it is taken: messages go by exact origins

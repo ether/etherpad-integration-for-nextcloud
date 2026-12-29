@@ -13,6 +13,7 @@
 	data-parent-folder-id="<?php p((string)$_['parent_folder_id']); ?>"
 	data-create-by-parent-url="<?php p((string)$_['create_by_parent_url']); ?>"
 	data-request-token="<?php p((string)($_['requesttoken'] ?? '')); ?>"
+	data-trusted-origins="<?php p(implode(' ', $_['trusted_embed_origins'])); ?>"
 	data-l10n-missing-name="<?php p((string)$_['l10n']['missing_name']); ?>"
 	data-l10n-invalid-access-mode="<?php p((string)$_['l10n']['invalid_access_mode']); ?>"
 	data-l10n-incomplete-config="<?php p((string)$_['l10n']['incomplete_config']); ?>"

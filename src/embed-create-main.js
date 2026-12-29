@@ -31,20 +31,26 @@ import { fetchJsonWithTimeout as fetchJson, isLoggedOut, isPreconditionFailed, i
 
 	const requestToken = () => ocRequestToken(templateRequestToken)
 
+	// As the browser spells them, so that one origin written two ways is one.
+	const allowedOrigins = new Set([window.location.origin])
+	for (const entry of String(root.getAttribute('data-trusted-origins') || '').split(' ')) {
+		try {
+			allowedOrigins.add(new URL(entry).origin)
+		} catch {
+			// No page has an address the browser cannot read.
+		}
+	}
+
 	/**
 	 * Post an `epnc:*` event to the host page that's embedding this iframe.
 	 *
-	 * The launcher has no host handshake to establish a target origin.
-	 * Embedding is restricted by frame-ancestors to Nextcloud's own origin
-	 * and the configured trusted embed origins.
+	 * The page cannot always tell which of the allowed origins embeds it, so
+	 * it addresses each; never `*`, as the pad ID of a public pad is the
+	 * right to edit it.
 	 */
 	const postHostMessage = (type, payload) => {
-		try {
-			window.parent.postMessage(Object.assign({ type }, payload || {}), '*')
-		} catch (e) {
-			// Posting can throw on certain cross-origin / cross-process boundaries;
-			// inline error rendering is the user-visible fallback, so the message
-			// is purely advisory for the host.
+		for (const origin of allowedOrigins) {
+			window.parent.postMessage(Object.assign({ type }, payload || {}), origin)
 		}
 	}
 

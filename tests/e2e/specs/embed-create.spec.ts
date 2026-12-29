@@ -61,6 +61,10 @@ test.describe('embed create', () => {
 
 		expect(told.type).toBe('epnc:create-succeeded')
 		expect(await existsViaDav(`${folder}/${padName}`)).toBe(true)
+		// The frame goes on to the page that opens the pad.
+		const pad = page.frameLocator('iframe[src*="create-by-parent"]').locator('[data-epnc-embed-iframe]')
+		await expect(pad).toHaveAttribute('src', /\/p\//)
+		await expect(pad).toHaveAttribute('referrerpolicy', 'no-referrer')
 	})
 
 	test('tells the page around it that the folder is gone', async ({ page }) => {

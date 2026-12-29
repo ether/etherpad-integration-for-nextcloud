@@ -666,9 +666,10 @@ describe('admin settings status areas', () => {
 
 // The page tests build their own DOM, and the renderer skips a check
 // without a slot in silence: only this keeps the allowlist warning on the
-// page.
-it('has a slot for the allowlist warning in its template', () => {
-	expect(readFileSync('templates/admin-settings.php', 'utf8')).toContain('data-check-result="external_pad_allowlist"')
+// page, in the same section as the connection test's result.
+it('has a slot for the allowlist warning below the connection test\'s result', () => {
+	const afterTheResult = readFileSync('templates/admin-settings.php', 'utf8').split('id="etherpad-nextcloud-connection-status"')[1]
+	expect(afterTheResult.split('<h3')[0]).toContain('data-check-result="external_pad_allowlist"')
 })
 
 describe('protected pads cookie warning', () => {
