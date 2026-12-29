@@ -13,4 +13,10 @@ import component from './viewer-main.js'
 // The options object itself, not a loader for it: the Viewer assigns its
 // Mime mixin onto what it is given and registers it under `component.name`,
 // and a function silently takes neither.
-registerHandler({ id: VIEWER_HANDLER_ID, mimes: [MIME], component })
+registerHandler({
+	id: VIEWER_HANDLER_ID,
+	mimes: [MIME],
+	component,
+	// The Viewer modal defaults to a dark backdrop even in light mode.
+	theme: 'default',
+})

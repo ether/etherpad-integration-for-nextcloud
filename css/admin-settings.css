@@ -119,17 +119,17 @@
 }
 
 #etherpad-nextcloud-admin-settings .ep-status-success {
-	border-left-color: var(--color-success, #2d7d46);
+	border-left-color: var(--color-border-success, #2d7d46);
 	background-color: var(--color-background-hover, #f5f5f5);
 }
 
 #etherpad-nextcloud-admin-settings .ep-status-warning {
-	border-left-color: var(--color-warning, #c98600);
+	border-left-color: var(--color-element-warning, #c98600);
 	background-color: var(--color-background-hover, #f5f5f5);
 }
 
 #etherpad-nextcloud-admin-settings .ep-status-error {
-	border-left-color: var(--color-error, #c62828);
+	border-left-color: var(--color-border-error, #c62828);
 	background-color: var(--color-background-hover, #f5f5f5);
 }
 
@@ -145,7 +145,7 @@
 #etherpad-nextcloud-admin-settings .ep-field-error {
 	display: none;
 	margin-top: 6px;
-	color: var(--color-error, #c62828);
+	color: var(--color-text-error, #c62828);
 	font-size: 0.875rem;
 }
 
@@ -154,14 +154,12 @@
 }
 
 #etherpad-nextcloud-admin-settings .ep-input-error {
-	border-color: var(--color-error, #c62828) !important;
-	box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-error, #c62828) 40%, transparent) !important;
+	border-color: var(--color-border-error, #c62828) !important;
+	box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-border-error, #c62828) 40%, transparent) !important;
 }
 
 
-/* Verdict shown at the field it came from. A tick marks a pass, the amber
-   text carries the reason for anything else — the wording says which,
-   colour only reinforces it. */
+/* Colour only reinforces the tick and the wording. */
 #etherpad-nextcloud-admin-settings .ep-check-result {
 	display: none;
 	margin-top: 4px;
@@ -175,21 +173,19 @@
 	display: block;
 }
 
-/* Only the tick is green. Nextcloud's success colour is too light to read
-   as body text, and the wording carries the outcome anyway. */
 #etherpad-nextcloud-admin-settings .ep-check-result.ep-check-ok {
 	color: var(--color-text-maxcontrast);
 }
 
 #etherpad-nextcloud-admin-settings .ep-check-result.ep-check-ok::before {
 	content: "\2713\00a0";
-	color: var(--color-success, #2d7d46);
+	color: var(--color-text-success, #2d7d46);
 	font-weight: bold;
 }
 
 #etherpad-nextcloud-admin-settings .ep-check-result.ep-check-warning {
 	padding-left: 10px;
-	border-left: 3px solid var(--color-warning, #c98600);
+	border-left: 3px solid var(--color-element-warning, #c98600);
 	color: var(--color-main-text);
 }
 
