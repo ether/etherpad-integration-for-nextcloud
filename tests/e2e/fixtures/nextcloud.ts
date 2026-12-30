@@ -80,11 +80,9 @@ export const gotoAdminPadSettings = async (page: Page): Promise<boolean> => {
  * reports as a *warning* rather than an error: an instance may be unable
  * to reach its own public URL — split-horizon DNS, an egress rule, or
  * Nextcloud's own block on requests into its own network — while users'
- * browsers reach it fine. The container stack is exactly such an instance,
- * and on a loaded CI runner it has reported that block. Gating the suite
- * on the summary therefore made an advisory row decide whether the run
- * passed; the nine unit tests in BaseUrlReachabilityCheckTest are what pin
- * that row's behaviour.
+ * browsers reach it fine. Gating the suite on the summary would let that
+ * advisory row decide whether the run passes; BaseUrlReachabilityCheckTest
+ * pins what the row does.
  *
  * What this asserts is what "the pad server responds" actually means: the
  * API host was contacted and the key was accepted. A real failure there
