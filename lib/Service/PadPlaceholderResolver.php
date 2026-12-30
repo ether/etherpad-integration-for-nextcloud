@@ -49,9 +49,9 @@ class PadPlaceholderResolver {
 			function (array $match) use ($user): string {
 				// Etherpad exports all but the last of several spaces in a row
 				// as `&nbsp;`, and PHP can misread a date expression with a
-				// non-breaking space in it. A typed one is exported the same
-				// way, so it becomes a space too.
-				$text = html_entity_decode(str_replace('&nbsp;', ' ', $match[0]), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+				// non-breaking space in it. So each becomes a normal space, a
+				// typed one too.
+				$text = str_replace("\u{A0}", ' ', html_entity_decode($match[0], ENT_QUOTES | ENT_HTML5, 'UTF-8'));
 				$value = $this->applyForContent($text, $user);
 				return $value === $text ? $match[0] : htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 			},

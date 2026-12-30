@@ -212,6 +212,8 @@ class PadPlaceholderResolverTest extends TestCase {
 		return [
 			'a quote in the format' => ['{{date|M &#x27;y}}', 'May &#039;26'],
 			'an entity written as text in the format' => ['{{date|Y &amp;#47; m}}', '2026 &amp;#47; 05'],
+			'a non-breaking space written as a number' => ['{{date:+7&#160; days}}', '2026-05-24'],
+			'a non-breaking space as a character' => ["{{date:+7\u{A0} days}}", '2026-05-24'],
 			'two spaces in a row' => ['{{date:+7&nbsp; days|d.&nbsp; m}}', '24.  05'],
 			'a display name like a tag, an entity in it' => ['{{user}}', 'Anna &lt;AC/DC &quot;A&amp;amp;O&#039;s&quot;&gt;'],
 			'in braces of its own' => ['{{{date}}}', '{2026-05-17}'],
