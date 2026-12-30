@@ -16,6 +16,12 @@ use OCP\IUser;
 
 class PadPlaceholderResolver {
 	private const TOKEN_REGEX = '/\{\{\s*([a-z][a-z0-9_.]*)\s*(?::\s*([^|}]+?)\s*)?(?:\|\s*([^}]+?)\s*)?\}\}/i';
+	/**
+	 * A possible placeholder in HTML. No `<` inside, as that starts a tag; a
+	 * literal one is written `&lt;`. No `{` inside, or many `{{` that never
+	 * close could take quadratic time.
+	 */
+	private const HTML_TOKEN_REGEX = '/\{\{[^{}<]*+\}\}/';
 	private const DEFAULT_DATE_FORMAT = 'Y-m-d';
 
 	public function __construct(
@@ -25,11 +31,32 @@ class PadPlaceholderResolver {
 	}
 
 	/**
-	 * Resolve placeholders for use inside user-visible pad body content.
+	 * Resolve placeholders in the text of a pad body.
 	 * Display name and UID are preserved as-is so e.g. "AC/DC" stays "AC/DC".
 	 */
 	public function applyForContent(string $content, ?IUser $user): string {
 		return $this->applyInternal($content, $user, sanitizeUserValues: false);
+	}
+
+	/**
+	 * Resolve placeholders in the HTML of a pad body. Each is read as the
+	 * text it shows, its entities decoded, and its value is escaped. One
+	 * with a tag or another `{` inside stays as it is.
+	 */
+	public function applyForHtml(string $html, ?IUser $user): string {
+		return preg_replace_callback(
+			self::HTML_TOKEN_REGEX,
+			function (array $match) use ($user): string {
+				// Etherpad exports all but the last of several spaces in a row
+				// as `&nbsp;`, and PHP can misread a date expression with a
+				// non-breaking space in it. So each becomes a normal space, a
+				// typed one too.
+				$text = str_replace("\u{A0}", ' ', html_entity_decode($match[0], ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+				$value = $this->applyForContent($text, $user);
+				return $value === $text ? $match[0] : htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+			},
+			$html,
+		) ?? $html;
 	}
 
 	/**
