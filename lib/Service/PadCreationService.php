@@ -150,7 +150,7 @@ class PadCreationService {
 
 		$snapshot = $this->padFileService->getSnapshotPartsFromBody($pad->body());
 		$resolvedText = $this->placeholderResolver->applyForContent($snapshot['text'], $user);
-		$resolvedHtml = $this->placeholderResolver->applyForContent($snapshot['html'], $user);
+		$resolvedHtml = $this->placeholderResolver->applyForHtml($snapshot['html'], $user);
 
 		// The template's content is in the file from the start, so the file
 		// records the pad's revisions, as a restore does: they make it hold

@@ -432,6 +432,26 @@ class PadCreationServiceTest extends TestCase {
 		self::assertSame(BindingService::ACCESS_PROTECTED, $result['access_mode']);
 	}
 
+	/** Etherpad exports `/` as `&#x2F;`, and a name may hold a `<`: both must come out as they do in the text. */
+	public function testATemplatesHtmlGetsTheValuesOfItsText(): void {
+		$text = '17/05/2026, Anna <Team IT>';
+		$html = '<p>17/05/2026, Anna &lt;Team IT&gt;</p>';
+
+		$padFileService = $this->templateFormat(text: '{{date|d/m/Y}}, {{user}}', html: '<p>{{date|d&#x2F;m&#x2F;Y}}, {{user}}</p>');
+		$padFileService->expects($this->once())
+			->method('buildInitialDocument')
+			->with(4321, 'g.grp$pad', BindingService::ACCESS_PROTECTED, new PadSnapshot($text, $html, 0), $this->isType('string'))
+			->willReturn('doc');
+
+		$etherpadClient = $this->createMock(EtherpadClient::class);
+		$etherpadClient->method('createGroupPad')->willReturn('g.grp$pad');
+		$etherpadClient->method('buildPadUrl')->willReturn('https://pad.example.test/p/x');
+		$etherpadClient->expects($this->once())->method('setHTML')->with('g.grp$pad', $html);
+
+		$this->buildService(padFileService: $padFileService, etherpadClient: $etherpadClient)
+			->materializeTemplateInto($this->buildMaterializeTemplate(), $this->materializeUser('Anna <Team IT>'), new CreatedFileClaim('alice', 4321));
+	}
+
 	/**
 	 * Seeding fails: provisionSeeded() takes the new pad down itself, before
 	 * the file is written or the binding table is asked.
@@ -905,10 +925,10 @@ class PadCreationServiceTest extends TestCase {
 		return $padFileService;
 	}
 
-	private function materializeUser(): \OCP\IUser {
+	private function materializeUser(string $displayName = 'Alice'): \OCP\IUser {
 		$user = $this->createMock(\OCP\IUser::class);
 		$user->method('getUID')->willReturn('alice');
-		$user->method('getDisplayName')->willReturn('Alice');
+		$user->method('getDisplayName')->willReturn($displayName);
 
 		return $user;
 	}

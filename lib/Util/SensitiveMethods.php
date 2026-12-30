@@ -107,7 +107,7 @@ final class SensitiveMethods {
 		\OCA\EtherpadNextcloud\Service\PadFileLockRetryService::class => ['putContentWithSyncLockRetry'],
 		\OCA\EtherpadNextcloud\Service\ClaimedFileWriter::class => ['write', 'holdsAlready'],
 		\OCA\EtherpadNextcloud\Service\PadBootstrapService::class => ['initializeMissingFrontmatter'],
-		\OCA\EtherpadNextcloud\Service\PadPlaceholderResolver::class => ['applyForContent', 'applyInternal'],
+		\OCA\EtherpadNextcloud\Service\PadPlaceholderResolver::class => ['applyForContent', 'applyForHtml', 'applyInternal'],
 		\OCA\EtherpadNextcloud\Service\PadTemplateAdminService::class => ['add'],
 		\OCA\EtherpadNextcloud\Service\PadTemplateStorage::class => ['addGlobalTemplate'],
 		\OCA\EtherpadNextcloud\Service\SnapshotHtmlSanitizer::class => ['sanitize', 'forImport', 'nullIfTooLarge', 'showsText', 'parse', 'scan', 'readAttributes', 'afterEndTag', 'escape', 'importClass', 'importStyle'],

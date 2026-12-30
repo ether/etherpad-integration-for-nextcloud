@@ -202,6 +202,40 @@ class PadPlaceholderResolverTest extends TestCase {
 		$this->assertSame('Band: AC/DC', $result);
 	}
 
+	#[\PHPUnit\Framework\Attributes\DataProvider('placeholdersInHtml')]
+	public function testApplyForHtmlResolvesAPlaceholderAsItsText(string $html, string $expected): void {
+		$this->assertSame($expected, $this->resolver()->applyForHtml($html, $this->user('Anna <AC/DC "A&amp;O\'s">')));
+	}
+
+	/** @return array<string,array{string,string}> */
+	public static function placeholdersInHtml(): array {
+		return [
+			'a quote in the format' => ['{{date|M &#x27;y}}', 'May &#039;26'],
+			'an entity written as text in the format' => ['{{date|Y &amp;#47; m}}', '2026 &amp;#47; 05'],
+			'two spaces in a row' => ['{{date:+7&nbsp; days|d.&nbsp; m}}', '24.  05'],
+			'a display name like a tag, an entity in it' => ['{{user}}', 'Anna &lt;AC/DC &quot;A&amp;amp;O&#039;s&quot;&gt;'],
+			'in braces of its own' => ['{{{date}}}', '{2026-05-17}'],
+			'behind a `{{` that never closes' => ['{{R&nbsp; D {{date}}', '{{R&nbsp; D 2026-05-17'],
+			'two placeholders and the HTML around them' => ['<p>R&amp;D&nbsp; <b>{{date}}</b> {{date|Y}}</p>', '<p>R&amp;D&nbsp; <b>2026-05-17</b> 2026</p>'],
+		];
+	}
+
+	#[\PHPUnit\Framework\Attributes\DataProvider('placeholdersThatStayInHtml')]
+	public function testApplyForHtmlLeavesAPlaceholderItCannotResolveAsItIs(string $html): void {
+		$this->assertSame($html, $this->resolver()->applyForHtml($html, null));
+	}
+
+	/** @return array<string,array{string}> */
+	public static function placeholdersThatStayInHtml(): array {
+		return [
+			'an unknown directive' => ['{{forecast|d&#x2F;m}}'],
+			'an expression that is no date' => ['{{date:R&amp;D}}'],
+			'no user' => ['{{user}}'],
+			'another `{` inside' => ['{{date|{Y}}'],
+			'a tag inside' => ['{{date|d.<em>m</em>.Y}}'],
+		];
+	}
+
 	public function testNoUserSilentlySkipsUserDirectives(): void {
 		// Public-share / anonymous context: user is null. Leave the directive
 		// alone rather than render the empty string.
