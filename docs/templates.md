@@ -4,21 +4,17 @@ Users can pre-fill new `.pad` files with content from a template they prepared o
 
 ## Where templates come from
 
-Three sources feed the same picker.
+Two sources feed the same picker.
 
 ### Personal templates
 
-Each Nextcloud account has its own *Templates* folder. The default location is `/Templates` in the user's userspace, but the path is configurable per user in **Personal Settings → Files → Templates folder**. Every `.pad` in that folder is offered to that user, and to nobody else.
+Every `.pad` in a user's own *Templates* folder is offered to that user, and to nobody else. With Nextcloud's defaults an account gets the folder at its first login, as `/Templates` or under that name in the account's language. An instance that sets `skeletondirectory` or `templatedirectory` in `config.php` can leave accounts without one.
 
-### Group folder templates
-
-Because Nextcloud mounts group folders into the user's virtual filesystem, a user can point their Templates folder at a group-folder path (e.g. `/MyTeam/Vorlagen`), and the team's shared `.pad` templates then show up for everyone who points their Templates folder at the same path. Each user has to set this themselves: NC only looks at the single path configured per account, so this shares the files, not the configuration.
-
-Read-only shares (a folder shared *to* the user from someone else's account) are not officially supported as a template source; results depend on how NC's virtual filesystem mounts the share. For team templates, prefer group folders or the admin templates below.
+A user without one creates it in Files with **+ → Create templates folder**; a folder that is merely named *Templates* is not one. Nextcloud shows the entry only while the account has none. Files has no setting for choosing another folder; the one in Nextcloud Office's settings is for office documents, not for pads.
 
 ### Admin templates (instance-wide)
 
-An admin can upload `.pad` templates under **Administration settings → Pads**. They are offered to every account the app is enabled for, with no per-user setup — this is the one source a user cannot opt out of or misconfigure.
+An admin can upload `.pad` templates under **Administration settings → Pads**. They are offered to every account the app is enabled for, with no per-user setup — this is the one source a user cannot opt out of or misconfigure. It is also the one for a team's templates, though every account then sees them: sharing a personal *Templates* folder hands over its files, but does not by itself put them in anyone else's picker.
 
 They are stored in the instance's `appdata` directory, not in anyone's files — in `templates`, next to the `type_templates` folder holding the marker files behind the tiles. The two are kept apart so an uploaded template can never be mistaken for a tile. Practical consequences:
 
@@ -36,7 +32,7 @@ Note for other integrations: Nextcloud dispatches `BeforeGetTemplatesEvent` befo
 
 ## Creating a template
 
-1. Create or copy a `.pad` file into the *Templates* folder (default `/Templates` or whatever the user configured).
+1. Create or copy a `.pad` file into your *Templates* folder (see [Personal templates](#personal-templates)).
 2. Edit the pad and write the boilerplate you want every new copy to start with.
 
 ## Using a template
@@ -52,6 +48,8 @@ If the user picks "Blank" instead of a template, Nextcloud makes an empty file a
 In a folder shared from another Nextcloud the picker leaves the file empty, except for the external tile: a template's copy, the user's or an admin's, is emptied; a copy changed since, or one whose emptying fails, fails the create.
 
 Until the Etherpad base URL is saved, **+ → New pad** offers no pad of this Nextcloud's Etherpad: neither the type tile nor the admin templates, and without `allow_external_pads` no entry at all. With it on, the entry stays for the external tile, which needs no Etherpad here. The admin form saves the base URL only with the API key. The picker can still lead to a create: from "Blank", the user's own template, or a tile from before the settings changed. With no key, or with neither the base URL nor an API URL of its own saved, such a create removes its file again, unless it was written meanwhile, and Nextcloud reports a create failure.
+
+With both pad types switched off, **+ → New pad** likewise stays only while `allow_external_pads` is on, for the **Public pad from URL** tile. Nextcloud's picker still shows "Blank" and the user's own templates, and a create from either fails the same way.
 
 Where an admin has limited the app to groups, only their members see **+ → New pad**. Nextcloud asks the app's template hooks for every user, and its template endpoint can be called without the entry, so the hooks check that the app is enabled for the user (`AppAccess`). For anyone else, a tile or an admin template is refused before Nextcloud creates the file. A create from the blank entry or from the user's own template provisions no pad. The file Nextcloud already created stays as it was given, empty or a copy of the template: removing it again could not be told apart from a file written meanwhile, which a delete that skips the trash would take for good.
 
@@ -114,8 +112,8 @@ The error responses are listed with the endpoint, `POST /api/v1/pads/from-templa
 
 ## Caveats
 
-- **External pads (`ext.*`)** can't be used as templates — they hold only a snapshot, not Etherpad-side content. The new file is reset to empty and the user gets a clean blank pad instead.
-- **Failed template materialisation falls back to a blank pad.** If materialising throws (binding race, Etherpad unreachable, malformed template), the byte-copy NC made is emptied while the file still holds it, and made a blank pad right away; should that init fail as well, the first open initialises the file. A file written meanwhile is left as it is.
+- **External pads (`ext.*`)** can't be used as templates — they hold only a snapshot, not Etherpad-side content. The new file is reset to empty and the user gets a clean blank pad instead, as under the next point.
+- **Failed template materialisation falls back to a blank pad**, unless this instance can make no pad at all (see [Using a template](#using-a-template)). If materialising throws (binding race, Etherpad unreachable, malformed template), the byte-copy NC made is emptied while the file still holds it, and made a blank pad right away; should that init fail as well, the first open initialises the file. A file written meanwhile is left as it is.
 - **Placeholder substitution applies to both the plain-text and the HTML snapshot in the body**. If a placeholder ends up inside an HTML attribute (`<a href="{{date}}">`), it gets resolved too — keep placeholders in human-readable locations to avoid surprises.
 - **No "is a template" flag** — every `.pad` in the user's *Templates* folder is a candidate, and every `.pad` an admin uploaded is offered to every account the app is enabled for. Nothing inside the file marks it as a template.
 - **A template keeps its own access mode**, unless the admin switched that pad type off. In that case the pad is created in the enabled mode instead of failing, so the template's content still lands. With no pad type enabled at all, template creation is refused. Be aware this can widen access: a protected template creates a public pad when protected pads are off — on such an instance that is the only option, but the resulting pad is open to anyone with the link.

@@ -117,9 +117,9 @@ Two settings control which pad types the app offers, both enabled by default:
 - **Public pads** — anyone with the pad link can open the pad, without a
   Nextcloud account.
 
-Switching a type off hides its `+ New` entries and refuses new pads of that
-type on the API create endpoints. Pads that already exist keep working either
-way.
+With a type switched off, `+ New -> New pad` makes no pads of that type, and
+the API create endpoints refuse them. Pads that already exist keep working
+either way.
 
 Two paths fall back rather than refuse, so nothing gets stranded: a template
 carrying the disabled mode, and the first-open initialisation of a `.pad`
