@@ -118,19 +118,19 @@ bash "$here/make-certs.sh"
 echo "==> starting the stack (Nextcloud ${NC_VERSION}, Etherpad ${EP_VERSION})"
 compose up -d --build --wait
 
-# `--wait` only honours the healthchecks; Nextcloud's own installer keeps
-# running for a while after config.php appears.
-echo "==> waiting for the Nextcloud installer"
-installed=0
+# `--wait` only sees that config.php exists, and occ reports Nextcloud as
+# installed while the container's entrypoint still sets the trusted
+# domains. Nextcloud writes config.php whole, so a setting made meanwhile
+# can be lost. The web server answers only once the entrypoint is done.
+echo "==> waiting for Nextcloud's web server"
 for _ in $(seq 1 90); do
-	if occ status 2>/dev/null | grep -q 'installed: true'; then
-		installed=1
-		break
-	fi
+	answer="$(compose exec -T -u www-data nextcloud curl --silent --show-error --fail-with-body --max-time 5 http://localhost/status.php 2>&1 || true)"
+	[[ "$answer" == *'"installed":true'* ]] && break
 	sleep 2
 done
-if [[ "$installed" -ne 1 ]]; then
-	echo "Nextcloud did not finish installing within three minutes. Container log:" >&2
+if [[ "$answer" != *'"installed":true'* ]]; then
+	echo "Nextcloud's web server did not report a finished installation. Last answer: $answer" >&2
+	echo "Container log:" >&2
 	compose logs nextcloud --no-color --tail=30 >&2
 	exit 1
 fi
@@ -139,10 +139,6 @@ occ status | sed 's/^/    /'
 echo "==> seeding"
 occ app:disable firstrunwizard >/dev/null 2>&1 || true
 occ config:system:set skeletondirectory --value=''
-# Everything here lives on a private Docker network, which Nextcloud
-# refuses to call into by default. Without this the base-URL reachability
-# check warns — correctly, but about the sandbox rather than the app.
-occ config:system:set allow_local_remote_servers --value=true --type=boolean
 
 # No `|| true` swallow here: the stack is guaranteed fresh, so the user
 # cannot already exist and any failure is a real one worth reading.
@@ -227,8 +223,8 @@ echo "==> app passwords"
 # only without that parameter, and defaults to XML. Credentials go in on
 # stdin so they stay out of the argv of both processes.
 app_password_response() {
-	# occ answers while the web tier is still starting, so the readiness
-	# check above says nothing about a request that goes over HTTP.
+	# Retried: sync-app.sh restarted the container and waited for occ only,
+	# which answers before the web server does.
 	compose exec -T -u www-data nextcloud curl --silent --show-error --fail-with-body \
 		--config - \
 		--header 'OCS-APIRequest: true' \

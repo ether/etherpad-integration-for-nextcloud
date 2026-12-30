@@ -86,6 +86,12 @@ services:
       OVERWRITECLIURL: https://nc.pad.test
       # Caddy is the only thing in front of Nextcloud.
       TRUSTED_PROXIES: 0.0.0.0/0
+      # NC_<name> sets Nextcloud's system setting <name>, and occ cannot
+      # change it. This one lets Nextcloud call into the private Docker
+      # network everything here lives on: without it the base-URL
+      # reachability check warns about the sandbox rather than the app, and
+      # a federated share to the stack's own address fails.
+      NC_allow_local_remote_servers: "true"
     # The app is not bind-mounted: /var/www/html is populated by the
     # entrypoint on first boot, and a mount underneath it makes the
     # directory non-empty before that happens — Nextcloud 31 then aborts
