@@ -11,6 +11,7 @@ import { n } from './lib/oc-compat.js'
 	const statusNode = document.getElementById('etherpad-nextcloud-admin-status')
 	const diagnosticsTarget = document.getElementById('etherpad-nextcloud-diagnostics-status')
 	const connectionTarget = document.getElementById('etherpad-nextcloud-connection-status')
+	const saveButton = form ? form.querySelector('button[type="submit"]') : null
 	const healthButton = document.getElementById('etherpad-nextcloud-health-check')
 	const consistencyButton = document.getElementById('etherpad-nextcloud-consistency-check')
 	const settlePendingButton = document.getElementById('etherpad-nextcloud-settle-pending')
@@ -42,7 +43,7 @@ import { n } from './lib/oc-compat.js'
 		trusted_embed_origins: form.querySelector('[name="trusted_embed_origins"]'),
 	}
 
-	if (!root || !form || !statusNode || !healthButton) {
+	if (!root || !form || !statusNode || !saveButton || !healthButton) {
 		return
 	}
 
@@ -173,7 +174,9 @@ import { n } from './lib/oc-compat.js'
 			? [templateStatusNode]
 			: [statusNode, diagnosticsTarget, connectionTarget]
 		for (const other of group) {
-			if (other instanceof HTMLElement && other !== node) {
+			// While a save runs, its line says why the button is disabled.
+			const saveRuns = other === statusNode && saveButton.disabled
+			if (other instanceof HTMLElement && other !== node && !saveRuns) {
 				other.textContent = ''
 				other.classList.remove('ep-status-success', 'ep-status-warning', 'ep-status-error')
 			}
@@ -185,14 +188,17 @@ import { n } from './lib/oc-compat.js'
 	// never hidden by a passing verdict that happened to come later.
 	const CHECK_SEVERITY = { skipped: 0, ok: 1, warning: 2 }
 
-	// Each result is shown at the field it came from: a green tick where
-	// things are fine, the message itself where they are not.
-	function renderConnectionChecks(checks) {
+	function clearConnectionChecks() {
 		for (const slot of document.querySelectorAll('[data-check-result]')) {
 			slot.textContent = ''
 			slot.className = 'ep-check-result'
 			delete slot.dataset.checkStatus
 		}
+	}
+
+	// Each result is shown in the slot the page has for its field: a green
+	// tick where things are fine, the message itself where they are not.
+	function renderConnectionChecks(checks) {
 		if (!Array.isArray(checks)) {
 			return
 		}
@@ -488,41 +494,67 @@ import { n } from './lib/oc-compat.js'
 		return readJsonResponse(response)
 	}
 
+	// An answer shows its results at the fields only if the save or test
+	// started last sent the same values. Of several tests, only the newest
+	// counts.
+	let lastSentValues = ''
+	let connectionTestGeneration = 0
+
 	form.addEventListener('submit', async (event) => {
 		event.preventDefault()
+		// One save at a time: two could be stored in either order. While the
+		// button is disabled, Enter in a field does not save either.
+		saveButton.disabled = true
+		const payload = getPayload()
+		const values = JSON.stringify(payload)
+		lastSentValues = values
+		const isCurrent = () => values === lastSentValues
 		clearFieldErrors()
 		// Verdicts describe the values of the previous run: keeping them up
 		// while this one is in flight puts a green tick next to a field that
 		// is being changed, and a failed save would leave them there.
-		renderConnectionChecks([])
+		clearConnectionChecks()
 		beginStatus(l10n.saving)
 		try {
-			const data = await postJson(saveUrl, getPayload())
-			// Saving answers with the cookie verdict alone; rendering it clears
-			// the other fields' results, which the save just invalidated.
-			renderConnectionChecks(data.checks)
+			const data = await postJson(saveUrl, payload)
+			if (isCurrent()) {
+				renderConnectionChecks(data.checks)
+			}
 			const versionSuffix = data && data.api_version ? ` api=${String(data.api_version)}` : ''
 			setStatus(`${String(data.message || l10n.saved)}${versionSuffix}`, 'success')
 		} catch (error) {
-			if (error && typeof error.field === 'string' && error.field !== '') {
+			if (isCurrent() && error && typeof error.field === 'string' && error.field !== '') {
 				showFieldError(error.field, error.message || l10n.savingFailed)
 			}
 			setStatus(failureText(error, l10n.savingFailed), 'error')
+		} finally {
+			saveButton.disabled = false
 		}
 	})
 
 	healthButton.addEventListener('click', async () => {
+		const payload = getPayload()
+		const values = JSON.stringify(payload)
+		lastSentValues = values
+		const generation = ++connectionTestGeneration
+		const isCurrent = () => generation === connectionTestGeneration && values === lastSentValues
 		clearFieldErrors()
-		renderConnectionChecks([])
+		clearConnectionChecks()
 		beginStatus(l10n.checking, connectionTarget)
 		try {
-			const data = await postJson(healthUrl, getPayload())
+			const data = await postJson(healthUrl, payload)
+			if (!isCurrent()) {
+				return
+			}
 			updateBindingCounts(data)
 			renderConnectionChecks(data.checks)
 			const needsAttention = Array.isArray(data.checks)
 				&& data.checks.some((check) => check && check.status === 'warning')
 			setStatus(String(data.message), needsAttention ? 'warning' : 'success', connectionTarget)
 		} catch (error) {
+			if (!isCurrent()) {
+				return
+			}
 			if (error && typeof error.field === 'string' && error.field !== '') {
 				showFieldError(error.field, error.message || l10n.healthFailed)
 			}

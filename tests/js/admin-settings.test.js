@@ -102,8 +102,7 @@ const savedBody = (fetchMock) => {
 const sentField = (fetchMock, name) =>
 	new URLSearchParams(savedBody(fetchMock)).get(name)
 
-/** A response the test resolves itself, to complete overlapping requests
- * in a deliberately reversed order. */
+/** A response the test resolves itself, to answer overlapping requests in the order it chooses. */
 const deferred = () => {
 	let resolve
 	const promise = new Promise((r) => {
@@ -160,27 +159,146 @@ describe('admin settings status areas', () => {
 		expect(diagnosticsStatus().textContent).toBe('')
 	})
 
-	it('keeps a diagnostics result when a later save response arrives', async () => {
+	const hostWarning = { message: 'Needs attention.', checks: [{ status: 'warning', label: 'Host', detail: 'Wrong host.', field: 'etherpad_host' }] }
+	const keyFailure = { ok: false, message: 'Wrong key.', field: 'etherpad_api_key' }
+	const connectionTestAnswers = [['warning', hostWarning], ['failure', keyFailure]]
+
+	it.each([
+		['warning', 'before', hostWarning],
+		['warning', 'after', hostWarning],
+		['failure', 'before', keyFailure],
+		['failure', 'after', keyFailure],
+	])('shows the %s of a connection test when it comes %s the answer of a save of the same values', async (_, order, result) => {
 		const health = deferred()
 		const save = deferred()
 		vi.stubGlobal('fetch', vi.fn((url) => (url === '/health' ? health.promise : save.promise)))
 		await import(MODULE)
 
 		document.getElementById('etherpad-nextcloud-health-check').click()
-		await flushAsyncWork()
-		document.getElementById('etherpad-nextcloud-admin-form').requestSubmit()
-		await flushAsyncWork()
+		document.querySelector('button[type="submit"]').click()
+		const respond = [() => health.respond(result), () => save.respond({ message: 'Saved.' })]
+		for (const next of order === 'before' ? respond : respond.reverse()) {
+			next()
+			await flushAsyncWork()
+		}
 
-		// Diagnostics finishes first, the save afterwards.
-		health.respond({ message: 'All checks passed.' })
-		await flushAsyncWork()
-		save.respond({ message: 'Saved.' })
-		await flushAsyncWork()
-
-		expect(connectionStatus().textContent).toContain('All checks passed.')
-		expect(connectionStatus().classList.contains('ep-status-success')).toBe(true)
-		expect(saveStatus().textContent).toContain('Saved.')
+		expect(connectionStatus().textContent).toBe(result.message)
+		expect(document.querySelector('[data-check-result="etherpad_host"]').textContent).toBe(result.checks ? 'Wrong host.' : '')
+		expect(document.querySelector('[data-field-error="etherpad_api_key"]').textContent).toBe(result.checks ? '' : 'Wrong key.')
+		expect(saveStatus().textContent).toBe('Saved.')
 		expect(saveStatus().classList.contains('ep-status-success')).toBe(true)
+	})
+
+	it.each(connectionTestAnswers)('ignores the %s of a connection test of other values than a later save stored', async (_, late) => {
+		const health = deferred()
+		vi.stubGlobal('fetch', vi.fn((url) => (url === '/health' ? health.promise : Promise.resolve(okResponse({ message: 'Saved.' })))))
+		await import(MODULE)
+
+		document.getElementById('etherpad-nextcloud-health-check').click()
+		// The whole form counts, not only what the test checks.
+		document.querySelector('[name="sync_interval_seconds"]').value = '60'
+		document.querySelector('button[type="submit"]').click()
+		await flushAsyncWork()
+		health.respond(late)
+		await flushAsyncWork()
+
+		expect(saveStatus().textContent).toBe('Saved.')
+		expect(connectionStatus().textContent).toBe('')
+		expect(document.querySelector('[data-check-result="etherpad_host"]').textContent).toBe('')
+		expect(document.querySelector('[data-field-error="etherpad_api_key"]').textContent).toBe('')
+	})
+
+	it.each(['save', 'test'])('shows the cookie verdict of a save beside the failure of a test of the same values, the %s answering first', async (first) => {
+		const health = deferred()
+		const save = deferred()
+		vi.stubGlobal('fetch', vi.fn((url) => (url === '/health' ? health.promise : save.promise)))
+		await import(MODULE)
+
+		document.querySelector('button[type="submit"]').click()
+		document.getElementById('etherpad-nextcloud-health-check').click()
+		const respond = [
+			() => save.respond({ message: 'Saved.', checks: [{ status: 'warning', label: 'Cookie', detail: 'Wrong domain.', field: 'etherpad_cookie_domain' }] }),
+			() => health.respond(keyFailure),
+		]
+		for (const next of first === 'save' ? respond : respond.reverse()) {
+			next()
+			await flushAsyncWork()
+		}
+
+		expect(document.querySelector('[data-check-result="etherpad_cookie_domain"]').textContent).toBe('Wrong domain.')
+		expect(connectionStatus().textContent).toBe('Wrong key.')
+	})
+
+	it('takes one save at a time', async () => {
+		const answers = [deferred(), deferred()]
+		let saves = 0
+		vi.stubGlobal('fetch', vi.fn((url) => (url === '/save' ? answers[saves++].promise : Promise.resolve(okResponse({})))))
+		await import(MODULE)
+		const button = document.querySelector('button[type="submit"]')
+
+		button.click()
+		button.click()
+		expect(saves).toBe(1)
+
+		answers[0].respond({ ok: false, message: 'Refused.', field: 'etherpad_api_key' })
+		await flushAsyncWork()
+		expect(document.querySelector('[data-field-error="etherpad_api_key"]').textContent).toBe('Refused.')
+		button.click()
+		expect(saves).toBe(2)
+
+		answers[1].respond({ message: 'Saved.' })
+		await flushAsyncWork()
+		expect(button.disabled).toBe(false)
+	})
+
+	it.each(connectionTestAnswers)('ignores the %s of a connection test that a newer one has superseded', async (_, late) => {
+		const answers = [deferred(), deferred(), deferred()]
+		let tests = 0
+		vi.stubGlobal('fetch', vi.fn((url) => (url === '/health' ? answers[tests++].promise : Promise.resolve(okResponse({})))))
+		await import(MODULE)
+		const button = document.getElementById('etherpad-nextcloud-health-check')
+
+		button.click()
+		button.click()
+		button.click()
+		answers[0].respond({ pending_delete_count: 0, ...late })
+		await flushAsyncWork()
+		expect(connectionStatus().textContent).toBe('Checking...')
+
+		answers[2].respond({ message: 'New.', pending_delete_count: 1, checks: [{ status: 'ok', label: 'Reachable', field: 'etherpad_host' }] })
+		await flushAsyncWork()
+		answers[1].respond({ pending_delete_count: 0, ...late })
+		await flushAsyncWork()
+
+		expect(connectionStatus().textContent).toBe('New.')
+		expect(document.querySelector('[data-check-result="etherpad_host"]').textContent).toBe('Reachable')
+		expect(document.querySelector('[data-field-error="etherpad_api_key"]').textContent).toBe('')
+		expect(document.getElementById('etherpad-nextcloud-pending-actions').style.display).toBe('')
+	})
+
+	it.each([
+		['success', { message: 'Saved.', checks: [{ status: 'ok', label: 'Cookie', field: 'etherpad_cookie_domain' }] }],
+		['failure', { ok: false, message: 'Refused.', field: 'etherpad_api_key' }],
+	])('keeps the line of a running save, and on its %s the results of a test of other values started meanwhile', async (_, late) => {
+		const save = deferred()
+		vi.stubGlobal('fetch', vi.fn((url) => (url === '/save'
+			? save.promise
+			: Promise.resolve(okResponse({ message: 'New.', checks: [{ status: 'ok', label: 'Reachable', field: 'etherpad_host' }] })))))
+		await import(MODULE)
+
+		document.querySelector('button[type="submit"]').click()
+		document.querySelector('[name="etherpad_host"]').value = 'https://other.example.org'
+		document.getElementById('etherpad-nextcloud-health-check').click()
+		await flushAsyncWork()
+		expect(saveStatus().textContent).toBe('Saving...')
+		save.respond(late)
+		await flushAsyncWork()
+
+		expect(saveStatus().textContent).toBe(late.message)
+		expect(connectionStatus().textContent).toBe('New.')
+		expect(document.querySelector('[data-check-result="etherpad_host"]').textContent).toBe('Reachable')
+		expect(document.querySelector('[data-check-result="etherpad_cookie_domain"]').textContent).toBe('')
+		expect(document.querySelector('[data-field-error="etherpad_api_key"]').textContent).toBe('')
 	})
 
 	it('clears the other area when a new action starts', async () => {
@@ -196,6 +314,10 @@ describe('admin settings status areas', () => {
 
 		expect(connectionStatus().textContent).toBe('')
 		expect(connectionStatus().classList.contains('ep-status-success')).toBe(false)
+		expect(saveStatus().textContent).toBe('All checks passed.')
+
+		document.getElementById('etherpad-nextcloud-health-check').click()
+		expect(saveStatus().textContent).toBe('')
 	})
 
 	it('counts the pads that wait to go, and checks them', async () => {

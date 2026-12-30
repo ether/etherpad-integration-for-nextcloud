@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Nextcloud 3.14159\n"
 "Report-Msgid-Bugs-To: translations\\@example.com\n"
-"POT-Creation-Date: 2026-12-29 23:54+0100\n"
+"POT-Creation-Date: 2026-12-30 12:02+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1775,7 +1775,7 @@ msgstr ""
 #. TRANSLATORS: A vanished file is a .pad file that is gone from
 #. Nextcloud without the app having seen it deleted. Ownpad is
 #. the name of another Nextcloud app; keep it.
-#: src/admin-settings.js:717
+#: src/admin-settings.js:749
 msgid ""
 "Delete the pad of %n vanished file? Etherpad deletes it for good. A public "
 "pad imported from a .pad file in Ownpad's format stays there and only leaves "

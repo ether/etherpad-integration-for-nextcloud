@@ -283,6 +283,12 @@ OC.L10N.register(
     "Your Nextcloud session has ended. Log in to Nextcloud again, then reload this page." : "Ihre Nextcloud-Sitzung ist abgelaufen. Melden Sie sich wieder bei Nextcloud an und laden Sie dann diese Seite neu.",
     "Reload the page and try again." : "Laden Sie die Seite neu und versuchen Sie es erneut.",
     "Reload page" : "Seite neu laden",
-    "The Etherpad base URL has the same host and port as Nextcloud, so a malicious script in Etherpad could act as the logged-in Nextcloud user. Give Etherpad its own hostname under a shared parent domain." : "Die Etherpad-Basis-URL hat denselben Host und Port wie Nextcloud. Ein schädliches Skript in Etherpad könnte deshalb mit den Rechten der in Nextcloud angemeldeten Person handeln. Geben Sie Etherpad einen eigenen Hostnamen unter einer gemeinsamen übergeordneten Domain."
+    "The Etherpad base URL has the same host and port as Nextcloud, so a malicious script in Etherpad could act as the logged-in Nextcloud user. Give Etherpad its own hostname under a shared parent domain." : "Die Etherpad-Basis-URL hat denselben Host und Port wie Nextcloud. Ein schädliches Skript in Etherpad könnte deshalb mit den Rechten der in Nextcloud angemeldeten Person handeln. Geben Sie Etherpad einen eigenen Hostnamen unter einer gemeinsamen übergeordneten Domain.",
+    "This file contains no saved pad content." : "Diese Datei enthält keinen gespeicherten Pad-Inhalt.",
+    "This folder is shared from another Nextcloud, which makes its pads. Create the pad there." : "Dieser Ordner wird von einer anderen Nextcloud geteilt, die auch seine Pads anlegt. Legen Sie das Pad dort an.",
+    "This file is shared from another Nextcloud, which keeps its pad. Open the file there." : "Diese Datei wird von einer anderen Nextcloud geteilt, die auch das Pad dazu verwaltet. Öffnen Sie die Datei dort.",
+    "All public HTTPS hosts trusted for external pads" : "Alle öffentlichen HTTPS-Hosts gelten für externe Pads als vertrauenswürdig",
+    "The external Etherpad host allowlist is empty, so all public HTTPS hosts are trusted. Add trusted Etherpad hostnames or HTTPS origins." : "„Erlaubte externe Etherpad-Hosts“ ist leer, daher gelten alle öffentlichen HTTPS-Hosts als vertrauenswürdig. Vertrauenswürdige Etherpad-Hostnamen oder HTTPS-Origins eintragen.",
+    "This file is shared from another Nextcloud. This is its pad's content as last saved in the file." : "Diese Datei wird von einer anderen Nextcloud geteilt. Das ist der Inhalt des Pads, wie er zuletzt in der Datei gespeichert wurde."
 },
 "nplurals=2; plural=(n != 1);");
