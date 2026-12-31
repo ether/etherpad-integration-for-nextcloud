@@ -15,11 +15,15 @@ use OCP\IConfig;
 use OCP\IUser;
 
 class PadPlaceholderResolver {
-	private const TOKEN_REGEX = '/\{\{\s*([a-z][a-z0-9_.]*)\s*(?::\s*([^|}]+?)\s*)?(?:\|\s*([^}]+?)\s*)?\}\}/i';
+	/**
+	 * A placeholder. Each part keeps what it matched (`*+`, `++`), or many
+	 * spaces in a row could reach PHP's backtrack limit. No `{` inside, or
+	 * many `{{` that never close could take quadratic time.
+	 */
+	private const TOKEN_REGEX = '/\{\{\s*+([a-z][a-z0-9_.]*+)\s*+(?::\s*+([^|{}]++))?(?:\|\s*+([^{}]++))?\}\}/i';
 	/**
 	 * A possible placeholder in HTML. No `<` inside, as that starts a tag; a
-	 * literal one is written `&lt;`. No `{` inside, or many `{{` that never
-	 * close could take quadratic time.
+	 * literal one is written `&lt;`. No `{` inside, as in TOKEN_REGEX.
 	 */
 	private const HTML_TOKEN_REGEX = '/\{\{[^{}<]*+\}\}/';
 	private const DEFAULT_DATE_FORMAT = 'Y-m-d';
@@ -73,18 +77,20 @@ class PadPlaceholderResolver {
 	}
 
 	private function applyInternal(string $content, ?IUser $user, bool $sanitizeUserValues): string {
-		return (string)preg_replace_callback(
+		return preg_replace_callback(
 			self::TOKEN_REGEX,
 			fn (array $match): string => $this->resolve(
 				$match[1],
+				// PHP skips spaces after a date expression, but not in a format.
 				$match[2] ?? '',
-				$match[3] ?? '',
+				// The ASCII characters `\s` matches; by default rtrim() leaves a form feed.
+				rtrim($match[3] ?? '', " \f\n\r\t\v"),
 				$user,
 				$match[0],
 				$sanitizeUserValues,
 			),
 			$content,
-		);
+		) ?? $content;
 	}
 
 	private function resolve(string $name, string $arg, string $format, ?IUser $user, string $original, bool $sanitizeUserValues): string {

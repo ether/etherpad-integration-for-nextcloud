@@ -70,6 +70,39 @@ class PadPlaceholderResolverTest extends TestCase {
 	public function testTolerantToWhitespaceInsideBraces(): void {
 		$result = $this->resolver()->applyForContent('{{ date | Y }}', $this->user('x'));
 		$this->assertSame('2026', $result);
+		$this->assertSame('2026', $this->resolver()->applyForContent("{{date|Y\f}}", null));
+	}
+
+	public function testLeavesAPlaceholderWithAnotherBraceInsideAsLiteral(): void {
+		$result = $this->resolver()->applyForContent('{{date|{Y}}}, {{date: {{date}}', $this->user('x'));
+		$this->assertSame('{{date|{Y}}}, {{date: 2026-05-17', $result);
+	}
+
+	/** With a limit this low, a pattern that backtracks already fails on a short text. */
+	#[\PHPUnit\Framework\Attributes\DataProvider('textsThatInviteBacktracking')]
+	public function testFindsAPlaceholderBehindATextThatInvitesBacktracking(string $text): void {
+		$resolver = $this->resolver();
+		[$content, $path] = $this->withBacktrackLimit(1000, static fn (): array => [
+			$resolver->applyForContent($text . '{{date|Y}}', null),
+			$resolver->applyForPath($text . '{{date|Y}}', null),
+		]);
+		$this->assertSame($text . '2026', $content);
+		$this->assertSame($text . '2026', $path);
+	}
+
+	/** @return array<string,array{string}> */
+	public static function textsThatInviteBacktracking(): array {
+		return [
+			'many spaces before an argument' => ['{{date:' . str_repeat(' ', 1000) . 'x|}}'],
+			'many spaces before a format' => ['{{date|' . str_repeat(' ', 1000) . 'x} '],
+			'many `{{` that never close' => [str_repeat('{{a|', 1000)],
+		];
+	}
+
+	public function testATextThePatternFailsOnStaysAsItIs(): void {
+		$resolver = $this->resolver();
+		$result = $this->withBacktrackLimit(0, static fn (): string => $resolver->applyForContent('Notes {{date}}', null));
+		$this->assertSame('Notes {{date}}', $result);
 	}
 
 	public function testRelativeDatesAreDeterministicUnderWesternTimezone(): void {
@@ -234,7 +267,10 @@ class PadPlaceholderResolverTest extends TestCase {
 			'an expression that is no date' => ['{{date:R&amp;D}}'],
 			'no user' => ['{{user}}'],
 			'another `{` inside' => ['{{date|{Y}}'],
+			'only a space as the argument' => ['{{date: }}'],
+			'only a space as the format' => ['{{date| }}'],
 			'a tag inside' => ['{{date|d.<em>m</em>.Y}}'],
+			'many spaces, and nothing after the `|`' => ['{{date:' . str_repeat('&nbsp;', 1000) . ' x|}}'],
 		];
 	}
 
@@ -243,6 +279,20 @@ class PadPlaceholderResolverTest extends TestCase {
 		// alone rather than render the empty string.
 		$result = $this->resolver()->applyForContent('Autor: {{user}}, Datum: {{date}}', null);
 		$this->assertSame('Autor: {{user}}, Datum: 2026-05-17', $result);
+	}
+
+	/**
+	 * @template T
+	 * @param callable(): T $run
+	 * @return T
+	 */
+	private function withBacktrackLimit(int $limit, callable $run): mixed {
+		$previous = ini_set('pcre.backtrack_limit', (string)$limit);
+		try {
+			return $run();
+		} finally {
+			ini_set('pcre.backtrack_limit', (string)$previous);
+		}
 	}
 
 	/** @param array<string,mixed> $system Nextcloud's system config */
