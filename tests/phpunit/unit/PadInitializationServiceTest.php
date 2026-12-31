@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\EtherpadNextcloud\Tests\Unit;
 
 use OCA\EtherpadNextcloud\Exception\MissingFrontmatterException;
+use OCA\EtherpadNextcloud\Exception\NotAPadFileException;
 use OCA\EtherpadNextcloud\Exception\PadFileFormatException;
 use OCA\EtherpadNextcloud\Service\Binding;
 use OCA\EtherpadNextcloud\Service\BindingService;
@@ -25,6 +26,7 @@ class PadInitializationServiceTest extends TestCase {
 	public function testInitializeByPathResolvesFileAndReadsContent(): void {
 		$file = $this->createMock(File::class);
 		$file->method('getId')->willReturn(42);
+		$file->method('getName')->willReturn('Existing.pad');
 		$file->expects($this->once())
 			->method('getContent')
 			->willReturn('content');
@@ -72,6 +74,7 @@ class PadInitializationServiceTest extends TestCase {
 	public function testAnInitialisedFileAnotherNextcloudKeepsIsNotAnsweredFromARow(): void {
 		$file = $this->createMock(File::class);
 		$file->method('getId')->willReturn(42);
+		$file->method('getName')->willReturn('Shared.pad');
 		$file->method('getContent')->willReturn('content');
 		$this->putOnAFederatedShare($file);
 		$userNodeResolver = $this->createMock(UserNodeResolver::class);
@@ -102,6 +105,7 @@ class PadInitializationServiceTest extends TestCase {
 	public function testInitializeByIdResolvesFileAndReadsContent(): void {
 		$file = $this->createMock(File::class);
 		$file->method('getId')->willReturn(42);
+		$file->method('getName')->willReturn('Existing.pad');
 		$file->expects($this->once())
 			->method('getContent')
 			->willReturn('content');
@@ -177,6 +181,20 @@ class PadInitializationServiceTest extends TestCase {
 			->initializeById('alice', 42);
 	}
 
+	public function testRefusesAFileNotNamedPadBeforeReadingIt(): void {
+		$file = $this->createMock(File::class);
+		$file->method('getId')->willReturn(42);
+		$file->method('getName')->willReturn('notes.txt');
+		$file->expects($this->never())->method('getContent');
+		$userNodeResolver = $this->createMock(UserNodeResolver::class);
+		$userNodeResolver->method('resolveUserFileNodeById')->with('alice', 42)->willReturn($file);
+
+		$this->expectException(NotAPadFileException::class);
+
+		(new PadInitializationService($this->createMock(PadFileService::class), $this->createMock(PathNormalizer::class), $userNodeResolver, $this->createMock(PadBootstrapService::class), $this->createMock(BindingService::class)))
+			->initializeById('alice', 42);
+	}
+
 	/**
 	 * Only MissingFrontmatterException continues into the bootstrap. Every
 	 * other format error is the file saying something the app will not
@@ -187,6 +205,7 @@ class PadInitializationServiceTest extends TestCase {
 	public function testAFormatErrorOtherThanMissingFrontmatterIsNotBootstrapped(): void {
 		$file = $this->createMock(File::class);
 		$file->method('getId')->willReturn(42);
+		$file->method('getName')->willReturn('Broken.pad');
 		$file->method('getContent')->willReturn(<<<PAD
 			---
 			format: "pad/v1"
@@ -272,6 +291,7 @@ class PadInitializationServiceTest extends TestCase {
 	private function initializedFile(bool $isExternal, BindingService $bindingService, bool $mayWrite = true, string $padId = 'g.OLD$pad'): PadInitializationResult {
 		$file = $this->createMock(File::class);
 		$file->method('getId')->willReturn(42);
+		$file->method('getName')->willReturn('Existing.pad');
 		$file->method('getContent')->willReturn('content');
 		$file->method('isUpdateable')->willReturn($mayWrite);
 		$userNodeResolver = $this->createMock(UserNodeResolver::class);
@@ -295,6 +315,7 @@ class PadInitializationServiceTest extends TestCase {
 	public function testInitializeBootstrapsMissingFrontmatter(): void {
 		$file = $this->createMock(File::class);
 		$file->method('getId')->willReturn(42);
+		$file->method('getName')->willReturn('Legacy.pad');
 		// Two reads, and they differ: bootstrap rewrites the file between
 		// them, which is the whole reason the second one happens.
 		$file->method('getContent')->willReturnOnConsecutiveCalls('legacy-content', 'updated-content');
@@ -346,6 +367,7 @@ class PadInitializationServiceTest extends TestCase {
 	public function testInitializeReportsMigratedStatusForLegacyOwnpadShortcut(): void {
 		$file = $this->createMock(File::class);
 		$file->method('getId')->willReturn(43);
+		$file->method('getName')->willReturn('LegacyShortcut.pad');
 		$file->method('getContent')->willReturnOnConsecutiveCalls(
 			"[InternetShortcut]\nURL=https://pad.example.test/p/re-bound-pad\n",
 			'updated-content',

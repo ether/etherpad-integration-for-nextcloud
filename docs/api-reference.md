@@ -213,14 +213,14 @@ solely by the separate external-pad policy, not by these two settings.
 - `POST /api/v1/pads/initialize`
   - Controller: `PadSessionController::initialize`
   - Params: `file=/path/file.pad`
-  - Purpose: explicit frontmatter initialization for empty/legacy `.pad` files.
+  - Purpose: explicit frontmatter initialization for empty/legacy `.pad` files. A file whose name does not end in `.pad` (case-insensitive) gets `400` before it is read.
   - Initialising writes the file, whether it is empty or a legacy shortcut: a user who may not change it - a reader of a read-only share - gets `403` with "Only someone who may edit this .pad file can do that.", before a pad, group or binding is made. A file initialised already answers `already_initialized` to anyone who can read it, with `pad_id` and `access_mode` as `meta-by-id` has them.
   - A file shared from another Nextcloud gets `409` with `code` `on_federated_share`, after the `403` and before anything is made: the Nextcloud that shares the file initialises it on its first open there. One initialised there answers `already_initialized`, as above.
 
 - `POST /api/v1/pads/initialize-by-id/{fileId}`
   - Controller: `PadSessionController::initializeById`
   - Purpose: explicit frontmatter initialization by stable Nextcloud `fileId`.
-  - Answers a user who may not change the file as `initialize` does: `403`.
+  - The same checks and responses apply as for `initialize`.
 
 - `GET /api/v1/pads/meta-by-id/{fileId}`
   - Controller: `PadSessionController::metaById`
@@ -516,7 +516,7 @@ solely by the separate external-pad policy, not by these two settings.
 - `code` (errors): stable identifier on selected error responses. Branch on this, never on `message` — messages are written for people and are translated, the reason a pad on another server could not be linked or read included; only the refusal of a malformed request, which the app's own pages never send, stays English. The full set:
   - `missing_binding` (`MissingBindingException`) — the viewer and embed swap the dead-end error for the recovery UI (`POST /api/v1/pads/recover-from-snapshot/{fileId}` + optional `GET /api/v1/pads/find-original/{fileId}` lookup).
   - `pad_missing` (`PadLostException`) — the file's row names a pad Etherpad has lost: it has none under that id (a protected pad, or a public one whose file holds saved content), or one with no revision and other text than the file saved (a public pad Etherpad made anew, with its default text, when someone visited its address). Only an open that may write asks, once per open; a sync answers it too, for a pad made anew, rather than write that pad over the file. The viewer and embed show the recovery UI without the original-file lookup; `POST /api/v1/pads/recover-from-snapshot/{fileId}` makes a new pad from the file's content and moves the row onto it.
-  - `missing_frontmatter` (`MissingFrontmatterException`) — the file has no pad metadata yet; clients call `POST /api/v1/pads/initialize-by-id/{fileId}` once and retry the open. A file whose content is neither metadata nor a legacy shortcut cannot be initialised and is refused *without* this code.
+  - `missing_frontmatter` (`MissingFrontmatterException`) — the file has no pad metadata yet; clients call `POST /api/v1/pads/initialize-by-id/{fileId}` once and retry the open. A file whose name does not end in `.pad`, or whose content is neither metadata nor a legacy shortcut, cannot be initialised: `initialize` refuses it *without* this code.
   - `pad_too_large` (`EtherpadTooLargeException`) — the pad is over 5 MiB, or past another limit of the read-only view (`GET /api/v1/pads/content/{fileId}`); it stays editable in Etherpad.
   - `pad_file_changed` (`PadFileChangedException`) — the file changed while its pad was being created or initialised; try again. On create, a file may now exist under that name, and the retry says so.
   - `pad_type_disabled` (`PadTypeDisabledException`) — `403`; carries `access_mode` naming the disabled type, absent when neither type is enabled. See `enable_protected_pads`, `enable_public_pads` under "App Config Keys".

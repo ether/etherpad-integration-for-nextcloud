@@ -10,7 +10,9 @@ declare(strict_types=1);
 namespace OCA\EtherpadNextcloud\Service;
 
 use OCA\EtherpadNextcloud\Exception\MissingFrontmatterException;
+use OCA\EtherpadNextcloud\Exception\NotAPadFileException;
 use OCA\EtherpadNextcloud\Util\FederatedShare;
+use OCA\EtherpadNextcloud\Util\PadFileType;
 use OCA\EtherpadNextcloud\Util\PathNormalizer;
 use OCP\Files\File;
 use OCP\Files\NotFoundException;
@@ -31,6 +33,7 @@ class PadInitializationService {
 
 	/**
 	 * @throws NotFoundException
+	 * @throws NotAPadFileException
 	 */
 	public function initializeByPath(string $uid, string $file): PadInitializationResult {
 		$path = $this->padPaths->normalizeViewerFilePath($file);
@@ -44,6 +47,7 @@ class PadInitializationService {
 
 	/**
 	 * @throws NotFoundException
+	 * @throws NotAPadFileException
 	 */
 	public function initializeById(string $uid, int $fileId): PadInitializationResult {
 		$node = $this->userNodeResolver->resolveUserFileNodeById($uid, $fileId);
@@ -57,6 +61,11 @@ class PadInitializationService {
 		$fileId = (int)$file->getId();
 		if ($fileId <= 0) {
 			throw new \RuntimeException('Could not resolve file ID.');
+		}
+		// Otherwise an empty `notes.txt`, or a `.url` shortcut to a pad,
+		// would be made into a pad file.
+		if (!PadFileType::isPad($file->getName())) {
+			throw new NotAPadFileException('Selected file is not a .pad file.');
 		}
 
 		$content = (string)$file->getContent();
