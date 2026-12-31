@@ -101,7 +101,7 @@ class CredentialStaysOutOfTracesTest extends TestCase {
 		$resolution = new PadResolution(true, 7, '/Notes.pad', isExternal: true, publicOpenUrl: self::CREDENTIAL);
 		yield 'a file resolved, with the pad\'s address' => [$resolution, static fn (): array => [$resolution->publicOpenUrl()]];
 		$opener = new PublicLinkOpener(self::CREDENTIAL, '', 'a.visitor');
-		yield 'who a link opens as, with the uid that carries its token' => [$opener, static fn (): array => [$opener->uid()]];
+		yield 'who a link opens as, with the uid' => [$opener, static fn (): array => [$opener->uid()]];
 	}
 
 	/** @param \Closure(): list<mixed> $read */

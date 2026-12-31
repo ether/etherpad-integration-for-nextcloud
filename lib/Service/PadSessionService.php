@@ -42,8 +42,8 @@ class PadSessionService {
 
 	/**
 	 * What a public link's uid starts with: a visitor of the link opens as
-	 * `public-share:<token>:<visitor>`, or as the link itself,
-	 * `public-share:<token>` (PublicLinkVisitors), each its own Etherpad
+	 * `public-share:<link>:<visitor>`, or as the link itself,
+	 * `public-share:<link>` (PublicLinkVisitors), each its own Etherpad
 	 * author, and no Nextcloud user can be called that, since a uid takes
 	 * no colon.
 	 */

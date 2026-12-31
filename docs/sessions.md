@@ -393,11 +393,6 @@ is collected this way only, so a link's visitors queue one sweep. The link's
 own author gets a sweep of its own as well, because a group can hold more
 sessions than one run can list.
 
-The id is also all that is stored. A public link's uid -
-`public-share:<token>`, or `public-share:<token>:<visitor>` for a visitor -
-carries the credential from the share URL, and job arguments are persisted and
-printed by `occ`.
-
 **Listing limits.** A sweep's listing is read up to 4 MiB, tens of thousands
 of sessions, rather than whole into a job's memory, and the account's job's up
 to 16 MiB ("The account's job"); a revoke's other listings are read whole. An
@@ -445,9 +440,13 @@ sessions instead of minting them would remove the pile.
 Etherpad takes the author of a session over the browser's own, so a writable
 link to a protected pad that opened as one author would show all its visitors
 as one: one colour, and one name, which any of them could change for all. Each
-visitor opens as an author of their own, `nc:public-share:<token>:<visitor>`
+visitor opens as an author of their own, `nc:public-share:<link>:<visitor>`
 (`PublicLinkVisitors`):
 
+- `<link>` is the first 32 hex characters of an HMAC of the share token under
+  the instance's secret. Etherpad keeps the author mapping beyond the session,
+  and the token itself would give the share link to anyone who can read that
+  mapping.
 - The visitor's id is random and kept in Nextcloud's session of the public
   page, for this link: the same author on every open while that session lives,
   a new one in a new browser session. No cookie of its own. The session keeps
@@ -458,7 +457,7 @@ visitor opens as an author of their own, `nc:public-share:<token>:<visitor>`
 - A request without the session cookie is a new visitor, and each visitor
   makes an author Etherpad never deletes. So a link has at most 250 visitors
   of their own an hour, and a visitor is counted in every hour they open it.
-  Any past the count open as the link itself, `nc:public-share:<token>`, named
+  Any past the count open as the link itself, `nc:public-share:<link>`, named
   "Public share", one author for all of them. Writing works the same, only the
   colours are shared, and the log says so once an hour for the link.
 - Counting takes a memory cache. With only a local one (APCu), the count holds
