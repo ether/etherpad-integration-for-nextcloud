@@ -83,7 +83,8 @@ class PadPlaceholderResolver {
 				$match[1],
 				// PHP skips spaces after a date expression, but not in a format.
 				$match[2] ?? '',
-				rtrim($match[3] ?? ''),
+				// What `\s` matches; by default rtrim() leaves a form feed.
+				rtrim($match[3] ?? '', " \f\n\r\t\v"),
 				$user,
 				$match[0],
 				$sanitizeUserValues,

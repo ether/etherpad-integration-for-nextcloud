@@ -70,6 +70,7 @@ class PadPlaceholderResolverTest extends TestCase {
 	public function testTolerantToWhitespaceInsideBraces(): void {
 		$result = $this->resolver()->applyForContent('{{ date | Y }}', $this->user('x'));
 		$this->assertSame('2026', $result);
+		$this->assertSame('2026', $this->resolver()->applyForContent("{{date|Y\f}}", null));
 	}
 
 	public function testLeavesAPlaceholderWithAnotherBraceInsideAsLiteral(): void {
