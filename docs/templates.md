@@ -69,7 +69,7 @@ Placeholders in the **body** are resolved when the new pad is created. The templ
 | `{{user}}` | current user's display name | `Erika Mustermann` |
 | `{{user.uid}}` | current user's UID | `emustermann` |
 
-Unknown directives (`{{forecast}}`), placeholders that hold another `{` and date expressions PHP cannot read stay as written. The new pad is made from the template's HTML. There, a placeholder that is only partly formatted, with the month in bold, say, stays as written too: format a placeholder as a whole or not at all.
+Unknown directives (`{{forecast}}`), placeholders that hold another `{` and date expressions PHP cannot read stay as written; a valid placeholder inside another one is still filled in. The new pad is made from the template's HTML. There, a placeholder that is only partly formatted, with the month in bold, say, stays as written too: format a placeholder as a whole or not at all.
 
 ## Filename templates (not supported)
 
