@@ -95,7 +95,7 @@ class PublicLinkVisitors {
 	 */
 	public function rememberAuthor(string $token, PublicLinkOpener $opener, string $authorId): void {
 		$stored = $this->stored($token);
-		if ($stored === null || $authorId === $stored['author'] || !str_ends_with($opener->uid(), ':' . $stored['id'])) {
+		if ($stored === null || $authorId === $stored['author'] || !str_ends_with($opener->uid(), $stored['id'])) {
 			return;
 		}
 		$this->store($token, $stored['id'], $stored['hour'], $authorId);
