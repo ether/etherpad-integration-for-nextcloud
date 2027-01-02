@@ -38,8 +38,8 @@ use Psr\Log\LoggerInterface;
  * kept for an hour at most, and for a third of its lifetime where that is
  * shorter: a visitor always gets two thirds of it.
  *
- * The key is the Etherpad address, the uid opened as - which carries the
- * token - and the group, under PublicLinkCache's HMAC.
+ * The key is the Etherpad address, the uid opened as and the group,
+ * under PublicLinkCache's HMAC.
  */
 class PublicLinkSessions {
 	/** How long a session is handed out again at most, after it was made. */
@@ -57,7 +57,7 @@ class PublicLinkSessions {
 	 * The link's session for this group: the one kept, as Etherpad
 	 * confirms it, or one $create makes, then kept for the next opens.
 	 *
-	 * @param string $link the uid the open is made as, `public-share:<token>:<visitor>` or `public-share:<token>`
+	 * @param string $link the uid the open is made as (PublicLinkOpener::uid())
 	 * @param int $validUntil when a session made now runs out
 	 * @param callable(): string $create makes a session running until $validUntil
 	 * @return array{sessionId:string,validUntil:int}

@@ -70,8 +70,7 @@ class PadSessionServiceTest extends TestCase {
 		$etherpadClient->method('buildPadUrl')->willReturn('https://pad.example.test/p/x');
 
 		$collector = $this->createMock(\OCA\EtherpadNextcloud\Service\ExpiredSessionCollector::class);
-		// The author id alone. For a public link the uid is the share token,
-		// and this argument is persisted in the jobs table.
+		// The author id alone: this argument is persisted in the jobs table.
 		$collector->expects($this->once())->method('noteAuthor')->with('a.author');
 		// A signed-in user's sessions are collected by author alone.
 		$collector->expects($this->never())->method('noteGroup');
@@ -1055,7 +1054,7 @@ class PadSessionServiceTest extends TestCase {
 
 	/**
 	 * A visitor of a link opens with no name, which Etherpad lets them set:
-	 * not the uid in its place, which carries the share's token.
+	 * not the uid in its place.
 	 */
 	public function testAPublicLinksVisitorIsGivenNoName(): void {
 		[$etherpadClient, $config] = $this->publicLinkFixtures();

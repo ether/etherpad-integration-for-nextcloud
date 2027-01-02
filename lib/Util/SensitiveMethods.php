@@ -78,11 +78,11 @@ final class SensitiveMethods {
 		// A live session id, which deleteSession takes as a plain string,
 		// and the listing of them as Etherpad answers it; whole pads on
 		// their way to Etherpad, and on their way back inside the answer
-		// requireStringField() reads. The author mapper of a public share
-		// is made of its token (PadSessionService below). A pad's address,
-		// as a URL to take the origin of, fetch, or send a request to. The
-		// api key needs no entry: it travels as ApiKey and leaves as a
-		// stream, so no frame here holds it - measured, not assumed.
+		// requireStringField() reads. The author mapper of a public share,
+		// for the uid in it (PadSessionService below). A pad's address, as
+		// a URL to take the origin of, fetch, or send a request to. The api
+		// key needs no entry: it travels as ApiKey and leaves as a stream,
+		// so no frame here holds it - measured, not assumed.
 		\OCA\EtherpadNextcloud\Service\EtherpadClient::class => [
 			'deleteSession', 'getSessionInfo', 'sessionsIn', 'setText', 'setHTML', 'requireStringField',
 			'createAuthorIfNotExistsFor', 'apiCall', 'sendRequest', 'formBody',
@@ -135,22 +135,17 @@ final class SensitiveMethods {
 		// carries and the ones Etherpad lists, the cookie made of them, the
 		// objects that take the finished Set-Cookie line, and what sends it.
 		//
-		// The first two by hand, for what no name gives away: a public
-		// share opens a protected pad as an author of its own, under a uid
-		// made of the share's token. The helpers they call take the same
-		// string, and Nextcloud takes a listed frame's values out of every
-		// other frame too.
+		// The first two by hand, for the uid a public share opens a
+		// protected pad under. It holds an HMAC of the share's token and
+		// opens nothing, so this is stricter than the rule above asks for.
 		\OCA\EtherpadNextcloud\Service\PadSessionService::class => [
 			'createProtectedOpenContext', 'openContextFor',
 			'sessionsToAttributeWith', 'cookieValueFor', 'buildEtherpadSessionCookie', 'buildSetCookieHeader',
 		],
-		// A public link's uid carries its token, and what it keeps is a
-		// session id.
+		// The uid again, and in write() a session id.
 		\OCA\EtherpadNextcloud\Service\PublicLinkSessions::class => ['sessionFor', 'read', 'write', 'key'],
-		\OCA\EtherpadNextcloud\Service\ExpiredSessionCollector::class => ['collectFrom'],
-		\OCA\EtherpadNextcloud\Service\PublicLinkVisitors::class => ['openerFor', 'rememberAuthor', 'admits', 'stored', 'store', 'sessionKey'],
-		\OCA\EtherpadNextcloud\Service\PublicLinkCache::class => ['key'],
 		\OCA\EtherpadNextcloud\Service\PublicLinkOpener::class => ['__construct'],
+		\OCA\EtherpadNextcloud\Service\ExpiredSessionCollector::class => ['collectFrom'],
 		\OCA\EtherpadNextcloud\Service\PadSessionRevoker::class => ['live', 'deleteLive', 'toRevoke'],
 		\OCA\EtherpadNextcloud\Service\SessionDeletes::class => ['live', 'latestFirst', 'within'],
 		\OCA\EtherpadNextcloud\Service\AuthorSessionRevoker::class => ['issuedBy'],
@@ -166,6 +161,10 @@ final class SensitiveMethods {
 		\OCA\EtherpadNextcloud\Service\PublicShareResolver::class => ['resolveShare', 'requestedPath', 'resolvePadFile'],
 		\OCA\EtherpadNextcloud\Service\PublicShareUrlBuilder::class => ['buildShareBaseUrl', 'buildShareRedirectUrl', 'fileSelection'],
 		\OCA\EtherpadNextcloud\Service\PublicPadContextService::class => ['resolve', 'resolveContent', 'buildContentUrl'],
+		// key() by hand: the token is one of its $parts, a name the source
+		// check does not know.
+		\OCA\EtherpadNextcloud\Service\PublicLinkVisitors::class => ['openerFor', 'rememberAuthor', 'admits', 'stored', 'store', 'sessionKey'],
+		\OCA\EtherpadNextcloud\Service\PublicLinkCache::class => ['key'],
 		// And inside the `file` a request names, which may be a public DAV
 		// address with the token in its path: again by hand, under names
 		// like $path and $param.

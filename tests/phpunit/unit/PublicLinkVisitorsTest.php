@@ -29,8 +29,13 @@ use Psr\Log\LoggerInterface;
 class PublicLinkVisitorsTest extends TestCase {
 	use BuildsMemoryCaches;
 
-	private const LINK = 'public-share:a-share-token';
 	private const TOKEN = 'a-share-token';
+	/**
+	 * The uids of the links to TOKEN and to 'another-token': the first 32
+	 * characters of the HMAC linkCache() makes of "author\n" and the token.
+	 */
+	private const LINK = 'public-share:95bf655cae9b7c61aead445338faeb65';
+	private const ANOTHER_LINK = 'public-share:284b5e01427ee080d82c58438c527364';
 
 	/** @var \ArrayObject<string, mixed> */
 	private \ArrayObject $session;
@@ -55,7 +60,7 @@ class PublicLinkVisitorsTest extends TestCase {
 
 		$this->assertMatchesRegularExpression('/^' . preg_quote(self::LINK, '/') . ':[0-9a-f]{32}$/', $first);
 		$this->assertSame($first, $again);
-		$this->assertStringStartsWith('public-share:another-token:', $elsewhere);
+		$this->assertStringStartsWith(self::ANOTHER_LINK . ':', $elsewhere);
 		$this->assertNotSame(substr($first, -32), substr($elsewhere, -32));
 	}
 
@@ -211,6 +216,14 @@ class PublicLinkVisitorsTest extends TestCase {
 		self::assertFalse(PublicLinkVisitors::isVisitor('admin'));
 	}
 
+	/** Etherpad keeps the uid in a database key, which holds 100 characters on some databases. */
+	public function testTheUidLeavesTheTokenOutAndFitsEtherpadsDatabase(): void {
+		$uid = $this->visitors($this->memcache())->openerFor(self::TOKEN)->uid();
+
+		$this->assertStringNotContainsString(self::TOKEN, $uid);
+		$this->assertLessThanOrEqual(100, strlen('mapper2author:nc:' . $uid));
+	}
+
 	/** Neither the session nor the cache holds the token: their keys are HMACs. */
 	public function testNoKeyCarriesTheToken(): void {
 		$this->visitors($this->memcache())->openerFor(self::TOKEN)->uid();
@@ -231,7 +244,7 @@ class PublicLinkVisitorsTest extends TestCase {
 		$cache = $this->memcache();
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->exactly(2))->method('warning');
-		$links = [self::TOKEN => self::LINK, 'another-token' => 'public-share:another-token'];
+		$links = [self::TOKEN => self::LINK, 'another-token' => self::ANOTHER_LINK];
 		$uids = [];
 		foreach (array_keys($links) as $token) {
 			for ($i = 0; $i <= PublicLinkVisitors::PER_HOUR; $i++) {

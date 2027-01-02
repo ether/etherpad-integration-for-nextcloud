@@ -91,8 +91,7 @@ class ExpiredSessionCollectorTest extends TestCase {
 
 	/**
 	 * A public link's group is noted by its id: every visitor's session is
-	 * in it, and the link's uid holds the share token, which no job
-	 * argument may.
+	 * in it.
 	 */
 	public function testQueuesASweepForTheGroupAPublicLinkOpened(): void {
 		$jobList = $this->createMock(IJobList::class);

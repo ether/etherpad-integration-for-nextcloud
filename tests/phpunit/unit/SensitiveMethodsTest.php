@@ -81,8 +81,9 @@ class SensitiveMethodsTest extends TestCase {
 	 * The same for a credential, which also travels as a list: session
 	 * ids, the secrets to take out of a message. Where it has no name of
 	 * its own - the settings form as it was sent, with the API key in it;
-	 * a share's token inside the author id made of it - the list names the
-	 * method by hand and this cannot tell.
+	 * the `file` a request names, which may be a DAV address with a
+	 * share's token in it - the list names the method by hand and this
+	 * cannot tell.
 	 */
 	public function testEveryMethodThatTakesACredentialIsRegistered(): void {
 		[$missing, $idle] = self::unregistered(NamesOfSecrets::CREDENTIAL, true, self::NOT_A_CREDENTIAL);

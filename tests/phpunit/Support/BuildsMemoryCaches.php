@@ -37,10 +37,10 @@ trait BuildsMemoryCaches {
 		return $factory;
 	}
 
-	/** PublicLinkCache over $factory, its HMAC a plain SHA-256 of the message. */
+	/** PublicLinkCache over $factory, its HMAC a SHA-256 under a secret of the tests' own. */
 	private function linkCache(ICacheFactory $factory): PublicLinkCache {
 		$crypto = $this->createMock(ICrypto::class);
-		$crypto->method('calculateHMAC')->willReturnCallback(static fn (string $message): string => hash('sha256', $message, true));
+		$crypto->method('calculateHMAC')->willReturnCallback(static fn (string $message): string => hash_hmac('sha256', $message, 'instance-secret', true));
 		return new PublicLinkCache($factory, $crypto);
 	}
 }
